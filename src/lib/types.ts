@@ -24,7 +24,12 @@ export interface Branch {
   currency: DisplayCurrency;
   taxRate: number; // e.g. 0.08 or 0.19 (for COP/Colombia)
   taxMode: 'inclusive' | 'exclusive';
-  hours: string;
+  hours: string; // informative only: the live schedule is the Google Maps listing
+  phone?: string;
+  whatsapp?: string;
+  instagram?: string;
+  mapsUrl?: string;
+  geo?: { lat: number; lng: number };
   theme: string;
   isPopUp: boolean;
   popUpWindow?: { from: string; to: string };
@@ -102,12 +107,29 @@ export interface FxRate {
 
 // Menu & Catalog
 export type DishCategory =
-  | 'nigiri'
-  | 'sashimi'
-  | 'rolls'
-  | 'omakase'
-  | 'robata'
+  | 'starters'
+  | 'sharing'
+  | 'sushi'
+  | 'ramen'
+  | 'specials'
+  | 'desserts'
   | 'drinks';
+
+export type KitchenStation = 'sushi' | 'kitchen' | 'drinks' | 'expo';
+
+export interface MenuModifier {
+  id: string;
+  name: string;
+  priceMinor: number;
+  group?: string; // id of a ModifierGroup
+}
+
+export interface ModifierGroup {
+  id: string;
+  label: { es: string; en: string; ja: string };
+  min: number; // 0 = optional
+  max: number;
+}
 
 export interface MenuItem {
   id: string;
@@ -130,9 +152,13 @@ export interface MenuItem {
   stock?: number;
   secret?: { tier?: number; phrase?: string };
   branchOverrides?: Record<string, { price?: number; available?: boolean }>;
-  modifiers?: { id: string; name: string; priceMinor: number }[];
+  modifiers?: MenuModifier[];
+  modifierGroups?: ModifierGroup[];
+  serves?: number; // shared rituals: 1, 2 or 4 people
+  ghibli?: { es: string; en: string; ja: string }; // the film or character behind the name
   pairings?: string[]; // IDs or names of paired drinks
-  courseNumber?: number; // for Omakase
+  isNew?: boolean;
+  sortOrder?: number; // position in the printed menu
 }
 
 // Inventory
@@ -522,13 +548,13 @@ export interface OrderItem {
   selectedModifiers?: { id: string; name: string; priceMinor: number }[];
   specialInstructions?: string;
   isGift?: boolean;
-  station: 'sushi' | 'robata' | 'drinks' | 'expo';
+  station: KitchenStation;
 }
 
 export interface StationTicket {
   id: string;
   orderId: string;
-  station: 'sushi' | 'robata' | 'drinks' | 'expo';
+  station: KitchenStation;
   status: 'pending' | 'started' | 'ready';
   startedAt?: string;
   readyAt?: string;
@@ -577,7 +603,7 @@ export interface Order {
 }
 
 // Reservations (§6.5)
-export type ReservationArea = 'main_room' | 'omakase_bar' | 'terrace';
+export type ReservationArea = 'main_room';
 export type ReservationStatus = 'held' | 'confirmed' | 'seated' | 'completed' | 'cancelled' | 'no_show';
 
 export interface Reservation {
@@ -605,7 +631,7 @@ export interface Reservation {
 }
 
 // Loyalty (§6.6)
-export type LoyaltyTier = 'nigiri_explorer' | 'itamae_vip' | 'omakase_master';
+export type LoyaltyTier = 'kodama' | 'susuwatari' | 'totoro';
 
 export interface LoyaltyAccount {
   id: string;

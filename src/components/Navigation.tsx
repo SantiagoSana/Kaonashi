@@ -98,20 +98,20 @@ export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart })
               <div className="absolute w-2 h-2 rounded-full bg-[rgb(var(--accent))]" />
             </div>
             <div className="flex flex-col">
-              <div className="flex items-baseline gap-1.5">
+              <div className="flex items-baseline gap-1.5 whitespace-nowrap">
                 <span className="font-display font-bold text-base sm:text-xl tracking-wider text-[rgb(var(--text))]">
                   KAONASHI
                 </span>
-                <span className="hidden sm:inline text-xs text-[rgb(var(--primary))] font-display">顔無</span>
+                <span className="hidden sm:inline text-xs text-[rgb(var(--primary))] font-display">カオナシ</span>
               </div>
-              <span className="hidden sm:block text-[10px] text-[rgb(var(--muted))] uppercase tracking-widest -mt-1">
-                Phygital Izakaya
+              <span className="hidden sm:block text-[10px] text-[rgb(var(--muted))] uppercase tracking-widest whitespace-nowrap">
+                {t('nav.tagline')}
               </span>
             </div>
           </Link>
 
           {/* Center Navigation Links (Desktop) */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[rgb(var(--text))]">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[rgb(var(--text))]">
             <Link
               href="/menu"
               className={`hover:text-[rgb(var(--primary))] transition-colors ${
@@ -148,7 +148,7 @@ export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart })
           {/* Right Action Controls */}
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Branch Indicator */}
-            <div className="hidden lg:flex items-center gap-1.5 text-xs text-[rgb(var(--muted))] bg-[rgb(var(--background))] border border-white/5 px-2.5 py-1 rounded-md">
+            <div className="hidden xl:flex items-center gap-1.5 text-xs text-[rgb(var(--muted))] bg-[rgb(var(--background))] border border-white/5 px-2.5 py-1 rounded-md">
               <MapPin size={12} className="text-[rgb(var(--primary))]" />
               <span>{activeBranch.name}</span>
             </div>
@@ -230,7 +230,7 @@ export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart })
       </header>
 
       {/* Mobile Bottom Navigation (§6.1) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[rgb(var(--surface))]/95 backdrop-blur-lg border-t border-white/10 px-2 py-1 flex items-center justify-around">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[rgb(var(--surface))]/95 backdrop-blur-lg border-t border-white/10 px-2 py-1 flex items-center justify-around">
         <Link
           href="/"
           className={`flex flex-col items-center gap-0.5 p-1.5 text-[10px] ${

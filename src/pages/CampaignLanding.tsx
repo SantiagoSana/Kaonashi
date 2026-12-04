@@ -18,7 +18,7 @@ import { OmikujiModal } from '../components/OmikujiModal';
 
 export const CampaignLanding: React.FC = () => {
   const [, params] = useRoute('/c/:slug');
-  const slug = params?.slug || 'coasters';
+  const slug = params?.slug || 'abrazo';
   const [, setLocation] = useLocation();
   const { t, setActiveCoupon, addToCart } = useApp();
 

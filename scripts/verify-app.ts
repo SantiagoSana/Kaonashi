@@ -8,7 +8,7 @@ async function runVerifyApp() {
 
   const locales = ['es', 'en', 'ja'];
   const currencies = ['COP', 'USD', 'EUR', 'JPY'];
-  const routes = ['/', '/menu', '/checkout', '/rewards', '/reservations', '/c/coasters'];
+  const routes = ['/', '/menu', '/checkout', '/rewards', '/reservations', '/c/abrazo'];
 
   for (const locale of locales) {
     for (const currency of currencies) {

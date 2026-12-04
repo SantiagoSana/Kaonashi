@@ -26,7 +26,6 @@ export const ReservationsAdmin: React.FC = () => {
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newPartySize, setNewPartySize] = useState(2);
-  const [newArea, setNewArea] = useState('omakase_counter');
   const [newTimeSlot, setNewTimeSlot] = useState('20:00');
 
   const fetchReservations = async () => {
@@ -76,7 +75,6 @@ export const ReservationsAdmin: React.FC = () => {
           date: new Date().toISOString().slice(0, 10),
           timeSlot: newTimeSlot,
           partySize: newPartySize,
-          area: newArea,
           guestInfo: {
             name: newName,
             email: newEmail,
@@ -98,7 +96,7 @@ export const ReservationsAdmin: React.FC = () => {
     }
   };
 
-  const filtered = reservations.filter((r) => (filterArea === 'all' ? true : r.area === filterArea));
+  const filtered = reservations.filter((r) => (filterArea === 'all' ? true : r.status === filterArea));
 
   const statusBadge = (status: ReservationStatus) => {
     switch (status) {
@@ -110,6 +108,8 @@ export const ReservationsAdmin: React.FC = () => {
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/10 text-[rgb(var(--muted))]">Completada</span>;
       case 'no_show':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400">No-Show</span>;
+      case 'held':
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400">Por confirmar</span>;
       case 'cancelled':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-500/20 text-gray-400">Cancelada</span>;
       default:
@@ -126,13 +126,13 @@ export const ReservationsAdmin: React.FC = () => {
             {t('admin.reservations')}
           </h1>
           <p className="text-sm text-[rgb(var(--muted))] mt-1">
-            Gestión de turnos de comensales, barra Omakase, retención de depósitos y control de no-shows (§6.7).
+            Mesas del salón y celebraciones. Sin depósito: las reservas de más de 6 personas se confirman por WhatsApp.
           </p>
         </div>
 
         <button
           onClick={() => setShowNewModal(true)}
-          className="py-2.5 px-4 rounded-xl bg-[#D4AF37] text-black font-bold text-xs tracking-wider flex items-center gap-2 shadow hover:brightness-110 active:scale-95 transition-all self-start sm:self-auto"
+          className="py-2.5 px-4 rounded-xl bg-[rgb(var(--primary))] text-black font-bold text-xs tracking-wider flex items-center gap-2 shadow hover:brightness-110 active:scale-95 transition-all self-start sm:self-auto"
         >
           <Plus size={16} />
           <span>Nueva Reserva Manual</span>
@@ -152,20 +152,15 @@ export const ReservationsAdmin: React.FC = () => {
           </div>
         </div>
         <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-4 space-y-1">
-          <span className="text-[11px] font-bold text-[rgb(var(--muted))] uppercase">Barra Omakase</span>
-          <div className="text-xl font-bold text-[#D4AF37]">
-            {reservations.filter((r) => r.area === 'omakase_bar').length} turnos
+          <span className="text-[11px] font-bold text-[rgb(var(--muted))] uppercase">Por confirmar (WhatsApp)</span>
+          <div className="text-xl font-bold text-[rgb(var(--primary))]">
+            {reservations.filter((r) => r.status === 'held').length}
           </div>
         </div>
         <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-4 space-y-1">
-          <span className="text-[11px] font-bold text-[rgb(var(--muted))] uppercase">Depósitos Retenidos</span>
+          <span className="text-[11px] font-bold text-[rgb(var(--muted))] uppercase">Personas esperadas</span>
           <div className="text-xl font-bold text-white">
-            <Price
-              amountMinor={reservations.reduce(
-                (sum, r) => sum + (r.depositStatus === 'paid' || r.depositStatus === 'forfeited' ? r.depositAmountMinor : 0),
-                0
-              )}
-            />
+            {reservations.filter((r) => ['held', 'confirmed', 'seated'].includes(r.status)).reduce((a, r) => a + r.partySize, 0)}
           </div>
         </div>
       </div>
@@ -173,11 +168,11 @@ export const ReservationsAdmin: React.FC = () => {
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {[
-          { id: 'all', label: 'Todas las Áreas' },
-          { id: 'omakase_counter', label: 'Barra Omakase' },
-          { id: 'dining_room', label: 'Salón Principal' },
-          { id: 'tatami_room', label: 'Tatami VIP' },
-          { id: 'terrace', label: 'Terraza' },
+          { id: 'all', label: 'Todas' },
+          { id: 'held', label: 'Por confirmar' },
+          { id: 'confirmed', label: 'Confirmadas' },
+          { id: 'seated', label: 'En mesa' },
+          { id: 'completed', label: 'Finalizadas' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -202,8 +197,7 @@ export const ReservationsAdmin: React.FC = () => {
                 <th className="p-3.5 font-semibold text-[rgb(var(--text))]">Hora / Fecha</th>
                 <th className="p-3.5 font-semibold text-[rgb(var(--text))]">Comensal</th>
                 <th className="p-3.5 font-semibold text-[rgb(var(--text))]">Personas</th>
-                <th className="p-3.5 font-semibold text-[rgb(var(--text))]">Área Asignada</th>
-                <th className="p-3.5 font-semibold text-[rgb(var(--text))]">Depósito</th>
+                <th className="p-3.5 font-semibold text-[rgb(var(--text))]">Contacto</th>
                 <th className="p-3.5 font-semibold text-[rgb(var(--text))]">Estado</th>
                 <th className="p-3.5 font-semibold text-[rgb(var(--text))] text-right">Acciones de Sala</th>
               </tr>
@@ -213,7 +207,7 @@ export const ReservationsAdmin: React.FC = () => {
                 <tr key={r.id} className="hover:bg-white/5">
                   <td className="p-3.5">
                     <div className="font-bold text-white flex items-center gap-1.5">
-                      <Clock size={13} className="text-[#D4AF37]" />
+                      <Clock size={13} className="text-[rgb(var(--primary))]" />
                       <span>{r.timeSlot}</span>
                     </div>
                     <span className="text-[11px] text-[rgb(var(--muted))]">{r.date}</span>
@@ -233,19 +227,28 @@ export const ReservationsAdmin: React.FC = () => {
                       <span>{r.partySize} personas</span>
                     </div>
                   </td>
-                  <td className="p-3.5 text-[rgb(var(--muted))] capitalize">
-                    {r.area.replace('_', ' ')}
-                  </td>
                   <td className="p-3.5">
-                    <div className="font-semibold text-white">
-                      <Price amountMinor={r.depositAmountMinor} />
-                    </div>
-                    <span className="text-[10px] text-[rgb(var(--muted))] uppercase">
-                      {r.depositStatus}
-                    </span>
+                    {r.guestInfo.phone && (
+                      <a
+                        href={`https://wa.me/${r.guestInfo.phone.replace(/\D/g, '').replace(/^(?!57)/, '57')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] text-[rgb(var(--primary))] hover:underline"
+                      >
+                        WhatsApp ↗
+                      </a>
+                    )}
                   </td>
                   <td className="p-3.5">{statusBadge(r.status)}</td>
                   <td className="p-3.5 text-right space-x-1.5 whitespace-nowrap">
+                    {r.status === 'held' && (
+                      <button
+                        onClick={() => handleUpdateStatus(r.id, 'confirmed')}
+                        className="py-1 px-2.5 rounded-lg bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-[11px] transition-colors"
+                      >
+                        Confirmar
+                      </button>
+                    )}
                     {r.status === 'confirmed' && (
                       <button
                         onClick={() => handleUpdateStatus(r.id, 'seated')}
@@ -266,7 +269,7 @@ export const ReservationsAdmin: React.FC = () => {
                       <button
                         onClick={() => handleUpdateStatus(r.id, 'no_show')}
                         className="py-1 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-bold text-[11px] transition-colors"
-                        title="Marcar No-Show y retener depósito"
+                        title="Marcar que no llegó"
                       >
                         No-Show
                       </button>
@@ -293,7 +296,7 @@ export const ReservationsAdmin: React.FC = () => {
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-[rgb(var(--primary))]"
                 />
               </div>
 
@@ -305,7 +308,7 @@ export const ReservationsAdmin: React.FC = () => {
                     required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-[#D4AF37]"
+                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-[rgb(var(--primary))]"
                   />
                 </div>
                 <div>
@@ -314,12 +317,12 @@ export const ReservationsAdmin: React.FC = () => {
                     type="tel"
                     value={newPhone}
                     onChange={(e) => setNewPhone(e.target.value)}
-                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-[#D4AF37]"
+                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none focus:border-[rgb(var(--primary))]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[rgb(var(--muted))] block mb-1">Personas</label>
                   <input
@@ -340,19 +343,6 @@ export const ReservationsAdmin: React.FC = () => {
                     className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="text-[rgb(var(--muted))] block mb-1">Área</label>
-                  <select
-                    value={newArea}
-                    onChange={(e) => setNewArea(e.target.value)}
-                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl p-2.5 text-white focus:outline-none"
-                  >
-                    <option value="omakase_counter">Omakase</option>
-                    <option value="dining_room">Salón</option>
-                    <option value="tatami_room">Tatami</option>
-                    <option value="terrace">Terraza</option>
-                  </select>
-                </div>
               </div>
 
               <div className="flex gap-2 pt-3">
@@ -365,7 +355,7 @@ export const ReservationsAdmin: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-[#D4AF37] text-black font-bold hover:brightness-110"
+                  className="flex-1 py-2.5 rounded-xl bg-[rgb(var(--primary))] text-black font-bold hover:brightness-110"
                 >
                   Crear Reserva
                 </button>

@@ -22,7 +22,7 @@ export const QrWizard: React.FC = () => {
   const [selectedCampaignId, setSelectedCampaignId] = useState('camp_coasters');
   const [touchpointType, setTouchpointType] = useState('coaster');
   const [touchpointLabel, setTouchpointLabel] = useState('Portavasos VIP - Barra Principal');
-  const [location, setLocation] = useState('Calle 85 # 12-44, Bogotá');
+  const [location, setLocation] = useState('Dg. 61 Sur # 68A-03 Sur, Bogotá');
   const [destination, setDestination] = useState('/c/coasters');
   const [tableNumber, setTableNumber] = useState('');
   const [fgColor, setFgColor] = useState('#0B0C10');
@@ -378,7 +378,7 @@ export const QrWizard: React.FC = () => {
                 </label>
                 <label className="flex items-center gap-2 text-xs text-[rgb(var(--text))] cursor-pointer">
                   <input type="checkbox" checked={hasLogo} onChange={(e) => setHasLogo(e.target.checked)} />
-                  <span>Sello Ensō Central</span>
+                  <span>Sello Kaonashi</span>
                 </label>
               </div>
 

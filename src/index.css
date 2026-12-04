@@ -1,64 +1,49 @@
 @import "tailwindcss";
 
 @layer base {
-  :root, [data-theme="kyoto"] {
-    --background: 11 12 16; /* #0B0C10 */
-    --surface: 20 23 29; /* #14171D */
-    --text: 244 241 234; /* #F4F1EA */
-    --muted: 169 173 181; /* #A9ADB5 */
-    --primary: 212 175 55; /* #D4AF37 Gold */
-    --on-primary: 11 12 16;
-    --secondary: 31 40 51; /* #1F2833 */
-    --accent: 230 57 70; /* #E63946 Crimson */
-    --radius: 12px;
+  /* Aburaya — the bathhouse at night: lacquered wood, paper lanterns, vermilion. Default theme. */
+  :root, [data-theme="aburaya"] {
+    --background: 20 12 11; /* #140C0B night wood */
+    --surface: 36 21 17; /* #241511 lacquer */
+    --text: 245 232 210; /* #F5E8D2 washi paper */
+    --muted: 191 166 136; /* #BFA688 */
+    --primary: 236 167 72; /* #ECA748 lantern amber */
+    --on-primary: 26 14 10;
+    --secondary: 58 28 21; /* #3A1C15 dark red wood */
+    --accent: 206 59 42; /* #CE3B2A vermilion */
+    --jade: 110 170 150; /* #6EAA96 river spirit */
+    --radius: 14px;
   }
 
-  [data-theme="tokyo"] {
-    --background: 7 6 13; /* #07060D */
-    --surface: 18 15 31; /* #120F1F */
-    --text: 245 243 255; /* #F5F3FF */
-    --muted: 179 174 203; /* #B3AECB */
-    --primary: 255 46 99; /* #FF2E63 Neon Pink */
-    --on-primary: 7 6 13;
-    --secondary: 27 21 48; /* #1B1530 */
-    --accent: 8 247 254; /* #08F7FE Cyan */
-    --radius: 12px;
-  }
-
-  [data-theme="edo"] {
-    --background: 26 17 11; /* #1A110B */
-    --surface: 42 27 18; /* #2A1B12 */
-    --text: 246 235 221; /* #F6EBDD */
-    --muted: 205 185 160; /* #CDB9A0 */
-    --primary: 200 121 58; /* #C8793A Warm Terracotta */
-    --on-primary: 26 17 11;
-    --secondary: 59 38 25; /* #3B2619 */
-    --accent: 233 196 106; /* #E9C46A */
-    --radius: 12px;
-  }
-
-  [data-theme="osaka"] {
-    --background: 247 247 245; /* #F7F7F5 */
-    --surface: 255 255 255; /* #FFFFFF */
-    --text: 20 22 26; /* #14161A */
-    --muted: 85 91 102; /* #555B66 */
-    --primary: 43 47 54; /* #2B2F36 Slate */
-    --on-primary: 255 255 255;
-    --secondary: 231 233 236; /* #E7E9EC */
-    --accent: 200 16 46; /* #C8102E Deep Red */
-    --radius: 12px;
+  /* Bosque — the same night, deep in the forest. */
+  [data-theme="bosque"] {
+    --background: 11 18 15; /* #0B120F */
+    --surface: 20 32 26; /* #14201A */
+    --text: 236 240 226; /* #ECF0E2 */
+    --muted: 160 178 160; /* #A0B2A0 */
+    --primary: 214 196 120; /* #D6C478 firefly */
+    --on-primary: 11 18 15;
+    --secondary: 30 48 38; /* #1E3026 */
+    --accent: 196 84 60; /* #C4543C */
+    --jade: 140 200 170;
+    --radius: 14px;
   }
 
   body {
     background-color: rgb(var(--background));
     color: rgb(var(--text));
-    font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Zen Kaku Gothic New', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 15% -5%, rgb(var(--primary) / 0.10), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 90% 0%, rgb(var(--accent) / 0.10), transparent 70%);
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
 
   h1, h2, h3, .font-display {
-    font-family: 'Shippori Mincho', 'Noto Serif JP', Georgia, serif;
+    font-family: 'Shippori Mincho B1', 'Shippori Mincho', 'Noto Serif JP', Georgia, serif;
+    letter-spacing: 0.01em;
   }
 
   .font-mono-numbers {
@@ -69,11 +54,53 @@
 
 /* Background motifs (low-opacity Japanese patterns §3) */
 .bg-seigaiha {
-  background-image: radial-gradient(circle at 100% 150%, rgba(212, 175, 55, 0.04) 24px, transparent 25px);
+  background-image: radial-gradient(circle at 100% 150%, rgb(var(--primary) / 0.05) 24px, transparent 25px);
   background-size: 48px 24px;
 }
 
 .bg-asanoha {
-  background-image: radial-gradient(rgba(212, 175, 55, 0.05) 1px, transparent 0);
+  background-image: radial-gradient(rgb(var(--primary) / 0.06) 1px, transparent 0);
   background-size: 24px 24px;
+}
+
+/* Wooden lattice (kōshi) of the bathhouse windows */
+.bg-koshi {
+  background-image:
+    repeating-linear-gradient(90deg, rgb(var(--primary) / 0.06) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(0deg, rgb(var(--primary) / 0.04) 0 1px, transparent 1px 56px);
+}
+
+/* Warm glow behind a lantern */
+.lantern-glow {
+  background: radial-gradient(circle at 50% 40%, rgb(var(--primary) / 0.35), rgb(var(--accent) / 0.12) 40%, transparent 70%);
+  filter: blur(8px);
+}
+
+@keyframes lantern-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+.animate-sway { animation: lantern-sway 6s ease-in-out infinite; transform-origin: top center; }
+
+@keyframes steam-rise {
+  0% { transform: translateY(0) scaleX(1); opacity: 0; }
+  20% { opacity: 0.5; }
+  100% { transform: translateY(-40px) scaleX(1.4); opacity: 0; }
+}
+.animate-steam { animation: steam-rise 4s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sway, .animate-steam { animation: none; }
+}
+
+/* Noren curtain edge */
+.noren-edge {
+  background: repeating-linear-gradient(90deg, rgb(var(--accent)) 0 22%, transparent 22% 25%);
+}
+
+/* Paper card: a lacquer tray with a faint inner light */
+.card-lacquer {
+  background: linear-gradient(180deg, rgb(var(--surface)) 0%, rgb(var(--background)) 140%);
+  border: 1px solid rgb(var(--primary) / 0.12);
+  box-shadow: inset 0 1px 0 rgb(var(--text) / 0.04), 0 10px 30px -18px rgb(0 0 0 / 0.8);
 }

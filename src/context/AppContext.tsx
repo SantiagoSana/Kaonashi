@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Locale, DisplayCurrency, MenuItem, Coupon, Order, Branch, StaffRole } from '../lib/types';
 import { getTranslation } from '../lib/i18n';
 import { computePricing, PricingResult } from '../lib/pricing';
+import { cartLineKey, SelectedModifier } from '../lib/modifiers';
 
 export interface CartItem {
   item: MenuItem;
@@ -22,9 +23,10 @@ export interface AppContextType {
 
   // Cart & Pricing
   cart: CartItem[];
-  addToCart: (item: MenuItem, qty?: number) => void;
-  removeFromCart: (itemId: string) => void;
-  updateCartQty: (itemId: string, qty: number) => void;
+  addToCart: (item: MenuItem, qty?: number, selectedModifiers?: SelectedModifier[]) => void;
+  /** lineKey = item id + chosen modifiers (see cartLineKey) */
+  removeFromCart: (lineKey: string) => void;
+  updateCartQty: (lineKey: string, qty: number) => void;
   clearCart: () => void;
   cartTotalCount: number;
   activeCoupon: Coupon | null;
@@ -55,16 +57,20 @@ const AppContext = createContext<AppContextType | null>(null);
 
 const DEFAULT_BRANCH: Branch = {
   id: 'branch_central',
-  name: 'Kaonashi Central',
-  slug: 'central',
-  address: 'Calle 85 # 12-44, Bogotá',
+  name: 'Kaonashi',
+  slug: 'kaonashi',
+  address: 'Dg. 61 Sur # 68A-03 Sur, Bogotá',
   timezone: 'America/Bogota',
   country: 'Colombia',
   currency: 'COP',
-  taxRate: 0.19,
+  taxRate: 0.08,
   taxMode: 'inclusive',
-  hours: '12:00 - 23:00',
-  theme: 'kyoto',
+  hours: '',
+  phone: '319 397 8815',
+  whatsapp: '573193978815',
+  instagram: 'kaonashi_co',
+  mapsUrl: 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA',
+  theme: 'aburaya',
   isPopUp: false,
   attributionConsentMode: 'implied',
   createdAt: '2026-01-01T00:00:00Z',
@@ -74,7 +80,7 @@ const DEFAULT_BRANCH: Branch = {
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [locale, setLocaleState] = useState<Locale>('es');
   const [currency, setCurrencyState] = useState<DisplayCurrency>('COP');
-  const [theme, setThemeState] = useState<string>('kyoto');
+  const [theme, setThemeState] = useState<string>('aburaya');
   const [activeBranch, setActiveBranch] = useState<Branch>(DEFAULT_BRANCH);
   const [branches, setBranches] = useState<Branch[]>([DEFAULT_BRANCH]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -173,13 +179,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setThemeState(newTheme);
   };
 
-  const addToCart = (item: MenuItem, qty: number = 1) => {
+  const addToCart = (item: MenuItem, qty: number = 1, selectedModifiers?: SelectedModifier[]) => {
+    const mods = selectedModifiers?.length ? selectedModifiers : undefined;
+    const key = cartLineKey(item.id, mods);
     setCart((prev) => {
-      const existing = prev.find((ci) => ci.item.id === item.id);
+      const existing = prev.find((ci) => cartLineKey(ci.item.id, ci.selectedModifiers) === key);
       if (existing) {
-        return prev.map((ci) => (ci.item.id === item.id ? { ...ci, qty: ci.qty + qty } : ci));
+        return prev.map((ci) => (ci === existing ? { ...ci, qty: ci.qty + qty } : ci));
       }
-      return [...prev, { item, qty }];
+      return [...prev, { item, qty, selectedModifiers: mods }];
     });
 
     // Client track event (§5.10)
@@ -195,16 +203,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }).catch(() => {});
   };
 
-  const removeFromCart = (itemId: string) => {
-    setCart((prev) => prev.filter((ci) => ci.item.id !== itemId));
+  const removeFromCart = (lineKey: string) => {
+    setCart((prev) => prev.filter((ci) => cartLineKey(ci.item.id, ci.selectedModifiers) !== lineKey));
   };
 
-  const updateCartQty = (itemId: string, qty: number) => {
+  const updateCartQty = (lineKey: string, qty: number) => {
     if (qty <= 0) {
-      removeFromCart(itemId);
+      removeFromCart(lineKey);
       return;
     }
-    setCart((prev) => prev.map((ci) => (ci.item.id === itemId ? { ...ci, qty } : ci)));
+    setCart((prev) => prev.map((ci) => (cartLineKey(ci.item.id, ci.selectedModifiers) === lineKey ? { ...ci, qty } : ci)));
   };
 
   const clearCart = () => setCart([]);
@@ -218,7 +226,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     lines: cart,
     coupon: activeCoupon,
     orderType: 'dine_in',
-    tipPercentOrCustom: 10,
+    tipPercentOrCustom: 0, // the voluntary tip is chosen at checkout
     taxRate: activeBranch.taxRate,
     taxMode: activeBranch.taxMode,
   });

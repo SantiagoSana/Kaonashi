@@ -11,7 +11,8 @@ test('seed + analytics + atomic counters on Postgres', { timeout: 120000 }, asyn
   const { salesAnalytics, btlAnalytics, customerAnalytics, inventoryAnalytics, parseRange } = await import('../src/server/analytics');
   const store = await getStore();
   const orders = await store.orders.count();
-  assert.ok(orders > 1000, `expected a sizeable history, got ${orders}`);
+  // A family restaurant: ~20–45 orders a day, so 14 days give a few hundred.
+  assert.ok(orders > 300, `expected a sizeable history, got ${orders}`);
 
   const r = parseRange({});
   const sales = await salesAnalytics(store, r);

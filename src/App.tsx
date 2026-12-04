@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Route, Switch, useLocation } from 'wouter';
 import { AppProvider } from './context/AppContext';
 import { Navigation } from './components/Navigation';
+import { SiteFooter } from './components/SiteFooter';
 import { CartDrawer } from './components/CartDrawer';
 import { AiConciergeDrawer } from './components/AiConciergeDrawer';
 
@@ -171,6 +172,7 @@ export function App() {
                 </Route>
               </Switch>
             </div>
+            <SiteFooter />
           </Route>
         </Switch>
       </div>

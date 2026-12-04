@@ -109,7 +109,7 @@ export const Kds: React.FC = () => {
         <div className="flex items-center gap-3">
           {/* Station Filter Tabs */}
           <div className="flex bg-[rgb(var(--surface))] border border-white/10 rounded-xl p-1 text-xs">
-            {['all', 'sushi', 'robata', 'drinks', 'expo'].map((stn) => (
+            {['all', 'sushi', 'kitchen', 'drinks', 'expo'].map((stn) => (
               <button
                 key={stn}
                 onClick={() => setSelectedStation(stn)}
@@ -119,7 +119,7 @@ export const Kds: React.FC = () => {
                     : 'text-[rgb(var(--muted))] hover:text-white'
                 }`}
               >
-                {stn === 'all' ? 'Todas' : stn}
+                {({ all: 'Todas', sushi: t('kds.stationSushi'), kitchen: t('kds.stationRobata'), drinks: t('kds.stationDrinks'), expo: t('kds.stationExpo') } as Record<string, string>)[stn]}
               </button>
             ))}
           </div>
@@ -157,7 +157,7 @@ export const Kds: React.FC = () => {
                 <div>
                   <div className="font-mono font-bold text-sm text-[rgb(var(--text))]">{pOrd.orderNumber}</div>
                   <div className="text-xs text-[rgb(var(--muted))]">
-                    {pOrd.type === 'dine_in' ? `Mesa ${pOrd.tableNumber || '?'}` : 'Domicilio'} · {pOrd.guestInfo.name}
+                    {pOrd.type === 'dine_in' ? `Mesa ${pOrd.tableNumber || '?'}` : pOrd.type === 'delivery' ? 'Entrega' : 'Para recoger'} · {pOrd.guestInfo.name}
                   </div>
                   <div className="text-[11px] text-[rgb(var(--primary))] font-semibold">
                     <Price amountMinor={pOrd.totalMinor} />

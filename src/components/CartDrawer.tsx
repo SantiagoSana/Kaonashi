@@ -96,11 +96,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
             <div className="space-y-3">
               {pricing.lines.map((line, idx) => (
                 <div
-                  key={`${line.menuItemId}_${idx}`}
+                  key={`${line.lineKey}_${idx}`}
                   className="bg-[rgb(var(--background))] border border-white/5 p-3 rounded-lg flex items-center justify-between gap-3"
                 >
                   <div className="flex-1 min-w-0">
                     <h4 className="text-sm font-medium text-[rgb(var(--text))] truncate">{line.name}</h4>
+                    {line.selectedModifiers && line.selectedModifiers.length > 0 && (
+                      <p className="text-[11px] text-[rgb(var(--primary))]/80 truncate">{line.selectedModifiers.map((m) => m.name).join(' · ')}</p>
+                    )}
                     <div className="text-xs text-[rgb(var(--muted))] flex items-center gap-2 mt-0.5">
                       <Price amountMinor={line.unitPriceMinor} />
                       {line.totalDiscountMinor > 0 && (
@@ -119,21 +122,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                     <div className="flex items-center gap-2">
                       <div className="flex items-center border border-white/10 rounded-md overflow-hidden bg-[rgb(var(--surface))]">
                         <button
-                          onClick={() => updateCartQty(line.menuItemId, line.qty - 1)}
+                          onClick={() => updateCartQty(line.lineKey, line.qty - 1)}
                           className="p-1 text-[rgb(var(--muted))] hover:text-white"
                         >
                           <Minus size={14} />
                         </button>
                         <span className="px-2 text-xs font-mono font-bold">{line.qty}</span>
                         <button
-                          onClick={() => updateCartQty(line.menuItemId, line.qty + 1)}
+                          onClick={() => updateCartQty(line.lineKey, line.qty + 1)}
                           className="p-1 text-[rgb(var(--muted))] hover:text-white"
                         >
                           <Plus size={14} />
                         </button>
                       </div>
                       <button
-                        onClick={() => removeFromCart(line.menuItemId)}
+                        onClick={() => removeFromCart(line.lineKey)}
                         className="text-[rgb(var(--muted))] hover:text-[rgb(var(--accent))] p-1"
                       >
                         <Trash2 size={16} />

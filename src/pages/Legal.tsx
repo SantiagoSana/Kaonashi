@@ -18,7 +18,7 @@ function privacy(contact: string): Record<Locale, Doc> {
       intro: 'Kaonashi ("nosotros") es el responsable del tratamiento de los datos personales que se recogen en este sitio. Esta política explica qué datos recogemos, para qué los usamos y cómo puedes ejercer tus derechos según la Ley 1581 de 2012 de Colombia y sus decretos reglamentarios.',
       sections: [
         { h: '1. Datos que recogemos', p: [
-          'Pedidos y reservas: nombre, teléfono, correo electrónico y, para domicilios, dirección e indicaciones de entrega; productos pedidos, montos y estado del pedido.',
+          'Pedidos y reservas: nombre, teléfono, correo electrónico y, para entregas, dirección e indicaciones para llegar; productos pedidos, montos y estado del pedido.',
           'Cuenta de cliente (opcional): correo electrónico y nombre. Si ingresas con Google recibimos de Google tu nombre, correo verificado, foto de perfil e identificador de cuenta; no recibimos tu contraseña de Google.',
           'Promociones: si llenas un formulario de una campaña, guardamos tu correo o teléfono, el idioma y si aceptaste recibir mensajes de marketing (casilla desmarcada por defecto).',
           'Escaneos de códigos QR y navegación: fecha y hora, código escaneado, tipo de dispositivo, sistema operativo e idioma del navegador. Tu dirección IP no se guarda: se convierte en un código irreversible que cambia cada día y se usa solo para limitar abusos y contar escaneos únicos.',
@@ -130,9 +130,9 @@ function terms(contact: string): Record<Locale, Doc> {
       updated: `Última actualización: ${UPDATED}`,
       intro: 'Al usar este sitio para hacer pedidos, reservas o reclamar promociones aceptas estas condiciones.',
       sections: [
-        { h: '1. Pedidos', p: ['Los precios, impuestos y descuentos que se cobran son los que calcula nuestro sistema al confirmar el pedido. Los pedidos con mesa escrita a mano y los domicilios deben ser confirmados por el restaurante; si no se confirman en 10 minutos se cancelan sin costo.'] },
+        { h: '1. Pedidos', p: ['Los precios, impuestos y descuentos que se cobran son los que calcula nuestro sistema al confirmar el pedido. Los pedidos con mesa escrita a mano y las entregas deben ser confirmados por el restaurante; si no se confirman en 10 minutos se cancelan sin costo.'] },
         { h: '2. Cupones y promociones', p: ['Cada cupón tiene vigencia, condiciones de compra mínima y límites de uso que se muestran al aplicarlo. No son canjeables por dinero ni acumulables salvo que se indique. Podemos anular cupones obtenidos de forma fraudulenta.'] },
-        { h: '3. Reservas', p: ['El depósito de las reservas se reembolsa si cancelas con al menos 24 horas de anticipación; si no asistes sin cancelar, el depósito no se reembolsa.'] },
+        { h: '3. Reservas', p: ['Las reservas no requieren depósito. Si no puedes venir, avísanos por WhatsApp (319 397 8815) para liberar la mesa.'] },
         { h: '4. Alérgenos', p: ['La información de alérgenos se basa en nuestras recetas, pero en la cocina se manipulan pescados, mariscos, soya, sésamo, gluten y otros alérgenos. Si tienes una alergia severa, confírmalo con nuestro personal antes de pedir.'] },
         { h: '5. Bebidas alcohólicas', p: ['Solo se venden a mayores de 18 años; podemos pedir documento de identidad al entregar.'] },
         { h: '6. Cuentas', p: ['Eres responsable del acceso a tu correo o cuenta de Google con los que ingresas. Puedes eliminar tu cuenta en cualquier momento desde "Mi cuenta".'] },
@@ -146,7 +146,7 @@ function terms(contact: string): Record<Locale, Doc> {
       sections: [
         { h: '1. Orders', p: ['Prices, taxes and discounts charged are those calculated by our system when the order is confirmed. Orders with a hand-typed table and deliveries must be confirmed by the restaurant; unconfirmed orders are cancelled at no cost after 10 minutes.'] },
         { h: '2. Coupons and promotions', p: ['Each coupon has a validity period, minimum spend and usage limits shown when applied. They cannot be exchanged for cash or combined unless stated. We may void coupons obtained fraudulently.'] },
-        { h: '3. Reservations', p: ['Reservation deposits are refunded if you cancel at least 24 hours in advance; no-shows forfeit the deposit.'] },
+        { h: '3. Reservations', p: ['Reservations need no deposit. If you cannot come, let us know on WhatsApp (319 397 8815) so we can free the table.'] },
         { h: '4. Allergens', p: ['Allergen information is based on our recipes, but our kitchen handles fish, shellfish, soy, sesame, gluten and other allergens. If you have a severe allergy, confirm with our staff before ordering.'] },
         { h: '5. Alcohol', p: ['Only sold to people aged 18 or over; ID may be requested on delivery.'] },
         { h: '6. Accounts', p: ['You are responsible for access to the e-mail or Google account you sign in with. You can delete your account at any time from "My account".'] },

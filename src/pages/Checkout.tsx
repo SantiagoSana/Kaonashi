@@ -3,6 +3,8 @@ import { useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
 import { OrderType } from '../lib/types';
+import { computePricing } from '../lib/pricing';
+import { NEAR_DELIVERY_FEE_MINOR, cardAdjustmentMinor } from '../lib/business';
 import {
   Utensils,
   ShoppingBag,
@@ -17,20 +19,32 @@ import {
 
 export const Checkout: React.FC = () => {
   const [, setLocation] = useLocation();
-  const { cart, clearCart, pricing, activeCoupon, activeBranch, t } = useApp();
+  const { cart, clearCart, activeCoupon, activeBranch, t } = useApp();
 
   const [orderType, setOrderType] = useState<OrderType>('dine_in');
-  const [tableNumber, setTableNumber] = useState('4');
-  const [isTableFromQr, setIsTableFromQr] = useState(true);
-  const [pickupSlot, setPickupSlot] = useState('19:30');
-  const [address, setAddress] = useState('Calle 85 # 12-44, Apt 401');
-  const [deliveryNotes, setDeliveryNotes] = useState('Timbrar 401');
-  const [name, setName] = useState('Mia Larsson');
-  const [phone, setPhone] = useState('+573001234567');
-  const [email, setEmail] = useState('mia_guest@example.com');
+  const [tableNumber, setTableNumber] = useState('');
+  const [isTableFromQr, setIsTableFromQr] = useState(false);
+  const [pickupSlot, setPickupSlot] = useState('');
+  const [address, setAddress] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'pay_at_venue' | 'stripe'>('pay_at_venue');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState<any>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Same rules as the server (which recalculates everything): delivery fee, tip only at the table, card adjustment.
+  const pricingOpts = {
+    branchId: activeBranch.id, currency: activeBranch.currency, lines: cart, coupon: activeCoupon, orderType,
+    tipPercentOrCustom: orderType === 'dine_in' ? 10 : 0, taxRate: activeBranch.taxRate, taxMode: activeBranch.taxMode,
+    deliveryFeeMinor: orderType === 'delivery' ? NEAR_DELIVERY_FEE_MINOR : 0,
+  };
+  const basePricing = computePricing(pricingOpts);
+  const pricing = paymentMethod === 'stripe'
+    ? computePricing({ ...pricingOpts, serviceChargeMinor: cardAdjustmentMinor(basePricing.totalMinor - basePricing.tipMinor) })
+    : basePricing;
 
   if (cart.length === 0 && !orderSuccess) {
     return (
@@ -50,6 +64,7 @@ export const Checkout: React.FC = () => {
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
       const res = await fetch('/api/orders', {
@@ -71,6 +86,7 @@ export const Checkout: React.FC = () => {
           items: cart.map((ci) => ({
             menuItemId: ci.item.id,
             qty: ci.qty,
+            selectedModifiers: (ci.selectedModifiers || []).map((m) => ({ id: m.id })),
           })),
           appliedCouponCode: activeCoupon?.code,
           tipPercent: 10,
@@ -78,6 +94,7 @@ export const Checkout: React.FC = () => {
       });
 
       const data = await res.json();
+      if (!res.ok) setSubmitError(data.error || 'generic');
       if (res.ok && data.order) {
         clearCart();
         setOrderSuccess(data.order);
@@ -100,21 +117,21 @@ export const Checkout: React.FC = () => {
           <div className="text-center space-y-4 animate-[scale-in_0.3s_ease-out]">
             {/* Hanko Seal Stamp Graphic */}
             <div className="w-28 h-28 rounded-full border-4 border-[rgb(var(--accent))] mx-auto flex flex-col items-center justify-center p-2 text-[rgb(var(--accent))] shadow-[0_0_30px_rgba(230,57,70,0.5)] rotate-[-12deg]">
-              <span className="font-display font-black text-2xl tracking-widest">顔無</span>
-              <span className="text-[10px] uppercase font-bold tracking-widest">CONFIRMADO</span>
+              <span className="font-display font-black text-xl tracking-widest">カオナシ</span>
+              <span className="text-[10px] uppercase font-bold tracking-widest">♨</span>
             </div>
-            <h3 className="font-display text-2xl font-bold text-white">¡Pedido Confirmado!</h3>
+            <h3 className="font-display text-2xl font-bold text-[rgb(var(--text))]">{t('checkout.confirmedTitle')}</h3>
             <p className="text-sm text-[rgb(var(--muted))]">
               {t('order.orderNumber', { number: orderSuccess.orderNumber })}
             </p>
-            <p className="text-xs text-[rgb(var(--primary))] animate-pulse">Abriendo seguimiento en vivo...</p>
+            <p className="text-xs text-[rgb(var(--primary))] animate-pulse">{t('checkout.confirmedHint')}</p>
           </div>
         </div>
       )}
 
       <div className="border-b border-white/5 pb-4">
         <h1 className="font-display text-2xl font-bold text-[rgb(var(--text))]">{t('checkout.title')}</h1>
-        <p className="text-xs text-[rgb(var(--muted))]">Verifica los detalles de tu orden antes de confirmar</p>
+        <p className="text-xs text-[rgb(var(--muted))]">{t('checkout.subtitle')}</p>
       </div>
 
       <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -180,6 +197,10 @@ export const Checkout: React.FC = () => {
 
             {orderType === 'delivery' && (
               <div className="pt-2 border-t border-white/5 space-y-3">
+                <p className="text-[11px] leading-relaxed text-[rgb(var(--muted))] bg-[rgb(var(--background))] border border-[rgb(var(--primary))]/15 rounded-lg p-3">
+                  {t('checkout.deliveryPolicy')}
+                </p>
+                <p className="text-[11px] leading-relaxed text-[rgb(var(--primary))]/90">{t('checkout.farDelivery')}</p>
                 <div>
                   <label className="text-xs text-[rgb(var(--muted))]">{t('checkout.deliveryAddress')}</label>
                   <input
@@ -209,7 +230,7 @@ export const Checkout: React.FC = () => {
               <span className="w-5 h-5 rounded-full bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] flex items-center justify-center text-xs">
                 2
               </span>
-              Datos de Contacto
+              {t('checkout.contact')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -239,7 +260,6 @@ export const Checkout: React.FC = () => {
                 <label className="text-xs text-[rgb(var(--muted))]">{t('checkout.email')}</label>
                 <input
                   type="email"
-                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none"
@@ -270,7 +290,7 @@ export const Checkout: React.FC = () => {
                 <Banknote size={20} className="mt-0.5" />
                 <div>
                   <div className="text-xs font-bold text-[rgb(var(--text))]">{t('checkout.payAtVenue')}</div>
-                  <div className="text-[10px] text-[rgb(var(--muted))]">Paga en mesa o al repartidor</div>
+                  <div className="text-[10px] text-[rgb(var(--muted))]">{t('checkout.payAtVenueHint')}</div>
                 </div>
               </button>
 
@@ -285,8 +305,8 @@ export const Checkout: React.FC = () => {
               >
                 <CreditCard size={20} className="mt-0.5" />
                 <div>
-                  <div className="text-xs font-bold text-[rgb(var(--text))]">Tarjeta (Stripe Test)</div>
-                  <div className="text-[10px] text-[rgb(var(--muted))]">Pago seguro simulado</div>
+                  <div className="text-xs font-bold text-[rgb(var(--text))]">{t('checkout.creditCard')}</div>
+                  <div className="text-[10px] text-[rgb(var(--muted))]">{t('checkout.cardHint')}</div>
                 </div>
               </button>
             </div>
@@ -297,7 +317,7 @@ export const Checkout: React.FC = () => {
         <div className="space-y-6">
           <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-5 space-y-4 sticky top-24">
             <h3 className="font-display text-sm font-bold text-[rgb(var(--text))] uppercase tracking-wider">
-              Resumen de Compra
+              {t('checkout.summary')}
             </h3>
 
             <div className="space-y-2 max-h-60 overflow-y-auto divide-y divide-white/5 text-xs">
@@ -307,9 +327,12 @@ export const Checkout: React.FC = () => {
                     <span className="font-medium text-[rgb(var(--text))]">
                       {l.qty}x {l.name}
                     </span>
+                    {l.selectedModifiers && l.selectedModifiers.length > 0 && (
+                      <span className="block text-[10px] text-[rgb(var(--muted))]">{l.selectedModifiers.map((m) => m.name).join(' · ')}</span>
+                    )}
                     {l.totalDiscountMinor > 0 && (
                       <span className="block text-[10px] text-[rgb(var(--primary))]">
-                        Ahorro: -<Price amountMinor={l.totalDiscountMinor} />
+                        {t('cart.savings')}: -<Price amountMinor={l.totalDiscountMinor} />
                       </span>
                     )}
                   </div>
@@ -335,7 +358,21 @@ export const Checkout: React.FC = () => {
               {orderType === 'delivery' && (
                 <div className="flex justify-between text-[rgb(var(--muted))]">
                   <span>{t('cart.deliveryFee')}</span>
-                  <Price amountMinor={7000} />
+                  <Price amountMinor={pricing.deliveryFeeMinor} />
+                </div>
+              )}
+
+              {pricing.tipMinor > 0 && (
+                <div className="flex justify-between text-[rgb(var(--muted))]">
+                  <span>{t('cart.tip')} (10 %)</span>
+                  <Price amountMinor={pricing.tipMinor} />
+                </div>
+              )}
+
+              {pricing.serviceChargeMinor > 0 && (
+                <div className="flex justify-between text-[rgb(var(--muted))]">
+                  <span>{t('checkout.cardAdjustment')}</span>
+                  <Price amountMinor={pricing.serviceChargeMinor} />
                 </div>
               )}
 
@@ -346,10 +383,13 @@ export const Checkout: React.FC = () => {
 
               <div className="pt-2 border-t border-white/10 flex justify-between text-base font-bold text-[rgb(var(--text))]">
                 <span>{t('cart.total')}</span>
-                <Price amountMinor={pricing.totalMinor + (orderType === 'delivery' ? 7000 : 0)} />
+                <Price amountMinor={pricing.totalMinor} />
               </div>
             </div>
 
+            {submitError && (
+              <p className="text-[11px] text-[rgb(var(--accent))]">{['PHONE_REQUIRED', 'ADDRESS_REQUIRED', 'ITEM_SOLD_OUT', 'TOO_MANY_OPEN_ORDERS'].includes(submitError) ? t(`checkout.err_${submitError}`) : t('errors.generic')}</p>
+            )}
             <button
               type="submit"
               disabled={isSubmitting}

@@ -7,36 +7,20 @@ export const BrandingAdmin: React.FC = () => {
 
   const themes = [
     {
-      id: 'kyoto',
-      name: 'Kyoto Zen',
-      desc: 'Wabi-sabi en profunda oscuridad, acentos de oro imperial y carmesí.',
-      bg: '#0B0C10',
-      primary: '#D4AF37',
-      accent: '#E63946',
+      id: 'aburaya',
+      name: 'Noche en la casa de baños',
+      desc: 'Madera lacada, farolillos ámbar y bermellón. El tema de la marca.',
+      bg: '#140C0B',
+      primary: '#ECA748',
+      accent: '#CE3B2A',
     },
     {
-      id: 'tokyo',
-      name: 'Tokyo Neon',
-      desc: 'Noches de Shinjuku, contrastes ultravioleta, magenta y cian brillante.',
-      bg: '#07060D',
-      primary: '#FF2E63',
-      accent: '#08F7FE',
-    },
-    {
-      id: 'edo',
-      name: 'Edo Tradition',
-      desc: 'Tonos tierra cálidos, madera tostada y terracota artesanal de taberna.',
-      bg: '#1A110B',
-      primary: '#C8793A',
-      accent: '#E9C46A',
-    },
-    {
-      id: 'osaka',
-      name: 'Osaka Minimal',
-      desc: 'Claridad minimalista contemporánea con acentos en negro pizarra.',
-      bg: '#F7F7F5',
-      primary: '#2B2F36',
-      accent: '#C8102E',
+      id: 'bosque',
+      name: 'Bosque nocturno',
+      desc: 'La misma noche, en lo profundo del bosque: verdes, luciérnagas y tierra.',
+      bg: '#0B120F',
+      primary: '#D6C478',
+      accent: '#C4543C',
     },
   ];
 

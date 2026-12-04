@@ -1,6 +1,7 @@
 // KAONASHI PRICING PIPELINE (§5.4)
 import { Coupon, MenuItem, OrderType, DisplayCurrency } from './types';
 import { CURRENCY_EXPONENTS } from './money';
+import { cartLineKey } from './modifiers';
 
 export interface CartLineInput {
   item: MenuItem;
@@ -35,6 +36,9 @@ export interface PricingOptions {
 
 export interface PricedLine {
   menuItemId: string;
+  /** Item id plus chosen modifiers: the same dish with different choices is a separate line. */
+  lineKey: string;
+  selectedModifiers?: { id: string; name: string; priceMinor: number }[];
   name: string;
   basePriceMinor: number;
   modifierTotalMinor: number;
@@ -101,6 +105,8 @@ export function computePricing(options: PricingOptions): PricingResult {
 
     return {
       menuItemId: l.item.id,
+      lineKey: cartLineKey(l.item.id, l.selectedModifiers),
+      ...(l.selectedModifiers?.length ? { selectedModifiers: l.selectedModifiers } : {}),
       name: l.item.names.es || l.item.names.en,
       basePriceMinor,
       modifierTotalMinor,
@@ -224,6 +230,7 @@ export function computePricing(options: PricingOptions): PricingResult {
               giftItemAdded = { id: giftItem.id, name: giftItem.names.es || giftItem.names.en };
               pricedLines.push({
                 menuItemId: giftItem.id,
+                lineKey: `${giftItem.id}|gift`,
                 name: `[GIFT] ${giftItem.names.es || giftItem.names.en}`,
                 basePriceMinor: 0,
                 modifierTotalMinor: 0,

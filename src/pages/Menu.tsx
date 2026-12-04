@@ -1,28 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
-import { MenuItem, DishCategory } from '../lib/types';
-import {
-  Search,
-  Filter,
-  Flame,
-  Sparkles,
-  AlertTriangle,
-  X,
-  Plus,
-  UtensilsCrossed,
-} from 'lucide-react';
+import { DishArt } from '../components/DishArt';
+import { MenuItem, Locale } from '../lib/types';
+import { resolveModifiers, SelectedModifier } from '../lib/modifiers';
+import { Search, Flame, AlertTriangle, X, Plus, Users, Sparkles, Film } from 'lucide-react';
+
+const CATEGORIES = ['sharing', 'ramen', 'sushi', 'starters', 'specials', 'desserts', 'drinks'] as const;
+
+const nameOf = (d: MenuItem, locale: Locale) => d.names[locale] || d.names.es;
+const descOf = (d: MenuItem, locale: Locale) => d.descriptions[locale] || d.descriptions.es;
 
 export const Menu: React.FC = () => {
-  const { t, addToCart, activeCoupon } = useApp();
+  const { t, locale, addToCart, activeCoupon } = useApp();
   const [dishes, setDishes] = useState<MenuItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<'popularity' | 'price_asc' | 'price_desc' | 'spice'>('popularity');
+  const [sortBy, setSortBy] = useState<'menu' | 'price_asc' | 'price_desc'>('menu');
   const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null);
-  const [allergenWarningDish, setAllergenWarningDish] = useState<MenuItem | null>(null);
+  const [choices, setChoices] = useState<string[]>([]);
+  const [allergenWarning, setAllergenWarning] = useState<{ dish: MenuItem; mods: SelectedModifier[] } | null>(null);
 
   useEffect(() => {
     fetch('/api/menu')
@@ -30,327 +28,327 @@ export const Menu: React.FC = () => {
       .then((d) => setDishes(d.items || []))
       .catch(() => {});
 
-    // Track funnel event: menu_view
     fetch('/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        eventId: crypto.randomUUID(),
-        type: 'menu_view',
-        path: '/menu',
-        campaignId: activeCoupon?.campaignId,
-      }),
+      body: JSON.stringify({ eventId: crypto.randomUUID(), type: 'menu_view', path: '/menu', campaignId: activeCoupon?.campaignId }),
     }).catch(() => {});
   }, [activeCoupon]);
 
-  const categories: { id: string; label: string }[] = [
-    { id: 'all', label: t('menu.all') },
-    { id: 'nigiri', label: t('menu.nigiri') },
-    { id: 'sashimi', label: t('menu.sashimi') },
-    { id: 'rolls', label: t('menu.rolls') },
-    { id: 'omakase', label: t('menu.omakase') },
-    { id: 'robata', label: t('menu.robata') },
-    { id: 'drinks', label: t('menu.drinks') },
-  ];
+  const allergenList = useMemo(() => [...new Set(dishes.flatMap((d) => d.allergens))].sort(), [dishes]);
 
-  // Filtering
-  const filteredDishes = dishes.filter((dish) => {
-    if (selectedCategory !== 'all' && dish.category !== selectedCategory) {
-      return false;
-    }
+  const filtered = dishes.filter((dish) => {
+    if (selectedCategory !== 'all' && dish.category !== selectedCategory) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchName =
-        dish.names.es?.toLowerCase().includes(q) ||
-        dish.names.en?.toLowerCase().includes(q) ||
-        dish.names.ja?.includes(q) ||
-        dish.names.romaji?.toLowerCase().includes(q);
-      const matchDesc = dish.descriptions.es?.toLowerCase().includes(q) || dish.descriptions.en?.toLowerCase().includes(q);
-      if (!matchName && !matchDesc) return false;
+      const hay = [dish.names.es, dish.names.en, dish.names.ja, dish.names.romaji, dish.descriptions.es, dish.descriptions.en, dish.ghibli?.es, dish.ghibli?.en, ...dish.ingredients]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
     }
-    // Dietary
-    if (selectedDietary.length > 0) {
-      const hasAll = selectedDietary.every((d) => dish.dietary.includes(d));
-      if (!hasAll) return false;
-    }
-    // Exclude allergens
-    if (excludedAllergens.length > 0) {
-      const hasExcluded = excludedAllergens.some((a) => dish.allergens.includes(a));
-      if (hasExcluded) return false;
-    }
+    if (excludedAllergens.some((a) => dish.allergens.includes(a))) return false;
     return true;
   });
+  if (sortBy !== 'menu') filtered.sort((a, b) => (sortBy === 'price_asc' ? a.price - b.price : b.price - a.price));
 
-  // Sorting
-  filteredDishes.sort((a, b) => {
-    if (sortBy === 'price_asc') return a.price - b.price;
-    if (sortBy === 'price_desc') return b.price - a.price;
-    if (sortBy === 'spice') return b.spiceLevel - a.spiceLevel;
-    return 0;
-  });
+  const groups = selectedCategory === 'all' && sortBy === 'menu'
+    ? CATEGORIES.map((c) => ({ id: c, items: filtered.filter((d) => d.category === c) })).filter((g) => g.items.length)
+    : [{ id: selectedCategory, items: filtered }];
 
-  const handleAddDish = (dish: MenuItem) => {
-    // If dish contains soy and user has soy in excluded or strict alert
-    if (dish.allergens.includes('soy') && excludedAllergens.includes('soy')) {
-      setAllergenWarningDish(dish);
-      return;
-    }
-    addToCart(dish);
+  const openDish = (dish: MenuItem) => {
+    setSelectedDish(dish);
+    setChoices(resolveModifiers(dish, []).map((m) => m.id));
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 py-8 pb-24 space-y-6">
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 className="font-display text-3xl font-bold text-[rgb(var(--text))]">{t('menu.title')}</h1>
-        <p className="text-sm text-[rgb(var(--muted))]">{t('menu.subtitle')}</p>
-      </div>
+  const toggleChoice = (dish: MenuItem, modId: string) => {
+    const mod = dish.modifiers?.find((m) => m.id === modId);
+    const group = dish.modifierGroups?.find((g) => g.id === mod?.group);
+    if (!mod || !group) return;
+    setChoices((prev) => {
+      const inGroup = prev.filter((id) => dish.modifiers?.find((m) => m.id === id)?.group === group.id);
+      if (prev.includes(modId)) {
+        return inGroup.length > group.min ? prev.filter((id) => id !== modId) : prev;
+      }
+      if (group.max === 1) return [...prev.filter((id) => !inGroup.includes(id)), modId];
+      if (inGroup.length >= group.max) return [...prev.filter((id) => id !== inGroup[0]), modId];
+      return [...prev, modId];
+    });
+  };
 
-      {/* Search & Filter Bar */}
+  const commitAdd = (dish: MenuItem, mods: SelectedModifier[]) => {
+    if (excludedAllergens.some((a) => dish.allergens.includes(a))) {
+      setAllergenWarning({ dish, mods });
+      return;
+    }
+    addToCart(dish, 1, mods);
+  };
+
+  const quickAdd = (dish: MenuItem) => {
+    if (dish.modifierGroups?.length) return openDish(dish);
+    commitAdd(dish, []);
+  };
+
+  const selectedMods = selectedDish ? resolveModifiers(selectedDish, choices) : [];
+  const selectedPrice = selectedDish ? selectedDish.price + selectedMods.reduce((a, m) => a + m.priceMinor, 0) : 0;
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-10 pb-24 space-y-6">
+      <header className="space-y-2">
+        <p className="text-xs tracking-[0.3em] uppercase text-[rgb(var(--primary))] font-display">お品書き</p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold">{t('menu.title')}</h1>
+        <p className="text-sm text-[rgb(var(--muted))] max-w-xl">{t('menu.subtitle')}</p>
+      </header>
+
+      {/* Search & sort */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3.5 top-3 text-[rgb(var(--muted))]" />
           <input
-            type="text"
+            type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('menu.searchPlaceholder')}
-            className="w-full bg-[rgb(var(--surface))] border border-white/10 rounded-xl pl-10 pr-4 py-2 text-sm focus:border-[rgb(var(--primary))] focus:outline-none placeholder:text-[rgb(var(--muted))]"
+            aria-label={t('menu.searchPlaceholder')}
+            className="w-full bg-[rgb(var(--surface))] border border-[rgb(var(--primary))]/15 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:border-[rgb(var(--primary))] focus:outline-none placeholder:text-[rgb(var(--muted))]"
           />
         </div>
-
-        <div className="flex items-center gap-2">
-          {/* Dietary toggle chips */}
-          {['vegan', 'gluten-free'].map((diet) => (
-            <button
-              key={diet}
-              onClick={() =>
-                setSelectedDietary((prev) =>
-                  prev.includes(diet) ? prev.filter((d) => d !== diet) : [...prev, diet]
-                )
-              }
-              className={`px-3 py-2 text-xs rounded-xl border transition-colors ${
-                selectedDietary.includes(diet)
-                  ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold border-[rgb(var(--primary))]'
-                  : 'bg-[rgb(var(--surface))] border-white/10 text-[rgb(var(--muted))] hover:text-white'
-              }`}
-            >
-              {diet === 'vegan' ? 'Vegan' : 'Gluten-Free'}
-            </button>
-          ))}
-
-          {/* Sort selector */}
-          <select
-            value={sortBy}
-            onChange={(e: any) => setSortBy(e.target.value)}
-            className="bg-[rgb(var(--surface))] border border-white/10 text-xs text-[rgb(var(--text))] px-3 py-2 rounded-xl focus:outline-none"
-          >
-            <option value="popularity">{t('menu.popularity')}</option>
-            <option value="price_asc">Menor precio</option>
-            <option value="price_desc">Mayor precio</option>
-            <option value="spice">{t('menu.spice')}</option>
-          </select>
-        </div>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as any)}
+          aria-label={t('menu.sortBy')}
+          className="bg-[rgb(var(--surface))] border border-[rgb(var(--primary))]/15 text-xs px-3 py-2 rounded-xl focus:outline-none"
+        >
+          <option value="menu">{t('menu.popularity')}</option>
+          <option value="price_asc">{t('menu.priceAsc')}</option>
+          <option value="price_desc">{t('menu.priceDesc')}</option>
+        </select>
       </div>
 
-      {/* Sticky Categories Tabs (§6.3) */}
-      <div className="sticky top-16 z-20 bg-[rgb(var(--background))]/95 backdrop-blur-md py-2 border-b border-white/5 overflow-x-auto no-scrollbar flex gap-2">
-        {categories.map((cat) => (
+      {/* Allergen exclusion */}
+      {allergenList.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-[rgb(var(--muted))] mr-1">{t('menu.allergens')}:</span>
+          {allergenList.map((a) => {
+            const on = excludedAllergens.includes(a);
+            return (
+              <button
+                key={a}
+                onClick={() => setExcludedAllergens((p) => (on ? p.filter((x) => x !== a) : [...p, a]))}
+                aria-pressed={on}
+                className={`px-2.5 py-1 rounded-full border transition-colors ${on ? 'border-[rgb(var(--accent))] bg-[rgb(var(--accent))]/15 text-[rgb(var(--text))] line-through' : 'border-white/10 text-[rgb(var(--muted))] hover:text-[rgb(var(--text))]'}`}
+              >
+                {t(`allergen.${a}`)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Categories */}
+      <nav className="sticky top-16 z-20 -mx-4 px-4 bg-[rgb(var(--background))]/90 backdrop-blur-md py-2 border-b border-[rgb(var(--primary))]/10 overflow-x-auto no-scrollbar flex gap-2">
+        {['all', ...CATEGORIES].map((id) => (
           <button
-            key={cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              selectedCategory === cat.id
-                ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] shadow-md'
-                : 'bg-[rgb(var(--surface))] text-[rgb(var(--muted))] hover:text-white border border-white/5'
+            key={id}
+            onClick={() => setSelectedCategory(id)}
+            className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+              selectedCategory === id
+                ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] shadow-[0_0_18px_rgb(var(--primary)/0.35)]'
+                : 'bg-[rgb(var(--surface))] text-[rgb(var(--muted))] hover:text-[rgb(var(--text))] border border-white/5'
             }`}
           >
-            {cat.label}
+            {t(`menu.${id}`)}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {/* Dishes Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-        {filteredDishes.map((dish) => (
-          <div
-            key={dish.id}
-            className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:border-white/15 transition-all group"
-          >
-            <div className="space-y-3 cursor-pointer" onClick={() => setSelectedDish(dish)}>
-              {/* Art plate */}
-              <div className="h-40 rounded-xl bg-[rgb(var(--background))] border border-white/5 flex items-center justify-center relative overflow-hidden">
-                <div
-                  className="w-24 h-24 rounded-full border border-white/10 flex flex-col items-center justify-center font-display text-base font-bold text-white/50 shadow-inner"
-                  style={{
-                    background: `radial-gradient(circle, hsl(${dish.art.hue}, 45%, 22%) 0%, hsl(${dish.art.hue}, 60%, 8%) 100%)`,
-                  }}
-                >
-                  <span>{dish.names.ja?.slice(0, 2)}</span>
-                  {dish.names.romaji && (
-                    <span className="text-[9px] font-sans font-normal opacity-60 mt-0.5">
-                      {dish.names.romaji.slice(0, 10)}
-                    </span>
-                  )}
-                </div>
-
-                {/* Badges */}
-                <div className="absolute top-2 left-2 flex gap-1">
-                  {dish.spiceLevel > 0 && (
-                    <span className="bg-red-950/80 border border-red-500/40 text-red-400 text-[10px] px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                      <Flame size={10} /> {dish.spiceLevel}
-                    </span>
-                  )}
-                  {dish.isRaw && (
-                    <span className="bg-blue-950/80 border border-blue-500/40 text-blue-300 text-[10px] px-1.5 py-0.5 rounded">
-                      {t('menu.rawBadge')}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-display text-base font-bold text-[rgb(var(--text))] group-hover:text-[rgb(var(--primary))] transition-colors line-clamp-1">
-                  {dish.names.es || dish.names.en}
-                </h3>
-                <p className="text-xs text-[rgb(var(--muted))] line-clamp-2 mt-1">
-                  {dish.descriptions.es || dish.descriptions.en}
-                </p>
-              </div>
+      {groups.map((g) => (
+        <section key={g.id} className="space-y-4 pt-2">
+          {selectedCategory === 'all' && sortBy === 'menu' && (
+            <div className="flex items-baseline gap-3 border-b border-[rgb(var(--primary))]/10 pb-2">
+              <h2 className="font-display text-xl font-bold">{t(`menu.${g.id}`)}</h2>
             </div>
+          )}
+          {g.id === 'ramen' && <p className="text-xs text-[rgb(var(--muted))] italic">{t('menu.ramenNote')}</p>}
+          {g.id === 'sushi' && <p className="text-xs text-[rgb(var(--muted))] italic">{t('menu.tempuraNote')}</p>}
 
-            {/* Bottom price and add button */}
-            <div className="pt-4 border-t border-white/5 mt-4 flex items-center justify-between">
-              <Price amountMinor={dish.price} className="text-base font-bold text-[rgb(var(--text))]" />
-
-              {!dish.available ? (
-                <span className="text-xs text-[rgb(var(--muted))] border border-white/10 px-2 py-1 rounded">
-                  {t('menu.soldOut')}
-                </span>
-              ) : (
-                <button
-                  onClick={() => handleAddDish(dish)}
-                  className="px-3.5 py-1.5 bg-[rgb(var(--primary))] hover:bg-opacity-90 text-[rgb(var(--on-primary))] font-bold text-xs rounded-lg transition-opacity flex items-center gap-1 shadow"
-                >
-                  <Plus size={14} />
-                  <span>{t('menu.addToCart')}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {g.items.map((dish) => (
+              <article key={dish.id} className="card-lacquer rounded-2xl p-3 flex flex-col justify-between hover:border-[rgb(var(--primary))]/35 transition-all group">
+                <button className="text-left space-y-3" onClick={() => openDish(dish)} aria-label={nameOf(dish, locale)}>
+                  <div className="relative">
+                    <DishArt dish={dish} />
+                    <div className="absolute top-2 left-2 flex gap-1">
+                      {dish.isNew && (
+                        <span className="bg-[rgb(var(--accent))] text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <Sparkles size={10} /> {t('menu.new')}
+                        </span>
+                      )}
+                      {dish.serves && (
+                        <span className="bg-black/60 border border-[rgb(var(--primary))]/40 text-[rgb(var(--primary))] text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <Users size={10} /> {t('menu.serves', { n: dish.serves })}
+                        </span>
+                      )}
+                      {dish.spiceLevel > 0 && (
+                        <span className="bg-black/60 border border-[rgb(var(--accent))]/50 text-[rgb(var(--accent))] text-[10px] px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                          <Flame size={10} />
+                        </span>
+                      )}
+                      {dish.isRaw && (
+                        <span className="bg-black/60 border border-white/20 text-[rgb(var(--text))]/80 text-[10px] px-2 py-0.5 rounded-full">{t('menu.rawBadge')}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="px-1">
+                    <h3 className="font-display text-base font-bold group-hover:text-[rgb(var(--primary))] transition-colors">{nameOf(dish, locale)}</h3>
+                    {dish.names.ja && locale !== 'ja' && <p className="text-[11px] text-[rgb(var(--primary))]/70 font-display">{dish.names.ja}</p>}
+                    {descOf(dish, locale) && <p className="text-xs text-[rgb(var(--muted))] line-clamp-2 mt-1">{descOf(dish, locale)}</p>}
+                  </div>
                 </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
 
-      {/* Dish Detail Sheet Modal */}
+                <div className="pt-3 mt-3 px-1 border-t border-white/5 flex items-center justify-between">
+                  <Price amountMinor={dish.price} className="text-base font-bold" />
+                  {!dish.available ? (
+                    <span className="text-xs text-[rgb(var(--muted))] border border-white/10 px-2 py-1 rounded">{t('menu.soldOut')}</span>
+                  ) : (
+                    <button
+                      onClick={() => quickAdd(dish)}
+                      className="px-3.5 py-1.5 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-xs rounded-full hover:brightness-110 transition flex items-center gap-1"
+                    >
+                      <Plus size={14} />
+                      <span>{dish.modifierGroups?.length ? t('menu.customize') : t('menu.addToCart')}</span>
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {/* Dish sheet with choices */}
       {selectedDish && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-[rgb(var(--surface))] border border-white/10 rounded-2xl max-w-md w-full p-6 space-y-4 relative shadow-2xl">
-            <button
-              onClick={() => setSelectedDish(null)}
-              className="absolute top-4 right-4 p-1.5 text-[rgb(var(--muted))] hover:text-white"
-            >
-              <X size={20} />
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/70 backdrop-blur-sm" onClick={() => setSelectedDish(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={nameOf(selectedDish, locale)}
+            onClick={(e) => e.stopPropagation()}
+            className="card-lacquer sm:rounded-2xl rounded-t-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 relative"
+          >
+            <button onClick={() => setSelectedDish(null)} className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-black/40 text-[rgb(var(--muted))] hover:text-[rgb(var(--text))]" aria-label="Cerrar">
+              <X size={18} />
             </button>
 
-            <div className="h-36 rounded-xl bg-[rgb(var(--background))] border border-white/5 flex items-center justify-center">
-              <div
-                className="w-20 h-20 rounded-full border border-white/10 flex items-center justify-center font-display text-xl font-bold text-white/50"
-                style={{
-                  background: `radial-gradient(circle, hsl(${selectedDish.art.hue}, 45%, 25%) 0%, hsl(${selectedDish.art.hue}, 60%, 10%) 100%)`,
-                }}
-              >
-                {selectedDish.names.ja?.slice(0, 2)}
-              </div>
-            </div>
+            <DishArt dish={selectedDish} size="lg" />
 
             <div>
-              <div className="flex items-baseline justify-between">
-                <h3 className="font-display text-xl font-bold text-[rgb(var(--text))]">
-                  {selectedDish.names.es || selectedDish.names.en}
-                </h3>
-                <Price amountMinor={selectedDish.price} className="text-lg font-bold text-[rgb(var(--primary))]" />
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="font-display text-xl font-bold">{nameOf(selectedDish, locale)}</h3>
+                <Price amountMinor={selectedPrice} className="text-lg font-bold text-[rgb(var(--primary))] whitespace-nowrap" />
               </div>
-              <p className="text-xs text-[rgb(var(--primary))] font-display mt-0.5">
+              <p className="text-xs text-[rgb(var(--primary))]/80 font-display mt-0.5">
                 {selectedDish.names.ja} {selectedDish.names.romaji ? `· ${selectedDish.names.romaji}` : ''}
               </p>
-              <p className="text-xs text-[rgb(var(--muted))] mt-2 leading-relaxed">
-                {selectedDish.descriptions.es || selectedDish.descriptions.en}
-              </p>
+              {descOf(selectedDish, locale) && <p className="text-sm text-[rgb(var(--muted))] mt-3 leading-relaxed">{descOf(selectedDish, locale)}</p>}
+              {selectedDish.ghibli && (
+                <p className="text-[11px] text-[rgb(var(--text))]/70 mt-3 flex items-center gap-1.5">
+                  <Film size={12} className="text-[rgb(var(--primary))]" />
+                  {t('menu.inspiredBy')}: <em>{selectedDish.ghibli[locale] || selectedDish.ghibli.es}</em>
+                </p>
+              )}
             </div>
 
-            {selectedDish.ingredients.length > 0 && (
-              <div className="space-y-1">
-                <h4 className="text-xs font-semibold text-[rgb(var(--text))] uppercase tracking-wider">
-                  {t('menu.ingredients')}
-                </h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedDish.ingredients.map((ing, i) => (
-                    <span
-                      key={i}
-                      className="text-[11px] bg-[rgb(var(--background))] border border-white/5 px-2 py-0.5 rounded text-[rgb(var(--muted))]"
-                    >
-                      {ing}
+            {(selectedDish.modifierGroups || []).map((g) => {
+              const opts = (selectedDish.modifiers || []).filter((m) => m.group === g.id);
+              return (
+                <fieldset key={g.id} className="space-y-2">
+                  <legend className="text-xs font-semibold uppercase tracking-wider mb-2">
+                    {g.label[locale] || g.label.es}{' '}
+                    <span className="normal-case font-normal text-[rgb(var(--muted))]">
+                      · {g.max > 1 ? t('menu.upTo', { n: g.max }) : t('menu.required')}
                     </span>
-                  ))}
-                </div>
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {opts.map((o) => {
+                      const on = choices.includes(o.id);
+                      return (
+                        <button
+                          key={o.id}
+                          type="button"
+                          role={g.max === 1 ? 'radio' : 'checkbox'}
+                          aria-checked={on}
+                          onClick={() => toggleChoice(selectedDish, o.id)}
+                          className={`px-3 py-1.5 rounded-full text-xs border transition-all ${on ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))]/15 text-[rgb(var(--text))] font-semibold' : 'border-white/10 text-[rgb(var(--muted))] hover:text-[rgb(var(--text))]'}`}
+                        >
+                          {o.name}
+                          {o.priceMinor > 0 && <span className="text-[rgb(var(--primary))]"> +<Price amountMinor={o.priceMinor} /></span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              );
+            })}
+
+            {selectedDish.ingredients.length > 0 && (
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider">{t('menu.ingredients')}</h4>
+                <p className="text-xs text-[rgb(var(--muted))]">{selectedDish.ingredients.join(' · ')}</p>
               </div>
             )}
 
             {selectedDish.allergens.length > 0 && (
-              <div className="space-y-1">
-                <h4 className="text-xs font-semibold text-[rgb(var(--text))] uppercase tracking-wider">
-                  Alérgenos
-                </h4>
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider">{t('menu.allergensTitle')}</h4>
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedDish.allergens.map((alg, i) => (
-                    <span
-                      key={i}
-                      className="text-[11px] bg-red-950/40 border border-red-500/30 text-red-300 px-2 py-0.5 rounded"
-                    >
-                      {alg}
+                  {selectedDish.allergens.map((a) => (
+                    <span key={a} className="text-[11px] border border-[rgb(var(--accent))]/40 text-[rgb(var(--text))]/80 px-2 py-0.5 rounded-full">
+                      {t(`allergen.${a}`)}
                     </span>
                   ))}
                 </div>
+                <p className="text-[10px] text-[rgb(var(--muted))]">{t('menu.allergensNote')}</p>
               </div>
             )}
 
-            <div className="pt-3 border-t border-white/10 flex gap-3">
+            {selectedDish.available && (
               <button
                 onClick={() => {
-                  handleAddDish(selectedDish);
+                  commitAdd(selectedDish, selectedMods);
                   setSelectedDish(null);
                 }}
-                className="flex-1 py-3 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-sm rounded-xl hover:opacity-90 transition-opacity"
+                className="w-full py-3 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-sm rounded-xl hover:brightness-110 transition flex items-center justify-center gap-2"
               >
-                {t('menu.addToCart')}
+                <Plus size={16} /> {t('menu.addToCart')} · <Price amountMinor={selectedPrice} />
               </button>
-            </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Soy Allergy Confirmation Dialog (§6.3) */}
-      {allergenWarningDish && (
+      {/* Allergen confirmation */}
+      {allergenWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="bg-[rgb(var(--surface))] border border-[rgb(var(--accent))] rounded-2xl max-w-sm w-full p-6 space-y-4 text-center">
+          <div role="alertdialog" aria-modal="true" className="card-lacquer border-[rgb(var(--accent))] rounded-2xl max-w-sm w-full p-6 space-y-4 text-center">
             <AlertTriangle size={36} className="text-[rgb(var(--accent))] mx-auto" />
-            <h3 className="font-display text-lg font-bold text-[rgb(var(--text))]">Advertencia de Alérgeno</h3>
-            <p className="text-xs text-[rgb(var(--muted))]">{t('menu.soyAllergyConfirm')}</p>
+            <h3 className="font-display text-lg font-bold">{t('menu.allergenWarningTitle')}</h3>
+            <p className="text-xs text-[rgb(var(--muted))]">
+              {allergenWarning.dish.allergens.filter((a) => excludedAllergens.includes(a)).map((a) => t(`allergen.${a}`)).join(', ')}
+            </p>
+            <p className="text-[11px] text-[rgb(var(--muted))]">{t('menu.allergensNote')}</p>
             <div className="flex gap-2 pt-2">
-              <button
-                onClick={() => setAllergenWarningDish(null)}
-                className="flex-1 py-2 bg-[rgb(var(--surface))] border border-white/10 text-xs font-semibold rounded-lg"
-              >
-                Cancelar
+              <button onClick={() => setAllergenWarning(null)} className="flex-1 py-2 border border-white/10 text-xs font-semibold rounded-lg">
+                {t('menu.cancel')}
               </button>
               <button
                 onClick={() => {
-                  addToCart(allergenWarningDish);
-                  setAllergenWarningDish(null);
+                  addToCart(allergenWarning.dish, 1, allergenWarning.mods);
+                  setAllergenWarning(null);
                 }}
                 className="flex-1 py-2 bg-[rgb(var(--accent))] text-white text-xs font-bold rounded-lg"
               >
-                Agregar de todos modos
+                {t('menu.addAnyway')}
               </button>
             </div>
           </div>

@@ -26,18 +26,18 @@ export const AiConciergeDrawer: React.FC = () => {
       sender: 'concierge',
       text:
         locale === 'ja'
-          ? 'いらっしゃいませ。顔無しのAIソムリエ＆コンシェルジュです。今夜の旬の握り、炭火焼き、日本酒のペアリングやアレルギー対応など、どのようなことでもお尋ねください。'
+          ? 'いらっしゃいませ。カオナシの台所です。ラーメンの辛さ、分け合う料理、アレルギーのことなど、なんでも聞いてください。'
           : locale === 'en'
-          ? 'Welcome to Kaonashi. I am your AI Sommelier & Omakase Concierge. How may I guide your palate tonight? Ask me for sake pairings, gluten-free dishes, or chef recommendations.'
-          : 'Bienvenido a Kaonashi. Soy tu Sommelier & Concierge AI. ¿Cómo puedo deleitar tu paladar hoy? Pregúntame sobre maridajes de sake noble, opciones sin gluten o sugerencias Omakase.',
+          ? 'Welcome to Kaonashi. I can help you choose: a first ramen, what to share as a family, how spicy, or what to avoid if you have an allergy.'
+          : 'Bienvenido a Kaonashi 🌙 Te ayudo a elegir: tu primer ramen, qué compartir en familia, cuánto picante o qué evitar si tienes alguna alergia.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
 
   const quickChips = [
-    t('concierge.quickPairSake') || 'Maridar Sake con Toro',
-    t('concierge.quickGlutenFree') || 'Opciones sin gluten',
-    t('concierge.quickOmakase') || 'Recomendación Omakase',
+    t('concierge.quickPairSake'),
+    t('concierge.quickGlutenFree'),
+    t('concierge.quickOmakase'),
   ];
 
   useEffect(() => {
@@ -88,10 +88,10 @@ export const AiConciergeDrawer: React.FC = () => {
         sender: 'concierge',
         text:
           locale === 'ja'
-            ? '通信が一時的に途切れました。大トロ握りには冷えた獺祭23が最も調和いたします。'
+            ? '通信が途切れました。迷ったら、木霊ラーメンから始めてみてください。'
             : locale === 'en'
-            ? 'Our connection experienced a ripple. For rich Otoro nigiri, we heartily recommend chilled Dassai 23 Junmai Daiginjo.'
-            : 'Una suave brisa interrumpió la conexión. Para el noble Otoro Nigiri recomendamos con devoción el sake Dassai 23 Junmai Daiginjo frío.',
+            ? 'The connection drifted away for a moment. If in doubt, start with a Kodama ramen.'
+            : 'Una brisa interrumpió la conexión. Si dudas, empieza por un ramen Kodama.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, fallbackMsg]);
@@ -221,7 +221,7 @@ export const AiConciergeDrawer: React.FC = () => {
                 {isLoading && (
                   <div className="flex items-center gap-2 text-xs text-[rgb(var(--muted))] italic bg-white/5 py-2 px-3 rounded-xl w-fit">
                     <Sparkles size={13} className="text-[#D4AF37] animate-spin" />
-                    <span>Consultando con el Itamae...</span>
+                    <span>Preguntando en la cocina…</span>
                   </div>
                 )}
                 <div ref={messagesEndRef} />

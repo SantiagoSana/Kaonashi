@@ -14,7 +14,7 @@ import type {
   LoyaltyAccount, StaffUser,
 } from '../lib/types';
 
-export const SEED_VERSION = 'v2-bigdata';
+export const SEED_VERSION = 'v3.1-kaonashi-2026-I';
 const TZ_OFFSET_HOURS = 5; // America/Bogota is UTC-5 all year
 
 function mulberry32(seed: number) {
@@ -31,7 +31,19 @@ export async function ensureSeeded(store: Store): Promise<void> {
   const env = getEnv();
   const db = await store.db();
   const meta = await db.query(`SELECT value FROM system_meta WHERE key = 'seed_version'`);
-  if (meta.rows[0]) return;
+  if (meta.rows[0]) {
+    // Demo databases seeded with an older catalogue (the pre-2026-I demo menu) are regenerated once.
+    const v = meta.rows[0].value;
+    const version = typeof v === 'string' ? JSON.parse(v).version : v?.version;
+    if (version === SEED_VERSION || !env.DEMO_MODE) return;
+    console.log(`[seed] demo data ${version} is outdated → regenerating as ${SEED_VERSION}`);
+    await db.tx(async (q) => {
+      await q(`SELECT pg_advisory_xact_lock(4242)`);
+      await q(`DELETE FROM docs`);
+      await q(`DELETE FROM system_meta WHERE key = 'seed_version'`);
+      await q(`DELETE FROM sessions WHERE kind = 'customer'`);
+    });
+  }
 
   await db.tx(async (q) => {
     // Serialize concurrent cold starts: only one instance seeds.
@@ -118,10 +130,10 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
 
   // ---------------- Campaigns (dates relative to today) ----------------
   const campaignWindows: Record<string, [number, number]> = {
-    camp_coasters: [days - 5, -60],
-    camp_flyers: [Math.round(days * 0.6), -25],
-    camp_matsuri: [45, 31], // ended a month ago: demonstrates the expired fallback
-    camp_table_tent: [days - 5, -90],
+    camp_entregas: [Math.round(days * 0.75), -120],
+    camp_ritmo: [days - 2, -240],
+    camp_carta: [days - 2, -240],
+    camp_vecinos: [Math.round(days * 0.6), 30], // ended a month ago: demonstrates the expired fallback
   };
   const campaigns: Campaign[] = (base.campaigns as Campaign[]).map((c) => {
     const [startAgo, endAgo] = campaignWindows[c.id] || [days, -30];
@@ -130,24 +142,21 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
       startDate: iso(localDayStartUtc(startAgo)),
       endDate: iso(localDayStartUtc(endAgo) + dayMs - 1000),
       status: endAgo > 0 ? 'ended' : 'active',
-      targetCostPerOrder: c.targetCostPerOrder || 25000,
-      floorCostPerOrder: c.floorCostPerOrder || 60000,
+      targetCostPerOrder: c.targetCostPerOrder || 5000,
+      floorCostPerOrder: c.floorCostPerOrder || 12000,
     };
   });
   const campById = Object.fromEntries(campaigns.map((c) => [c.id, c]));
 
   // Touchpoints: quality = landing→order multiplier; volume = scans/day when active.
+  // The order matters: the first active landing QR is the one `npm run verify` scans.
   const tpSpecs: { id: string; campaignId: string; type: any; label: string; location: string; units: number; unitCost: number; volume: number; quality: number; table?: string; impressions?: number }[] = [
-    { id: 'tp_coaster_bar1', campaignId: 'camp_coasters', type: 'coaster', label: 'Sake Bar Zona T', location: 'Calle 83 # 12, Bogotá', units: 4000, unitCost: 450, volume: 40, quality: 1.35 },
-    { id: 'tp_coaster_bar2', campaignId: 'camp_coasters', type: 'coaster', label: 'Bar Usaquén', location: 'Cra 6 # 119, Bogotá', units: 3000, unitCost: 450, volume: 22, quality: 1.0 },
-    { id: 'tp_coaster_bar3', campaignId: 'camp_coasters', type: 'coaster', label: 'Rooftop Chapinero', location: 'Calle 65 # 4, Bogotá', units: 3000, unitCost: 450, volume: 45, quality: 0.35 },
-    { id: 'tp_flyer_cbd', campaignId: 'camp_flyers', type: 'flyer', label: 'Oficinas Calle 93', location: 'Parque 93, Bogotá', units: 8000, unitCost: 280, volume: 34, quality: 0.9 },
-    { id: 'tp_flyer_ac', campaignId: 'camp_flyers', type: 'flyer', label: 'Torres Avenida Chile', location: 'Calle 72 # 10, Bogotá', units: 6000, unitCost: 280, volume: 24, quality: 1.1 },
-    { id: 'tp_takeaway_box', campaignId: 'camp_flyers', type: 'takeaway_box', label: 'Cajas para llevar', location: 'Kaonashi Central', units: 5000, unitCost: 600, volume: 16, quality: 1.6 },
-    { id: 'tp_matsuri_street', campaignId: 'camp_matsuri', type: 'street_team', label: 'Street team Matsuri', location: 'Parque de la 93', units: 5000, unitCost: 350, volume: 120, quality: 0.8 },
-    { id: 'tp_matsuri_stand', campaignId: 'camp_matsuri', type: 'popup_event', label: 'Stand Pop-Up', location: 'Parque de la 93', units: 2000, unitCost: 900, volume: 70, quality: 1.25 },
-    { id: 'tp_table_tent_t1', campaignId: 'camp_table_tent', type: 'table_tent', label: 'Mesas salón principal', location: 'Kaonashi Central', units: 60, unitCost: 65000, volume: 18, quality: 1.5, table: '4', impressions: 9000 },
-    { id: 'tp_partner_hotel', campaignId: 'camp_table_tent', type: 'partner_venue', label: 'Hotel aliado Calle 93', location: 'Calle 93 # 11', units: 40, unitCost: 65000, volume: 9, quality: 0.6, impressions: 5000 },
+    { id: 'tp_caja_entrega', campaignId: 'camp_entregas', type: 'takeaway_box', label: 'Tarjeta en la bolsa de entrega', location: 'Entregas Kaonashi', units: 1500, unitCost: 250, volume: 4, quality: 1.6 },
+    { id: 'tp_recibo', campaignId: 'camp_entregas', type: 'receipt_insert', label: 'Nota en la cuenta', location: 'Caja del local', units: 1000, unitCost: 120, volume: 2, quality: 1.2 },
+    { id: 'tp_ritmo_puerta', campaignId: 'camp_ritmo', type: 'window_sticker', label: 'QR de horario en la puerta', location: 'Entrada del local', units: 2, unitCost: 35000, volume: 5, quality: 0.7, impressions: 6000 },
+    { id: 'tp_ritmo_ig', campaignId: 'camp_ritmo', type: 'digital_screen', label: 'QR de horario en historias', location: 'Instagram @kaonashi_co', units: 1, unitCost: 0, volume: 3, quality: 0.5, impressions: 9000 },
+    { id: 'tp_mesa_04', campaignId: 'camp_carta', type: 'table_tent', label: 'Carta QR en las mesas', location: 'Salón', units: 10, unitCost: 18000, volume: 9, quality: 1.7, table: '4', impressions: 7000 },
+    { id: 'tp_flyer_vecinos', campaignId: 'camp_vecinos', type: 'flyer', label: 'Flyer en conjuntos cercanos (≤800 m)', location: 'Alrededores del local', units: 1500, unitCost: 220, volume: 7, quality: 0.9 },
   ];
   const touchpoints: Touchpoint[] = [];
   const qrCodes: QrCode[] = [];
@@ -156,7 +165,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
     const camp = campById[t.campaignId];
     touchpoints.push({
       id: t.id, campaignId: t.campaignId, type: t.type, label: t.label, location: t.location,
-      unitsPrinted: t.units, unitCostMinor: t.unitCost, branchId: t.campaignId === 'camp_matsuri' ? 'branch_popup' : 'branch_central',
+      unitsPrinted: t.units, unitCostMinor: t.unitCost, branchId: 'branch_central',
       unitsDistributed: 0, qrMode: 'shared', impressionsEstimate: t.impressions,
       createdAt: camp.startDate, updatedAt: camp.startDate,
     } as any);
@@ -167,7 +176,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
       shortCode,
       touchpointId: t.id,
       campaignId: t.campaignId,
-      destination: t.type === 'table_tent' ? '/menu' : `/c/${camp.slug}`,
+      destination: existing?.destination || (t.type === 'table_tent' ? '/menu' : camp.id === 'camp_ritmo' ? '/?ver=horario' : `/c/${camp.slug}`),
       fallbackDestination: camp.fallbackDestination || '/menu?from=expired',
       signature: computeQrSignature(shortCode, t.id),
       utm: { source: t.type, medium: 'qr', campaign: camp.slug, content: ascii(t.label).replace(/\s+/g, '_') },
@@ -175,9 +184,9 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
       validTo: camp.endDate,
       maxScans: 100000,
       scansCount: 0,
-      status: t.id === 'tp_partner_hotel' ? 'revoked' : 'active',
+      status: 'active',
       tableNumber: t.table,
-      design: { fgColor: '#0B0C10', bgColor: '#FFFFFF', hasLogo: true, dots: true },
+      design: { fgColor: '#1A0F0D', bgColor: '#F6E7CF', hasLogo: true, dots: true },
       createdAt: camp.startDate,
       updatedAt: camp.startDate,
     } as any);
@@ -186,7 +195,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
 
   const coupons: Coupon[] = (base.coupons as Coupon[]).map((c) => {
     const camp = c.campaignId ? campById[c.campaignId] : undefined;
-    return { ...c, redeemedCount: 0, totalCap: Math.max(c.totalCap, 20000), validFrom: camp?.startDate || c.validFrom, validTo: camp?.endDate || c.validTo };
+    return { ...c, redeemedCount: 0, totalCap: Math.max(c.totalCap, 5000), validFrom: camp?.startDate || c.validFrom, validTo: camp?.endDate || c.validTo };
   });
   const couponByCamp = Object.fromEntries(coupons.filter((c) => c.campaignId).map((c) => [c.campaignId!, c]));
   const welcomeTea: Coupon = {
@@ -198,7 +207,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
 
   // ---------------- Customers ----------------
   const customers: (Customer & { _w: number })[] = [];
-  const nCustomers = Math.round(days * 22);
+  const nCustomers = Math.round(days * 7);
   for (let i = 0; i < nCustomers; i++) {
     const f = pick(FIRST), l = pick(LAST);
     const w = Math.exp((rand() + rand() + rand() - 1.5) * 2.2); // log-normal-ish purchase intensity
@@ -232,36 +241,54 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
   };
 
   // ---------------- Order generator ----------------
-  const catWeight: Record<string, number> = { nigiri: 30, rolls: 26, sashimi: 14, robata: 18, omakase: 5, drinks: 22 };
+  const catWeight: Record<string, number> = { ramen: 34, sushi: 20, starters: 16, specials: 14, sharing: 9, desserts: 10, drinks: 30 };
   const visible = menu.filter((m) => !m.secret);
   const itemWeights: [MenuItem, number][] = visible.map((m) => {
     const sameCat = visible.filter((x) => x.category === m.category).length;
     // Mild per-dish skew so the BCG matrix has stars and dogs.
     const skew = 0.4 + ((m.id.charCodeAt(5) * 7 + m.id.length * 13) % 17) / 10;
-    const luxury = m.price > 200000 && m.category === 'drinks' ? 0.12 : 1;
-    return [m, (catWeight[m.category] / sameCat) * skew * luxury];
+    const retail = m.id.startsWith('retail_') ? 0.15 : 1;
+    return [m, (catWeight[m.category] / sameCat) * skew * retail];
   });
   const stationOf = (m: MenuItem): OrderItem['station'] =>
-    m.category === 'drinks' ? 'drinks' : m.category === 'robata' ? 'robata' : 'sushi';
+    m.category === 'drinks' || m.category === 'desserts' ? 'drinks' : m.category === 'sushi' ? 'sushi' : 'kitchen';
+  // A plausible choice for every required group (protein, broth heat, tempura or classic, fillings...).
+  const chooseModifiers = (m: MenuItem) => {
+    const out: { id: string; name: string; priceMinor: number }[] = [];
+    for (const g of m.modifierGroups || []) {
+      const opts = (m.modifiers || []).filter((x) => x.group === g.id);
+      if (!opts.length || g.min === 0) continue;
+      const n = Math.min(opts.length, g.max > 1 && rand() < 0.6 ? 2 : 1);
+      const pool = [...opts];
+      for (let k = 0; k < n; k++) {
+        const o = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+        out.push({ id: o.id, name: o.name, priceMinor: o.priceMinor });
+      }
+    }
+    return out;
+  };
 
   const orders: Order[] = [];
   let orderSeq = 1000;
   const firstOrderAt: Record<string, string> = {};
 
-  function makeOrder(at: number, opts: { coupon?: Coupon; attribution?: any; customer?: (Customer & { _w: number }) | null; status?: any; omakaseBias?: boolean }): Order {
-    const isWeekend = [0, 5, 6].includes(new Date(at - TZ_OFFSET_HOURS * 3600000).getUTCDay());
-    const nItems = weighted<number>([[1, 18], [2, 34], [3, 26], [4, 14], [5, 8]]);
-    const lines = new Map<string, { m: MenuItem; qty: number }>();
+  function makeOrder(at: number, opts: { coupon?: Coupon; attribution?: any; customer?: (Customer & { _w: number }) | null; status?: any; familyBias?: boolean }): Order {
+    const isWeekend = [0, 6].includes(new Date(at - TZ_OFFSET_HOURS * 3600000).getUTCDay());
+    const nItems = weighted<number>([[1, 14], [2, 32], [3, 28], [4, 16], [5, 10]]);
+    const lines = new Map<string, { m: MenuItem; qty: number; mods: { id: string; name: string; priceMinor: number }[] }>();
     for (let k = 0; k < nItems; k++) {
       let m = weighted(itemWeights);
-      if (opts.omakaseBias && k === 0 && rand() < 0.5) m = pick(visible.filter((x) => x.category === 'omakase'));
-      if (m.category === 'omakase' && !isWeekend && rand() < 0.6) m = pick(visible.filter((x) => x.category === 'nigiri'));
-      const ex = lines.get(m.id);
+      // Weekends and table-QR visits lean towards the shared rituals (families, groups).
+      if ((opts.familyBias || isWeekend) && k === 0 && rand() < 0.35) m = pick(visible.filter((x) => x.category === 'sharing'));
+      const mods = chooseModifiers(m);
+      const key = `${m.id}|${mods.map((x) => x.id).join(',')}`;
+      const ex = lines.get(key);
       if (ex) ex.qty += 1;
-      else lines.set(m.id, { m, qty: rand() < 0.2 ? 2 : 1 });
+      else lines.set(key, { m, qty: m.category === 'drinks' || m.category === 'ramen' ? (rand() < 0.4 ? 2 : 1) : 1, mods });
     }
-    const items: OrderItem[] = [...lines.values()].map(({ m, qty }) => ({
-      menuItemId: m.id, name: m.names.es, priceMinor: m.price, qty, discountMinor: 0, station: stationOf(m),
+    const items: OrderItem[] = [...lines.values()].map(({ m, qty, mods }) => ({
+      menuItemId: m.id, name: m.names.es, priceMinor: m.price + mods.reduce((a, x) => a + x.priceMinor, 0), qty, discountMinor: 0, station: stationOf(m),
+      ...(mods.length ? { selectedModifiers: mods } : {}),
     }));
     const subtotal = items.reduce((a, it) => a + it.priceMinor * it.qty, 0);
     let discount = 0;
@@ -285,25 +312,26 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
     }
     const gross = items.reduce((a, it) => a + it.priceMinor * it.qty, 0);
     const net = gross - discount;
-    const type = weighted<Order['type']>([['dine_in', 58], ['takeaway', 22], ['delivery', 20]]);
-    const tip = type === 'dine_in' ? Math.round(net * weighted([[0, 2], [0.1, 6], [0.15, 2]])) : 0;
-    const delivery = type === 'delivery' ? 7000 : 0;
-    const tax = Math.round(net - net / 1.19);
+    const type = weighted<Order['type']>([['dine_in', 52], ['takeaway', 14], ['delivery', 34]]);
+    const tip = type === 'dine_in' ? Math.round(net * weighted([[0, 3], [0.1, 7]])) : 0;
+    // Near deliveries (≤800 m) carry the $2.000 fee; farther ones go through Uber Envíos, paid in the app.
+    const delivery = type === 'delivery' && rand() < 0.6 ? 2000 : 0;
+    const tax = Math.round(net - net / (1 + taxRate));
     const cust = opts.customer === undefined ? (rand() < 0.72 ? pickCustomer() : null) : opts.customer;
     const createdAt = iso(at);
     if (cust && (!firstOrderAt[cust.id] || firstOrderAt[cust.id] > createdAt)) firstOrderAt[cust.id] = createdAt;
     const status = opts.status || (rand() < 0.03 ? 'cancelled' : type === 'delivery' ? 'delivered' : 'completed');
-    const prep = 9 + Math.round(rand() * 16 + items.length * 1.5);
+    const prep = 14 + Math.round(rand() * 18 + items.length * 2); // calidad, no velocidad
     orderSeq += 1;
     return {
       id: `ord_${orderSeq.toString(36)}_${Math.floor(rand() * 1e6).toString(36)}`,
       orderNumber: `KNS-${orderSeq}`,
       token: `tok_${crypto.randomBytes(12).toString('hex')}`,
-      branchId: opts.attribution?.last?.campaignId === 'camp_matsuri' ? 'branch_popup' : 'branch_central',
+      branchId: 'branch_central',
       customerId: cust?.id,
       source: 'online',
       type,
-      tableNumber: type === 'dine_in' ? String(1 + Math.floor(rand() * 18)) : undefined,
+      tableNumber: type === 'dine_in' ? String(1 + Math.floor(rand() * 8)) : undefined,
       tableSource: type === 'dine_in' ? (rand() < 0.6 ? 'signed_qr' : 'manual') : 'none',
       guestInfo: cust
         ? { name: cust.name, phone: cust.phoneNormalized || '', email: cust.emailNormalized }
@@ -321,7 +349,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
       pointsEarned: Math.floor(net / 1000) * 10,
       status,
       paymentStatus: status === 'cancelled' ? 'refunded' : 'paid',
-      paymentMethod: rand() < 0.55 ? 'stripe' : 'pay_at_venue',
+      paymentMethod: rand() < 0.35 ? 'stripe' : 'pay_at_venue',
       attribution: opts.attribution || { first: null, last: null, model: 'last_touch', windowDays: 7, matchedBy: 'none', touchAgeHours: 0 },
       statusHistory: [
         { status: 'received', timestamp: createdAt },
@@ -335,19 +363,24 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
     } as any;
   }
 
-  // Organic demand: lunch 12–14h, dinner 19–22h, weekend uplift, slow trend upward.
-  const hourWeights: [number, number][] = [[12, 9], [13, 12], [14, 7], [15, 2], [16, 2], [17, 3], [18, 6], [19, 11], [20, 14], [21, 12], [22, 6], [23, 2]];
+  // Organic demand follows the Maps schedule: Mon–Fri 17–21h, Sat 13–21h, Sun 13–20h.
+  // A small family restaurant: ~20 orders on a quiet weekday, ~45 on a Saturday.
+  const weekdayHours: [number, number][] = [[17, 6], [18, 11], [19, 14], [20, 9]];
+  const satHours: [number, number][] = [[13, 8], [14, 9], [15, 5], [16, 4], [17, 6], [18, 10], [19, 12], [20, 8]];
+  const sunHours: [number, number][] = [[13, 10], [14, 11], [15, 7], [16, 5], [17, 6], [18, 8], [19, 6]];
+  const taxRate = (base.branches[0] as any).taxRate ?? 0.08;
   for (let d = days; d >= 0; d--) {
     const dayStart = localDayStartUtc(d);
     const dow = new Date(dayStart - TZ_OFFSET_HOURS * 3600000).getUTCDay();
-    const dowFactor = [0.95, 0.7, 0.8, 0.85, 1.05, 1.35, 1.45][dow];
-    const trend = 1 + ((days - d) / days) * 0.25;
-    const n = Math.round(95 * dowFactor * trend * (0.85 + rand() * 0.3));
+    const dowFactor = [1.6, 0.75, 0.8, 0.85, 1.0, 1.35, 1.9][dow];
+    const trend = 1 + ((days - d) / days) * 0.15;
+    const n = Math.round(24 * dowFactor * trend * (0.85 + rand() * 0.3));
+    const hours = dow === 6 ? satHours : dow === 0 ? sunHours : weekdayHours;
     for (let k = 0; k < n; k++) {
-      const h = weighted(hourWeights);
+      const h = weighted(hours);
       const at = dayStart + h * 3600000 + Math.floor(rand() * 3600000);
       if (at > now.getTime() - 20 * 60000) continue; // today: only orders already finished
-      orders.push(makeOrder(at, { omakaseBias: dow >= 4 }));
+      orders.push(makeOrder(at, {}));
     }
   }
 
@@ -377,22 +410,22 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
       timestamp: iso(at), source: ['scan', 'lead_captured', 'coupon_claimed', 'order_completed'].includes(type) ? 'server' : 'client', isDemo: true, ...extra,
     });
   };
-  const scanHours: [number, number][] = [[11, 3], [12, 7], [13, 8], [14, 4], [17, 3], [18, 6], [19, 10], [20, 12], [21, 12], [22, 9], [23, 5]];
+  const scanHours: [number, number][] = [[10, 2], [12, 3], [13, 5], [14, 4], [15, 6], [16, 7], [17, 9], [18, 10], [19, 10], [20, 7], [21, 4]];
   const distByTp: Record<string, number> = {};
 
   for (const t of tpSpecs) {
     const camp = campById[t.campaignId];
     const qr = qrByTp[t.id];
     const coupon = couponByCamp[t.campaignId];
-    const branchId = t.campaignId === 'camp_matsuri' ? 'branch_popup' : 'branch_central';
+    const branchId = 'branch_central';
     const start = new Date(camp.startDate).getTime();
     const end = Math.min(new Date(camp.endDate).getTime(), now.getTime() - 3600000);
     for (let dayStart = localDayStartUtc(Math.ceil((now.getTime() - start) / dayMs)); dayStart < end; dayStart += dayMs) {
       if (dayStart + dayMs < start) continue;
       const dow = new Date(dayStart - TZ_OFFSET_HOURS * 3600000).getUTCDay();
       let f = 1;
-      if (t.type === 'coaster') f = [0.6, 0.2, 0.3, 0.5, 1.4, 1.9, 1.8][dow];
-      if (t.type === 'flyer') f = [0.1, 1.3, 1.3, 1.2, 1.2, 1.0, 0.2][dow];
+      if (t.type === 'table_tent') f = [1.6, 0.7, 0.8, 0.8, 1.0, 1.3, 1.9][dow];
+      if (t.type === 'flyer') f = [1.4, 0.8, 0.8, 0.9, 1.0, 1.1, 1.3][dow];
       const n = Math.round(t.volume * f * (0.7 + rand() * 0.6));
       for (let k = 0; k < n; k++) {
         const at = dayStart + weighted(scanHours) * 3600000 + Math.floor(rand() * 3600000);
@@ -459,7 +492,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
         const o = makeOrder(orderAt, {
           coupon: claimed ? coupon : undefined,
           customer: customer ?? (rand() < 0.5 ? pickCustomer() : null),
-          omakaseBias: t.campaignId === 'camp_table_tent',
+          familyBias: t.campaignId === 'camp_carta',
           attribution: { first: touch, last: touch, model: 'last_touch', windowDays: 7, matchedBy: claimed ? 'coupon' : 'cookie', touchAgeHours: Math.round((orderAt - at) / 360000) / 10 },
         });
         o.branchId = branchId;
@@ -482,14 +515,15 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
   }
 
   // In-person walk-in redemptions (reception) — part of attributed revenue.
-  for (let i = 0; i < 60; i++) {
-    const t = pick(tpSpecs.filter((x) => x.type === 'coaster' || x.type === 'flyer'));
+  for (let i = 0; i < 25; i++) {
+    const t = pick(tpSpecs.filter((x) => couponByCamp[x.campaignId]));
     const coupon = couponByCamp[t.campaignId];
     const camp = campById[t.campaignId];
     const at = Math.max(new Date(camp.startDate).getTime(), now.getTime() - Math.floor(rand() * days * dayMs));
     if (at > Math.min(new Date(camp.endDate).getTime(), now.getTime())) continue;
-    const bill = 80000 + Math.round(rand() * 220000 / 1000) * 1000;
-    const disc = coupon.type === 'percent' ? Math.round((bill * coupon.value) / 10000) : 36000;
+    const bill = 45000 + Math.round(rand() * 110000 / 100) * 100;
+    const freeItem = coupon.freeItemId ? menu.find((x) => x.id === coupon.freeItemId) : undefined;
+    const disc = coupon.type === 'percent' ? Math.round((bill * coupon.value) / 10000) : freeItem?.price || 6400;
     const touch = { campaignId: t.campaignId, touchpointId: t.id, qrId: qrByTp[t.id].id, at: iso(at), couponId: coupon.id };
     const o: Order = {
       ...makeOrder(at, { customer: null, attribution: { first: touch, last: touch, model: 'last_touch', windowDays: 7, matchedBy: 'coupon', touchAgeHours: 1 } }),
@@ -506,7 +540,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
   }
 
   // Today's open orders for the KDS, spread across SLA colors.
-  const kdsAges = [2, 4, 7, 9, 13, 14, 17, 3, 6, 1];
+  const kdsAges = [3, 8, 12, 19, 24, 6];
   kdsAges.forEach((age, i) => {
     const at = now.getTime() - age * 60000;
     const status = i % 3 === 0 ? 'received' : i % 3 === 1 ? 'preparing' : 'quality_check';
@@ -540,7 +574,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
     const pts = (spend[c.id] || 0) + 100;
     loyalty.push({
       id: `loy_${c.id}`, customerId: c.id, pointsBalance: pts, rolling12mPoints: pts,
-      tier: pts >= 6000 ? 'omakase_master' : pts >= 2000 ? 'itamae_vip' : 'nigiri_explorer',
+      tier: pts >= 6000 ? 'totoro' : pts >= 2000 ? 'susuwatari' : 'kodama',
       referralCode: `KNS-${c.id.slice(5).toUpperCase()}`, joinedAt: created, updatedAt: iso(now),
     });
   }
@@ -551,8 +585,6 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
   for (const t of tpSpecs) {
     const camp = campById[t.campaignId];
     costs.push({ id: `cost_print_${t.id}`, campaignId: t.campaignId, touchpointId: t.id, kind: 'print', amountMinor: t.units * t.unitCost, date: camp.startDate.slice(0, 10), note: `Impresión ${t.units} uds`, createdAt: camp.startDate } as any);
-    if (t.type === 'street_team') costs.push({ id: `cost_prom_${t.id}`, campaignId: t.campaignId, touchpointId: t.id, kind: 'promoter_fee', amountMinor: 14500000, date: camp.startDate.slice(0, 10), note: 'Equipo de 6 promotores, 2 fines de semana', createdAt: camp.startDate } as any);
-    if (t.type === 'coaster' || t.type === 'partner_venue') costs.push({ id: `cost_venue_${t.id}`, campaignId: t.campaignId, touchpointId: t.id, kind: 'venue_fee', amountMinor: t.quality < 0.5 ? 9000000 : 3500000, date: camp.startDate.slice(0, 10), note: 'Acuerdo con el aliado', createdAt: camp.startDate } as any);
     // Distribution logged weekly across the whole active window (so any date range has its share).
     const total = t.impressions ? 0 : distByTp[t.id];
     const startMs = new Date(camp.startDate).getTime();
@@ -562,27 +594,17 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
     for (let k = 0; k < weeks && left > 0; k++) {
       const qty = k === weeks - 1 ? left : Math.round(total / weeks);
       const d = startMs + k * 7 * dayMs;
-      dist.push({ id: `dist_${t.id}_${k}`, touchpointId: t.id, date: iso(d).slice(0, 10), quantity: qty, enteredBy: 'Elena Rostova', createdAt: iso(d) } as any);
+      dist.push({ id: `dist_${t.id}_${k}`, touchpointId: t.id, date: iso(d).slice(0, 10), quantity: qty, enteredBy: 'Comunicación', createdAt: iso(d) } as any);
       left -= qty;
     }
     const tp = touchpoints.find((x) => x.id === t.id)!;
     tp.unitsDistributed = dist.filter((x) => x.touchpointId === t.id).reduce((a, x) => a + x.quantity, 0);
   }
-  costs.push({ id: 'cost_media_flyers', campaignId: 'camp_flyers', kind: 'media', amountMinor: 9500000, date: campById.camp_flyers.startDate.slice(0, 10), note: 'Pauta en Instagram local', createdAt: campById.camp_flyers.startDate } as any);
 
   // ---------------- Inventory with lots ----------------
-  const inv: InventoryItem[] = [
-    ...(base.inventoryItems as InventoryItem[]),
-    { id: 'inv_tuna', sku: 'SKU-TUNA-BLUEFIN', name: 'Atún aleta azul (Otoro/Akami)', unit: 'kg', onHand: 9, parLevel: 8, unitCost: 280000, perishable: true, shelfLifeDays: 4, supplier: 'Pesquera del Pacífico', lots: [] },
-    { id: 'inv_uni', sku: 'SKU-UNI-HOKKAIDO', name: 'Erizo de mar Hokkaido (uni)', unit: 'bandeja', onHand: 6, parLevel: 10, unitCost: 190000, perishable: true, shelfLifeDays: 3, supplier: 'Importadora Tsukiji', lots: [] },
-    { id: 'inv_hamachi', sku: 'SKU-HAMACHI', name: 'Hamachi (pez limón)', unit: 'kg', onHand: 7, parLevel: 6, unitCost: 120000, perishable: true, shelfLifeDays: 4, supplier: 'Pesquera del Pacífico', lots: [] },
-    { id: 'inv_eel', sku: 'SKU-UNAGI', name: 'Anguila unagi glaseada', unit: 'kg', onHand: 5, parLevel: 3, unitCost: 160000, perishable: true, shelfLifeDays: 20, supplier: 'Importadora Tsukiji', lots: [] },
-    { id: 'inv_scallop', sku: 'SKU-HOTATE', name: 'Vieiras Hokkaido', unit: 'kg', onHand: 3, parLevel: 4, unitCost: 140000, perishable: true, shelfLifeDays: 5, supplier: 'Importadora Tsukiji', lots: [] },
-    { id: 'inv_duck', sku: 'SKU-DUCK-CONFIT', name: 'Pato confitado', unit: 'kg', onHand: 8, parLevel: 5, unitCost: 70000, perishable: true, shelfLifeDays: 10, supplier: 'Granja La Sabana', lots: [] },
-    { id: 'inv_sake', sku: 'SKU-SAKE-DASSAI', name: 'Sake Dassai 23 (botella)', unit: 'botella', onHand: 14, parLevel: 10, unitCost: 190000, perishable: false, shelfLifeDays: 365, supplier: 'Asahi Shuzo', lots: [] },
-  ];
+  const inv: InventoryItem[] = (base.inventoryItems as InventoryItem[]).map((x) => ({ ...x, lots: [] }));
   // Stock levels derived from the simulated consumption of the last 28 days, so cover/forecast are realistic.
-  const coverDays: Record<string, number> = { 'SKU-UNI-HOKKAIDO': 1.1, 'SKU-TUNA-BLUEFIN': 2.2, 'SKU-HOTATE': 2.6, 'SKU-SALMON-NOR': 3.5, 'SKU-WAGYU-A5': 6, 'SKU-TRUFFLE-BLK': 9, 'SKU-HAMACHI': 4, 'SKU-UNAGI': 12, 'SKU-DUCK-CONFIT': 5, 'SKU-SAKE-DASSAI': 14, 'SKU-RICE-KOSHI': 20 };
+  const coverDays: Record<string, number> = { 'SKU-BROTH-TONKOTSU': 1.2, 'SKU-SHRIMP': 2.1, 'SKU-SALMON': 2.6, 'SKU-SQUID': 3.2, 'SKU-NOODLES': 3.5, 'SKU-PORK-BELLY': 4, 'SKU-TUNA': 4.5, 'SKU-LEMON': 6, 'SKU-RICE-SUSHI': 20, 'SKU-RICE-MOCHI': 14 };
   const recipeBySku: Record<string, Record<string, number>> = {};
   const recipesPre = buildRecipes(menu);
   for (const r of recipesPre) (recipeBySku[r.sku] ||= {})[r.menuItemId] = r.qty;
@@ -638,13 +660,30 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
 function buildRecipes(menu: MenuItem[]) {
   const recipes: { id: string; menuItemId: string; sku: string; qty: number }[] = [];
   const addR = (menuItemId: string, sku: string, qty: number) => recipes.push({ id: `rcp_${menuItemId}_${sku}`, menuItemId, sku, qty });
-  addR('dish_salm_aburi', 'SKU-SALMON-NOR', 0.05); addR('dish_salmon_ikura', 'SKU-SALMON-NOR', 0.12); addR('dish_sashimi_moriawase', 'SKU-SALMON-NOR', 0.08);
-  addR('dish_maguro_akami', 'SKU-TUNA-BLUEFIN', 0.05); addR('dish_otoro_sashimi', 'SKU-TUNA-BLUEFIN', 0.12); addR('dish_sashimi_moriawase', 'SKU-TUNA-BLUEFIN', 0.08); addR('dish_roll_spicy_tuna', 'SKU-TUNA-BLUEFIN', 0.06);
-  addR('dish_omakase_7', 'SKU-TUNA-BLUEFIN', 0.1); addR('dish_omakase_11', 'SKU-TUNA-BLUEFIN', 0.16); addR('dish_omakase_7', 'SKU-UNI-HOKKAIDO', 0.08); addR('dish_omakase_11', 'SKU-UNI-HOKKAIDO', 0.12);
-  addR('dish_wagyu_nigiri', 'SKU-WAGYU-A5', 0.04); addR('dish_wagyu_skewers', 'SKU-WAGYU-A5', 0.12); addR('dish_omakase_11', 'SKU-WAGYU-A5', 0.06);
-  addR('dish_hamachi_truffle', 'SKU-HAMACHI', 0.05); addR('dish_hamachi_jalapeno', 'SKU-HAMACHI', 0.12); addR('dish_hamachi_truffle', 'SKU-TRUFFLE-BLK', 3); addR('dish_edamame_truffle', 'SKU-TRUFFLE-BLK', 2); addR('dish_gyoza_pato', 'SKU-TRUFFLE-BLK', 1.5);
-  addR('dish_unagi_kaba', 'SKU-UNAGI', 0.05); addR('dish_roll_dragon', 'SKU-UNAGI', 0.06); addR('dish_hotate_yuzu', 'SKU-HOTATE', 0.05); addR('dish_gyoza_pato', 'SKU-DUCK-CONFIT', 0.1); addR('dish_sake_dassai', 'SKU-SAKE-DASSAI', 1);
-  for (const m of menu) if (['nigiri', 'rolls', 'omakase'].includes(m.category)) addR(m.id, 'SKU-RICE-KOSHI', m.category === 'omakase' ? 0.25 : 0.06);
-
+  const ramenBowl = (id: string, bowls = 1) => {
+    addR(id, 'SKU-BROTH-TONKOTSU', 0.45 * bowls); addR(id, 'SKU-NOODLES', 0.14 * bowls); addR(id, 'SKU-NITAMAGO', 1 * bowls);
+  };
+  for (const r of ['ramen_kodama', 'ramen_mononoke', 'ramen_chihiro', 'ramen_kaonashi', 'ramen_porco_pagot']) ramenBowl(r);
+  ramenBowl('combo_mononoke_rabas'); ramenBowl('combo_sushi_kodama', 2); ramenBowl('combo_ritual_kodama', 4);
+  addR('ramen_kodama', 'SKU-PORK', 0.06); addR('ramen_kodama', 'SKU-CHICKEN', 0.06);
+  addR('ramen_mononoke', 'SKU-BEEF', 0.05); addR('ramen_mononoke', 'SKU-PORK', 0.05); addR('ramen_mononoke', 'SKU-CHICKEN', 0.05);
+  addR('ramen_chihiro', 'SKU-SHRIMP', 0.07); addR('ramen_chihiro', 'SKU-SQUID', 0.05);
+  addR('ramen_kaonashi', 'SKU-PORK', 0.04); addR('ramen_kaonashi', 'SKU-CHICKEN', 0.04); addR('ramen_kaonashi', 'SKU-SHRIMP', 0.05); addR('ramen_kaonashi', 'SKU-SQUID', 0.04);
+  addR('ramen_porco_pagot', 'SKU-PORK-BELLY', 0.14);
+  addR('dish_gyozas_nausicaa', 'SKU-PORK', 0.06); addR('dish_gyozas_nausicaa', 'SKU-SHRIMP', 0.03);
+  addR('dish_rabas_fujimoto', 'SKU-SQUID', 0.1); addR('dish_rabas_fujimoto', 'SKU-SHRIMP', 0.08);
+  addR('dish_alitas_howl', 'SKU-WINGS', 0.5);
+  addR('dish_arroz_porco_rosso', 'SKU-SHRIMP', 0.06); addR('dish_arroz_porco_rosso', 'SKU-SQUID', 0.05); addR('dish_arroz_porco_rosso', 'SKU-CHICKEN', 0.05); addR('dish_arroz_porco_rosso', 'SKU-PORK', 0.05);
+  addR('dish_totoro_bao', 'SKU-PORK', 0.06); addR('dish_totoro_bao', 'SKU-CHICKEN', 0.06);
+  addR('dish_calcifer_maki', 'SKU-SHRIMP', 0.06); addR('dish_boh_maki', 'SKU-SHRIMP', 0.06);
+  addR('dish_nabo_maki', 'SKU-SALMON', 0.09); addR('dish_haku_maki', 'SKU-TUNA', 0.09);
+  addR('dish_mochis', 'SKU-RICE-MOCHI', 0.12);
+  for (const m of menu) {
+    if (m.category === 'sushi') addR(m.id, 'SKU-RICE-SUSHI', 0.2);
+    if (m.id.startsWith('drink_limonada')) addR(m.id, 'SKU-LEMON', 0.08);
+  }
+  addR('combo_sushi_gyozas', 'SKU-RICE-SUSHI', 0.2); addR('combo_sushi_kodama', 'SKU-RICE-SUSHI', 0.2);
+  addR('combo_porco_alitas', 'SKU-WINGS', 0.5); addR('combo_totoro_alitas', 'SKU-WINGS', 0.5); addR('combo_banquete_porco', 'SKU-WINGS', 1);
+  addR('combo_mononoke_rabas', 'SKU-SQUID', 0.1); addR('combo_banquete_porco', 'SKU-SQUID', 0.1); addR('combo_ritual_kodama', 'SKU-SQUID', 0.1);
   return recipes;
 }

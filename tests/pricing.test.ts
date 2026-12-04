@@ -6,7 +6,7 @@ import { MenuItem, Coupon } from '../src/lib/types';
 const mockDishA: MenuItem = {
   id: 'dish_a',
   slug: 'dish-a',
-  category: 'nigiri',
+  category: 'sushi',
   names: { es: 'Nigiri A', en: 'Nigiri A', ja: '握りA' },
   descriptions: { es: '', en: '', ja: '' },
   ingredients: [],
@@ -24,7 +24,7 @@ const mockDishA: MenuItem = {
 const mockDishB: MenuItem = {
   id: 'dish_b',
   slug: 'dish-b',
-  category: 'rolls',
+  category: 'ramen',
   names: { es: 'Roll B', en: 'Roll B', ja: '巻きB' },
   descriptions: { es: '', en: '', ja: '' },
   ingredients: [],

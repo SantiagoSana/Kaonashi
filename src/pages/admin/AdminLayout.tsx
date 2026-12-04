@@ -57,7 +57,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
   }
 
   const roleLabels: Record<string, string> = {
-    sysmaster: 'Sysmaster', kitchen_manager: 'Kitchen Manager (Itamae)', marketing_manager: 'Marketing Manager', ops_subadmin: 'Ops Sub-admin', reception: 'Reception',
+    sysmaster: 'Sysmaster', kitchen_manager: 'Cocina', marketing_manager: 'Marketing Manager', ops_subadmin: 'Ops Sub-admin', reception: 'Reception',
   };
 
   return (
