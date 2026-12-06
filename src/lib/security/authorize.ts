@@ -58,6 +58,8 @@ export type Permission =
   | 'payments:confirm'
   | 'kitchen:toggle'
   | 'settings:manage'
+  | 'cash:manage'
+  | 'invoices:manage'
   | 'demo:reset';
 
 export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
@@ -109,6 +111,8 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'payments:confirm',
     'kitchen:toggle',
     'settings:manage',
+    'cash:manage',
+    'invoices:manage',
     'demo:reset',
   ],
   kitchen_manager: [
@@ -165,6 +169,8 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'payments:confirm',
     'kitchen:toggle',
     'settings:manage',
+    'cash:manage',
+    'invoices:manage',
   ],
   reception: [
     'menu:read',
@@ -176,6 +182,8 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'deliveries:manage',
     'orders:create_manual',
     'payments:confirm',
+    'cash:manage',
+    'invoices:manage',
   ],
   customer: ['menu:read'],
 };

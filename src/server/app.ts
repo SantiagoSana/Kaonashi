@@ -13,9 +13,12 @@ import { DISH_PHOTOS, defaultRestaurantSettings } from '../lib/data/seed-data';
 import { quoteDelivery, quoteForDistance, resolutionAmounts, waitSecondsLeft } from '../lib/delivery';
 import { resolveModifiers } from '../lib/modifiers';
 import { cardAdjustmentMinor } from '../lib/business';
+import { baseDueMinor, differenceByMethod, expectedByMethod, invoiceLinesFor, maskDocNumber, planCharge, settlementOf } from '../lib/pos';
+import { dispatchInvoice, getInvoicingProvider, retryPendingInvoices } from './invoicing';
 import { exportToCsv, parseCsv } from '../lib/csv';
 import type { Permission } from '../lib/security/authorize';
-import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings } from '../lib/types';
+import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod } from '../lib/types';
+import { TENDER_METHODS } from '../lib/types';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
 import {
@@ -195,8 +198,9 @@ export async function createApp() {
     );
     await store.sql(`DELETE FROM sessions WHERE expires_at < now() - interval '1 day' OR revoked_at < now() - interval '1 day'`);
     await store.sql(`DELETE FROM login_challenges WHERE expires_at < now()`);
+    const invoicesRetried = await retryPendingInvoices(store, RID);
     await store.sql(`DELETE FROM rate_limits WHERE window_start < now() - interval '2 days' AND (locked_until IS NULL OR locked_until < now())`);
-    res.json({ ok: true, releasedHolds: held.length, cancelledUnconfirmed: stale.length, at: now.toISOString() });
+    res.json({ ok: true, releasedHolds: held.length, cancelledUnconfirmed: stale.length, invoicesRetried, at: now.toISOString() });
   }));
 
   // ------------------------------------------------------------------ AUTH: session status
@@ -652,7 +656,7 @@ export async function createApp() {
     items: itemsSchema,
     type: z.enum(['dine_in', 'takeaway', 'delivery']).default('dine_in'),
     tableNumber: z.string().max(10).optional(),
-    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer', 'pay_at_venue', 'stripe']).default('cash'),
+    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer', 'pay_at_venue', 'stripe', 'at_till']).default('cash'),
     guestInfo: guestSchema,
     appliedCouponCode: z.string().max(20).optional(),
     location: pointSchema.optional(),
@@ -830,7 +834,7 @@ export async function createApp() {
     const settings = await settingsOf(store);
     if (!settings.kitchenOpen) return res.status(409).json({ error: 'KITCHEN_CLOSED' });
     // Legacy methods only exist for the demo history and its verification scripts.
-    if ((b.paymentMethod === 'stripe' || b.paymentMethod === 'pay_at_venue') && !demoProfile) return res.status(400).json({ error: 'PAYMENT_METHOD_UNAVAILABLE' });
+    if (b.paymentMethod === 'at_till' || ((b.paymentMethod === 'stripe' || b.paymentMethod === 'pay_at_venue') && !demoProfile)) return res.status(400).json({ error: 'PAYMENT_METHOD_UNAVAILABLE' });
     const ipHash = ipHashOf(req);
     const phone = b.guestInfo.phone ? normalizePhone(b.guestInfo.phone) : null;
     const email = b.guestInfo.email ? normalizeEmail(b.guestInfo.email) : null;
@@ -883,7 +887,8 @@ export async function createApp() {
   /** Orders that arrive by WhatsApp, phone or at the counter, typed by staff: same queue, same kitchen. */
   const manualSchema = orderSchema.extend({
     channel: z.enum(['whatsapp', 'telefono', 'local']),
-    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer']),
+    // at_till: dine-in / counter orders charged later at the till (split, mixed, tip).
+    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer', 'at_till']),
     distanceM: z.number().int().min(0).max(100000).optional(),
   });
   api.post('/admin/orders/manual', perm('orders:create_manual'), h(async (req, res) => {
@@ -896,6 +901,8 @@ export async function createApp() {
     const phone = b.guestInfo.phone ? normalizePhone(b.guestInfo.phone) : null;
     const email = b.guestInfo.email ? normalizeEmail(b.guestInfo.email) : null;
     if (b.type === 'delivery' && !phone) return res.status(400).json({ error: 'PHONE_REQUIRED' });
+    // A delivery is paid at the door or by transfer: the method must be known before it leaves.
+    if (b.type === 'delivery' && b.paymentMethod === 'at_till') return res.status(400).json({ error: 'DELIVERY_NEEDS_METHOD' });
     let delivery: DeliveryInfo | undefined;
     if (b.type === 'delivery') {
       if (!b.guestInfo.address) return res.status(400).json({ error: 'ADDRESS_REQUIRED' });
@@ -1075,23 +1082,316 @@ export async function createApp() {
     res.json({ ok: true, order: result.order });
   }));
 
-  /** Payments are confirmed by staff (cash, card terminal, QR, transfer) until a payment gateway is connected. */
+  /** Delivery and web orders: staff confirms the payment with the method the customer chose. Same path as the till. */
   api.post('/orders/:id/payment', perm('payments:confirm'), h(async (req, res) => {
     const store = await S();
-    const reference = req.body?.reference ? String(req.body.reference).slice(0, 60) : undefined;
     const a = req.auth!;
+    const reference = req.body?.reference ? String(req.body.reference).slice(0, 60) : undefined;
+    const o = await store.orders.get(req.params.id);
+    if (!mine(o)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    if (o.paymentStatus === 'paid') return res.status(409).json({ error: 'ALREADY_PAID' });
+    const method = TENDER_METHODS.includes(o.paymentMethod as TenderMethod) ? (o.paymentMethod as TenderMethod) : null;
+    if (!method) return res.status(409).json({ error: 'USE_THE_TILL' });
+    const due = baseDueMinor(o, await store.payments.find({ orderId: o.id, restaurantId: RID }));
+    const r = await chargeOrder(store, o.id, { idempotencyKey: `confirm_${o.id}_${o.updatedAt}`, tenders: [{ method, amountMinor: due, reference }] }, a, { requireSession: false });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    res.json({ ok: true, order: r.order });
+  }));
+
+  // ------------------------------------------------------------------ Till (POS): cash shifts, charges, invoicing
+  const tenderSchema = z.object({
+    method: z.enum(['cash', 'card', 'qr', 'transfer']),
+    amountMinor: z.number().int().positive().max(50_000_000),
+    tipMinor: z.number().int().min(0).max(5_000_000).optional(),
+    receivedMinor: z.number().int().positive().max(50_000_000).optional(),
+    reference: z.string().trim().max(60).optional(),
+    label: z.string().trim().max(40).optional(),
+  });
+  const buyerSchema = z.object({
+    docType: z.enum(['CC', 'CE', 'NIT', 'PP']),
+    docNumber: z.string().trim().regex(/^[0-9A-Za-z-]{4,20}$/),
+    name: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(160).optional(),
+  });
+  const chargeSchema = z.object({
+    idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/),
+    tenders: z.array(tenderSchema).min(1).max(8),
+    buyer: buyerSchema.optional(),
+  });
+  type ChargeInput = z.infer<typeof chargeSchema>;
+
+  const openSessionOf = (store: Store, q?: any) => store.cashSessions.findOne({ restaurantId: RID, status: 'open' }, q);
+  /** Buyer ids never leave the server whole (Ley 1581). */
+  const invoiceView = (d: InvoiceDocument) => ({ ...d, buyer: d.buyer ? { ...d.buyer, docNumber: maskDocNumber(d.buyer.docNumber), email: d.buyer.email ? d.buyer.email.replace(/^(.).*(@.*)$/, '$1•••$2') : undefined } : undefined });
+
+  /**
+   * One charge (one or several tenders) against an order, in one transaction. Amounts, the 4 % card adjustment,
+   * change and the remaining balance are computed here. The same idempotency key never charges twice.
+   */
+  async function chargeOrder(store: Store, orderId: string, input: ChargeInput, actor: { userId: string; role: StaffRole }, opts: { requireSession: boolean }) {
+    const settings = await settingsOf(store);
+    const chargeId = `chg_${crypto.createHash('sha256').update(`${RID}:${orderId}:${input.idempotencyKey}`).digest('hex').slice(0, 32)}`;
     const result = await store.tx(async (q) => {
-      const o = await store.orders.getForUpdate(req.params.id, q);
-      if (!mine(o)) return { code: 404, error: 'ORDER_NOT_FOUND' };
-      if (o!.paymentStatus === 'paid') return { code: 409, error: 'ALREADY_PAID' };
-      if (o!.paymentStatus === 'refunded' || o!.status === 'cancelled') return { code: 409, error: 'ORDER_CLOSED' };
+      const order = await store.orders.getForUpdate(orderId, q);
+      if (!mine(order)) return { code: 404, error: 'ORDER_NOT_FOUND' } as const;
+      const previous = await store.payments.find({ orderId, restaurantId: RID }, { limit: 200 }, q);
+      if (previous.some((p) => p.chargeId === chargeId)) {
+        // A retry of a charge that already went through: answer with what happened, charge nothing.
+        const invoice = await store.invoices.findOne({ restaurantId: RID, chargeId }, q);
+        return { code: 200, order, payments: previous.filter((p) => p.chargeId === chargeId), invoice, replay: true } as const;
+      }
+      if (order.status === 'cancelled' || order.paymentStatus === 'refunded') return { code: 409, error: 'ORDER_CLOSED' } as const;
+      if (order.paymentStatus === 'paid') return { code: 409, error: 'ALREADY_PAID' } as const;
+      const session = await openSessionOf(store, q);
+      const usesCash = input.tenders.some((t) => t.method === 'cash');
+      if (!session && (opts.requireSession || usesCash)) return { code: 409, error: 'CASH_SESSION_CLOSED' } as const;
+
+      const due = baseDueMinor(order, previous);
+      const plan = planCharge(due, input.tenders);
+      if (!plan.ok) return { code: 400, error: plan.error } as const;
       const nowIso = new Date().toISOString();
-      const updated = await store.orders.update(o!.id, { paymentStatus: 'paid', paymentConfirmedBy: a.userId, paymentConfirmedAt: nowIso, paymentReference: reference, updatedAt: nowIso }, q);
-      return { code: 200, order: updated };
+      const surcharge = plan.tenders.reduce((s, t) => s + t.surchargeMinor, 0);
+      const wholeBill = previous.filter((p) => p.kind === 'charge').length === 0 && plan.remainingMinor === 0;
+      const kind = input.buyer ? 'factura_electronica' : settings.defaultInvoiceDocument || 'pos_electronico';
+      const provider = getInvoicingProvider();
+      const invoice: InvoiceDocument = {
+        id: `inv_${crypto.randomUUID()}`, restaurantId: RID, orderId, orderNumber: order.orderNumber, chargeId, kind, provider: provider.name, status: 'pending',
+        idempotencyKey: chargeId, lines: invoiceLinesFor(order, plan.paidMinor, surcharge, wholeBill), totalMinor: plan.paidMinor + surcharge,
+        buyer: input.buyer, attempts: 0, createdBy: actor.userId, createdAt: nowIso, updatedAt: nowIso,
+      };
+      await store.invoices.create(invoice, q);
+      const payments: Payment[] = plan.tenders.map((t, i) => ({
+        id: `pay_${chargeId.slice(4, 20)}_${i}`, restaurantId: RID, orderId, chargeId, sessionId: session?.id, method: t.method,
+        amountMinor: t.amountMinor, surchargeMinor: t.surchargeMinor, tipMinor: t.tipMinor, receivedMinor: t.receivedMinor, changeMinor: t.changeMinor,
+        reference: t.reference, label: t.label, kind: 'charge', invoiceId: invoice.id, createdBy: actor.userId, createdAt: nowIso,
+      }));
+      await store.payments.insertMany(payments, q);
+      const all = [...previous, ...payments];
+      const patch: Partial<Order> = { updatedAt: nowIso };
+      if (plan.remainingMinor === 0) {
+        Object.assign(patch, settlementOf(order, all), { paymentStatus: 'paid', paymentConfirmedBy: actor.userId, paymentConfirmedAt: nowIso });
+        const ref = payments.map((p) => p.reference).filter(Boolean).join(' · ');
+        if (ref) patch.paymentReference = ref;
+      } else {
+        patch.paymentStatus = 'pending';
+      }
+      const updated = await store.orders.update(orderId, patch, q);
+      return { code: 200, order: updated, payments, invoice, remainingMinor: plan.remainingMinor, replay: false } as const;
     });
-    if (result.code !== 200) return res.status(result.code).json({ error: result.error });
-    await audit(store, { actor: a.userId, role: a.role, action: 'payment.confirmed', resource: req.params.id, outcome: 'success', ipHash: ipHashOf(req), details: { method: result.order!.paymentMethod, totalMinor: result.order!.totalMinor } });
-    res.json({ ok: true, order: result.order });
+    if (result.code !== 200) return result;
+    let invoice = result.invoice;
+    if (invoice && !result.replay) {
+      invoice = (await dispatchInvoice(store, invoice.id)) || invoice;
+      await audit(store, {
+        actor: actor.userId, role: actor.role, action: 'payment.charge', resource: orderId, outcome: 'success',
+        details: { chargeId, tenders: result.payments.map((p) => ({ method: p.method, amountMinor: p.amountMinor, surchargeMinor: p.surchargeMinor, tipMinor: p.tipMinor })), invoice: { id: invoice.id, kind: invoice.kind, status: invoice.status } },
+      });
+    }
+    return { ...result, invoice: invoice ? invoiceView(invoice) : null };
+  }
+
+  api.get('/pos/session', perm('payments:confirm', 'cash:manage'), h(async (_req, res) => {
+    const store = await S();
+    const session = await openSessionOf(store);
+    if (!session) return res.json({ session: null });
+    // Blind count: the expected amounts are revealed only when the shift is closed.
+    const payments = await store.payments.find({ restaurantId: RID, sessionId: session.id }, { limit: 5000 });
+    res.json({ session, charges: new Set(payments.filter((p) => p.kind === 'charge').map((p) => p.chargeId)).size });
+  }));
+
+  api.get('/pos/sessions', perm('cash:manage'), h(async (_req, res) => {
+    const store = await S();
+    res.json({ sessions: await store.cashSessions.find({ restaurantId: RID }, { orderBy: 'openedAt', desc: true, limit: 30 }) });
+  }));
+
+  api.post('/pos/session/open', perm('cash:manage'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ openingFloatMinor: z.number().int().min(0).max(10_000_000) }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_FLOAT' });
+    const a = req.auth!;
+    const r = await store.tx(async (q) => {
+      await q(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`cash:${RID}`]);
+      if (await openSessionOf(store, q)) return null;
+      const s: CashSession = { id: `cash_${crypto.randomUUID()}`, restaurantId: RID, branchId: 'branch_central', status: 'open', openedBy: a.userId, openedAt: new Date().toISOString(), openingFloatMinor: p.data.openingFloatMinor };
+      await store.cashSessions.create(s, q);
+      return s;
+    });
+    if (!r) return res.status(409).json({ error: 'CASH_SESSION_ALREADY_OPEN' });
+    await audit(store, { actor: a.userId, role: a.role, action: 'cash.open', resource: r.id, outcome: 'success', ipHash: ipHashOf(req), details: { openingFloatMinor: r.openingFloatMinor } });
+    res.json({ ok: true, session: r });
+  }));
+
+  api.post('/pos/session/movement', perm('cash:manage'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ kind: z.enum(['in', 'out']), amountMinor: z.number().int().positive().max(10_000_000), reason: z.string().trim().min(3).max(140) }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_MOVEMENT' });
+    const a = req.auth!;
+    const session = await openSessionOf(store);
+    if (!session) return res.status(409).json({ error: 'CASH_SESSION_CLOSED' });
+    const m: CashMovement = { id: `mov_${crypto.randomUUID()}`, restaurantId: RID, sessionId: session.id, ...p.data, by: a.userId, at: new Date().toISOString() };
+    await store.cashMovements.create(m);
+    await audit(store, { actor: a.userId, role: a.role, action: `cash.${m.kind}`, resource: session.id, outcome: 'success', ipHash: ipHashOf(req), details: { amountMinor: m.amountMinor, reason: m.reason } });
+    res.json({ ok: true, movement: m });
+  }));
+
+  const countSchema = z.object({ cash: z.number().int().min(0), card: z.number().int().min(0), qr: z.number().int().min(0), transfer: z.number().int().min(0) });
+  api.post('/pos/session/close', perm('cash:manage'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ counted: countSchema, note: z.string().trim().max(300).optional() }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_COUNT' });
+    const a = req.auth!;
+    const r = await store.tx(async (q) => {
+      const open = await openSessionOf(store, q);
+      if (!open) return { code: 409, error: 'CASH_SESSION_CLOSED' } as const;
+      const session = (await store.cashSessions.getForUpdate(open.id, q))!;
+      const payments = await store.payments.find({ restaurantId: RID, sessionId: session.id }, { limit: 5000 }, q);
+      const movements = await store.cashMovements.find({ restaurantId: RID, sessionId: session.id }, { limit: 1000 }, q);
+      const expected = expectedByMethod(session, payments, movements);
+      const diff = differenceByMethod(p.data.counted, expected);
+      // Any difference needs a written explanation.
+      if (Object.values(diff).some((d) => d !== 0) && (!p.data.note || p.data.note.length < 5)) return { code: 400, error: 'NOTE_REQUIRED', differenceMinor: diff, expectedMinor: expected } as const;
+      const closed = await store.cashSessions.update(session.id, { status: 'closed', closedBy: a.userId, closedAt: new Date().toISOString(), countedMinor: p.data.counted, expectedMinor: expected, differenceMinor: diff, closingNote: p.data.note }, q);
+      return { code: 200, session: closed } as const;
+    });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error, ...('differenceMinor' in r ? { differenceMinor: r.differenceMinor, expectedMinor: r.expectedMinor } : {}) });
+    await audit(store, { actor: a.userId, role: a.role, action: 'cash.close', resource: r.session!.id, outcome: 'success', ipHash: ipHashOf(req), details: { counted: r.session!.countedMinor, expected: r.session!.expectedMinor, difference: r.session!.differenceMinor } });
+    res.json({ ok: true, session: r.session });
+  }));
+
+  /** Orders still to be charged (all channels), oldest first. */
+  api.get('/pos/orders', perm('payments:confirm'), h(async (_req, res) => {
+    const store = await S();
+    const orders = await store.orders.find({ restaurantId: RID, paymentStatus: { in: ['pending', 'unpaid', 'failed'] }, status: { ne: 'cancelled' } }, { orderBy: 'createdAt', limit: 200 });
+    const ids = orders.map((o) => o.id);
+    const payments = ids.length ? await store.payments.find({ restaurantId: RID, orderId: { in: ids } }, { limit: 2000 }) : [];
+    res.json({ orders: orders.map((o) => ({ ...o, baseDueMinor: baseDueMinor(o, payments.filter((p) => p.orderId === o.id)) })) });
+  }));
+
+  api.get('/pos/orders/:id', perm('payments:confirm'), h(async (req, res) => {
+    const store = await S();
+    const order = await store.orders.get(req.params.id);
+    if (!mine(order)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    const payments = await store.payments.find({ restaurantId: RID, orderId: order.id }, { orderBy: 'createdAt', limit: 200 });
+    const invoices = await store.invoices.find({ restaurantId: RID, orderId: order.id }, { orderBy: 'createdAt', limit: 50 });
+    const refunded = -payments.filter((p) => p.kind === 'refund').reduce((s, p) => s + p.amountMinor, 0);
+    // A failed delivery may owe the customer money (policy outcome); the till shows it until it is paid back.
+    const owed = order.delivery?.outcome?.refundMinor ? Math.max(0, order.delivery.outcome.refundMinor - refunded) : 0;
+    res.json({ order, payments, invoices: invoices.map(invoiceView), baseDueMinor: baseDueMinor(order, payments), refundedMinor: refunded, suggestedRefundMinor: order.paymentStatus === 'paid' ? owed : 0 });
+  }));
+
+  api.post('/pos/orders/:id/charge', perm('payments:confirm'), h(async (req, res) => {
+    const store = await S();
+    const p = chargeSchema.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_CHARGE', issues: p.error.issues.slice(0, 5).map((i) => i.path.join('.')) });
+    const r = await chargeOrder(store, req.params.id, p.data, req.auth!, { requireSession: true });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    res.json({ ok: true, ...r });
+  }));
+
+  /** Refunds (cash back, card reversal, transfer) and the provider's credit note for them. */
+  api.post('/pos/orders/:id/refund', perm('orders:cancel_refund'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({
+      idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/),
+      amountMinor: z.number().int().positive().max(50_000_000),
+      method: z.enum(['cash', 'card', 'qr', 'transfer']),
+      reason: z.string().trim().min(5).max(200),
+    }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_REFUND' });
+    const a = req.auth!;
+    const b = p.data;
+    const refundId = `rfd_${crypto.createHash('sha256').update(`${RID}:${req.params.id}:${b.idempotencyKey}`).digest('hex').slice(0, 32)}`;
+    const r = await store.tx(async (q) => {
+      const order = await store.orders.getForUpdate(req.params.id, q);
+      if (!mine(order)) return { code: 404, error: 'ORDER_NOT_FOUND' } as const;
+      const payments = await store.payments.find({ restaurantId: RID, orderId: order.id }, { limit: 200 }, q);
+      if (payments.some((x) => x.chargeId === refundId)) return { code: 200, order, replay: true } as const;
+      const charged = payments.filter((x) => x.kind === 'charge').reduce((s, x) => s + x.amountMinor + x.surchargeMinor, 0);
+      const refunded = -payments.filter((x) => x.kind === 'refund').reduce((s, x) => s + x.amountMinor, 0);
+      if (charged === 0) return { code: 409, error: 'NOTHING_CHARGED' } as const;
+      if (b.amountMinor > charged - refunded) return { code: 400, error: 'REFUND_TOO_LARGE' } as const;
+      const session = await openSessionOf(store, q);
+      if (b.method === 'cash' && !session) return { code: 409, error: 'CASH_SESSION_CLOSED' } as const;
+      const nowIso = new Date().toISOString();
+      const original = (await store.invoices.find({ restaurantId: RID, orderId: order.id }, { orderBy: 'createdAt', desc: true, limit: 50 }, q)).find((d) => d.kind !== 'nota_credito' && d.status === 'accepted')
+        || (await store.invoices.findOne({ restaurantId: RID, orderId: order.id, kind: { ne: 'nota_credito' } }, q));
+      const note: InvoiceDocument = {
+        id: `inv_${crypto.randomUUID()}`, restaurantId: RID, orderId: order.id, orderNumber: order.orderNumber, chargeId: refundId, kind: 'nota_credito',
+        provider: getInvoicingProvider().name, status: 'pending', idempotencyKey: refundId,
+        lines: [{ description: `Devolución ${order.orderNumber}: ${b.reason}`, qty: 1, unitPriceMinor: b.amountMinor, totalMinor: b.amountMinor }],
+        totalMinor: b.amountMinor, buyer: original?.buyer, relatedInvoiceId: original?.id, reason: b.reason, attempts: 0, createdBy: a.userId, createdAt: nowIso, updatedAt: nowIso,
+      };
+      await store.invoices.create(note, q);
+      const refund: Payment = {
+        id: `pay_${refundId.slice(4, 20)}_r`, restaurantId: RID, orderId: order.id, chargeId: refundId, sessionId: session?.id, method: b.method,
+        amountMinor: -b.amountMinor, surchargeMinor: 0, tipMinor: 0, reference: b.reason.slice(0, 60), kind: 'refund', invoiceId: note.id, createdBy: a.userId, createdAt: nowIso,
+      };
+      await store.payments.create(refund, q);
+      const full = refunded + b.amountMinor >= charged;
+      const updated = await store.orders.update(order.id, { updatedAt: nowIso, ...(full ? { paymentStatus: 'refunded' as const } : {}) }, q);
+      return { code: 200, order: updated, note, replay: false } as const;
+    });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    let note = 'note' in r ? r.note : undefined;
+    if (note && !r.replay) {
+      note = (await dispatchInvoice(store, note.id)) || note;
+      await audit(store, { actor: a.userId, role: a.role, action: 'payment.refund', resource: req.params.id, outcome: 'success', ipHash: ipHashOf(req), details: { amountMinor: b.amountMinor, method: b.method, reason: b.reason, creditNote: { id: note.id, status: note.status } } });
+    }
+    res.json({ ok: true, order: r.order, creditNote: note ? invoiceView(note) : null });
+  }));
+
+  // Electronic documents: status queue, retries, and the number typed from Vector POS when issued by hand.
+  api.get('/admin/invoices', perm('invoices:manage'), h(async (req, res) => {
+    const store = await S();
+    const where: any = { restaurantId: RID };
+    if (typeof req.query.status === 'string' && ['pending', 'sent', 'accepted', 'rejected'].includes(req.query.status)) where.status = req.query.status;
+    const docs = await store.invoices.find(where, { orderBy: 'createdAt', desc: true, limit: 200 });
+    const p = getInvoicingProvider();
+    res.json({ provider: { name: p.name, automatic: p.automatic }, invoices: docs.map(invoiceView) });
+  }));
+
+  api.post('/admin/invoices/:id/retry', perm('invoices:manage'), h(async (req, res) => {
+    const store = await S();
+    const doc = await store.invoices.get(req.params.id);
+    if (!mine(doc)) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (doc.status !== 'pending') return res.status(409).json({ error: 'NOT_PENDING' });
+    const after = (await dispatchInvoice(store, doc.id))!;
+    await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'invoice.retry', resource: doc.id, outcome: 'success', ipHash: ipHashOf(req), details: { status: after.status } });
+    res.json({ ok: true, invoice: invoiceView(after) });
+  }));
+
+  api.post('/admin/invoices/:id/manual', perm('invoices:manage'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ number: z.string().trim().regex(/^[A-Za-z0-9-]{2,40}$/), receiptUrl: z.string().url().max(300).refine((u) => u.startsWith('https://')).optional() }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_NUMBER' });
+    const doc = await store.invoices.get(req.params.id);
+    if (!mine(doc)) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (doc.provider !== 'manual' || doc.status !== 'pending') return res.status(409).json({ error: 'NOT_MANUAL_PENDING' });
+    const nowIso = new Date().toISOString();
+    const after = (await store.invoices.update(doc.id, { status: 'accepted', number: p.data.number, receiptUrl: p.data.receiptUrl, rejectReason: null, lastAttemptAt: nowIso, updatedAt: nowIso }))!;
+    await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'invoice.manual_number', resource: doc.id, outcome: 'success', ipHash: ipHashOf(req), details: { number: p.data.number } });
+    res.json({ ok: true, invoice: invoiceView(after) });
+  }));
+
+  /** A rejected document is never edited: a new one is requested (new key), optionally with corrected buyer data. */
+  api.post('/admin/invoices/:id/reissue', perm('invoices:manage'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ buyer: buyerSchema.optional(), withoutBuyer: z.boolean().optional() }).safeParse(req.body || {});
+    if (!p.success) return res.status(400).json({ error: 'INVALID_BUYER' });
+    const doc = await store.invoices.get(req.params.id);
+    if (!mine(doc)) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (doc.status !== 'rejected') return res.status(409).json({ error: 'NOT_REJECTED' });
+    const settings = await settingsOf(store);
+    const nowIso = new Date().toISOString();
+    const buyer = p.data.withoutBuyer ? undefined : p.data.buyer || doc.buyer;
+    const kind = doc.kind === 'nota_credito' ? doc.kind : buyer ? 'factura_electronica' : settings.defaultInvoiceDocument || 'pos_electronico';
+    const next: InvoiceDocument = { ...doc, id: `inv_${crypto.randomUUID()}`, kind, buyer, provider: getInvoicingProvider().name, status: 'pending', idempotencyKey: `${doc.idempotencyKey}_r${doc.attempts + 1}_${crypto.randomBytes(3).toString('hex')}`, providerId: undefined, number: undefined, receiptUrl: undefined, rejectReason: undefined, attempts: 0, lastAttemptAt: undefined, createdBy: req.auth!.userId, createdAt: nowIso, updatedAt: nowIso, reason: doc.reason };
+    await store.invoices.create(next);
+    await store.sql(`UPDATE docs SET data = data || jsonb_build_object('supersededBy', $1::text) WHERE collection = 'invoices' AND id = $2`, [next.id, doc.id]);
+    await store.sql(`UPDATE docs SET data = data || jsonb_build_object('invoiceId', $1::text) WHERE collection = 'payments' AND data->>'invoiceId' = $2`, [next.id, doc.id]);
+    const after = (await dispatchInvoice(store, next.id)) || next;
+    await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'invoice.reissue', resource: doc.id, outcome: 'success', ipHash: ipHashOf(req), details: { newId: next.id, status: after.status } });
+    res.json({ ok: true, invoice: invoiceView(after) });
   }));
 
   // ------------------------------------------------------------------ Restaurant settings (panel)

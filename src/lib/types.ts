@@ -546,7 +546,10 @@ export type OrderChannel = 'web' | 'local' | 'whatsapp' | 'telefono';
  * cash / card (card terminal, +4 %) / qr (Nequi, Daviplata, Bre-B) / transfer: confirmed by staff.
  * 'stripe' and 'pay_at_venue' remain only in demo history and the demo verification scripts.
  */
-export type PaymentMethod = 'cash' | 'card' | 'qr' | 'transfer' | 'stripe' | 'pay_at_venue';
+export type PaymentMethod = 'cash' | 'card' | 'qr' | 'transfer' | 'stripe' | 'pay_at_venue' | 'at_till' | 'mixed';
+/** How money actually comes in at the till. 'card' carries the 4 % adjustment. */
+export type TenderMethod = 'cash' | 'card' | 'qr' | 'transfer';
+export const TENDER_METHODS: TenderMethod[] = ['cash', 'card', 'qr', 'transfer'];
 
 /** Delivery under the "Tiempos humanos" policy. Coordinates are never stored, only the distance. */
 export interface DeliveryInfo {
@@ -591,8 +594,109 @@ export interface RestaurantSettings {
   deliveryPolicyVersion: string;
   /** Menu prices are final: 0 until the accountant says otherwise. */
   taxRate: number;
+  /** Electronic document issued when a sale is charged without a buyer id. The accountant decides. */
+  defaultInvoiceDocument?: 'pos_electronico' | 'factura_electronica';
   updatedAt: string;
   updatedBy: string;
+}
+
+// ---------------------------------------------------------------- Till (POS), payments and invoicing
+
+/** A till shift: opened with a cash float, closed with a count per payment method. */
+export interface CashSession {
+  id: string;
+  restaurantId: string;
+  branchId: string;
+  status: 'open' | 'closed';
+  openedBy: string;
+  openedAt: string;
+  openingFloatMinor: number;
+  closedBy?: string;
+  closedAt?: string;
+  /** What the cashier counted, per method. */
+  countedMinor?: Record<TenderMethod, number>;
+  /** What the system expected, per method (computed on the server when closing). */
+  expectedMinor?: Record<TenderMethod, number>;
+  /** counted − expected. Negative = missing. */
+  differenceMinor?: Record<TenderMethod, number>;
+  closingNote?: string;
+}
+
+/** Cash put into or taken out of the drawer outside a sale (change, small purchases). */
+export interface CashMovement {
+  id: string;
+  restaurantId: string;
+  sessionId: string;
+  kind: 'in' | 'out';
+  amountMinor: number;
+  reason: string;
+  by: string;
+  at: string;
+}
+
+/** One tender of a charge. A split or mixed bill has several. Refunds are negative. */
+export interface Payment {
+  id: string;
+  restaurantId: string;
+  orderId: string;
+  chargeId: string;
+  sessionId?: string;
+  method: TenderMethod;
+  /** Part of the order's base amount (menu, delivery, discounts) this tender covers. */
+  amountMinor: number;
+  /** 4 % card adjustment on amountMinor. */
+  surchargeMinor: number;
+  tipMinor: number;
+  /** Cash handed over and change given back. */
+  receivedMinor?: number;
+  changeMinor?: number;
+  reference?: string;
+  /** Who pays this part ("Persona 2", "Ana"). */
+  label?: string;
+  kind: 'charge' | 'refund';
+  invoiceId?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export type InvoiceDocumentKind = 'pos_electronico' | 'factura_electronica' | 'nota_credito';
+export type InvoiceStatus = 'pending' | 'sent' | 'accepted' | 'rejected';
+
+export interface InvoiceLine {
+  description: string;
+  qty: number;
+  unitPriceMinor: number;
+  totalMinor: number;
+}
+
+/** An electronic document requested from the provider. The provider signs, validates and transmits it. */
+export interface InvoiceDocument {
+  id: string;
+  restaurantId: string;
+  orderId: string;
+  orderNumber: string;
+  chargeId?: string;
+  kind: InvoiceDocumentKind;
+  provider: string;
+  status: InvoiceStatus;
+  /** Sent to the provider so a retry never creates a second document. */
+  idempotencyKey: string;
+  lines: InvoiceLine[];
+  totalMinor: number;
+  /** Buyer, only when someone asks for an invoice in their name. */
+  buyer?: { docType: 'CC' | 'CE' | 'NIT' | 'PP'; docNumber: string; name: string; email?: string };
+  /** For credit notes: the document being corrected. */
+  relatedInvoiceId?: string;
+  reason?: string;
+  providerId?: string;
+  number?: string;
+  receiptUrl?: string;
+  rejectReason?: string | null;
+  attempts: number;
+  lastAttemptAt?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface OrderItem {

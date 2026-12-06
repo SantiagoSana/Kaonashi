@@ -23,8 +23,7 @@ import {
   Database,
   Truck,
   PhoneCall,
-  Settings2,
-} from 'lucide-react';
+  Settings2, Wallet, FileText } from 'lucide-react';
 
 export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [location, setLocation] = useLocation();
@@ -35,6 +34,8 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     { href: '/admin/dashboard', label: t('admin.dashboard'), icon: LayoutDashboard, perms: ['analytics:sales', 'analytics:btl', 'analytics:inventory'] },
     { href: '/admin/analytics', label: t('admin.dataAnalytics'), icon: Database, perms: ['analytics:sales', 'analytics:btl', 'analytics:customers', 'analytics:inventory'] },
     { href: '/admin/kds', label: t('admin.kds'), icon: Utensils, perms: ['kds:full'] },
+    { href: '/admin/pos', label: t('admin.pos'), icon: Wallet, perms: ['payments:confirm'] },
+    { href: '/admin/invoices', label: t('admin.invoices'), icon: FileText, perms: ['invoices:manage'] },
     { href: '/admin/deliveries', label: t('admin.deliveries'), icon: Truck, perms: ['deliveries:manage'] },
     { href: '/admin/orders/new', label: t('admin.manualOrder'), icon: PhoneCall, perms: ['orders:create_manual'] },
     { href: '/admin/operation', label: t('admin.operation'), icon: Settings2, perms: ['settings:manage', 'kitchen:toggle'] },

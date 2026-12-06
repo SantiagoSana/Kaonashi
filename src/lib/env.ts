@@ -34,6 +34,9 @@ const envSchema = z.object({
   SEED_PROFILE: z.enum(['kaonashi', 'demo-academico']).default('kaonashi'),
   // Tenant of this deployment. Taken from the server configuration, never from the browser.
   RESTAURANT_ID: z.string().regex(/^[a-z0-9-]{2,40}$/).default('kaonashi'),
+  // simulated = development/tests only; manual = documents issued in Vector POS, number typed at the till.
+  // Default: manual in production, simulated elsewhere.
+  INVOICING_PROVIDER: z.enum(['simulated', 'manual']).optional(),
   APP_BASE_URL: z.string().default('http://localhost:3000'),
   ALLOWED_ORIGINS: z.string().default('http://localhost:3000'),
   SESSION_SECRET: z.string().default('kaonashi_dev_session_secret_at_least_64_bytes_long_for_hs256_security_token_signing_key_321'),

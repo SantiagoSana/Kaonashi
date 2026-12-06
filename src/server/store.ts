@@ -6,7 +6,7 @@ import type {
   Branch, StaffUser, Customer, MenuItem, InventoryItem, Campaign, Touchpoint, QrCode, Coupon,
   CouponClaim, CouponRedemption, Lead, ScanEvent, FunnelEvent, Order, StatsDaily, DistributionLog,
   CostEntry, Reservation, LoyaltyAccount, LoyaltyLedgerEntry, RestaurantSettings,
-} from '../lib/types';
+  CashSession, CashMovement, Payment, InvoiceDocument } from '../lib/types';
 
 type Primitive = string | number | boolean | null;
 /** Equality on top-level fields, or { in: [...] } / { gte } / { lte } / { ne }. Dotted paths are allowed ("guestInfo.email"). */
@@ -198,6 +198,10 @@ export class Store {
   loyaltyAccounts = this.c<LoyaltyAccount>('loyaltyAccounts');
   loyaltyLedgers = this.c<LoyaltyLedgerEntry>('loyaltyLedgers');
   restaurantSettings = this.c<RestaurantSettings>('restaurantSettings');
+  cashSessions = this.c<CashSession>('cashSessions');
+  cashMovements = this.c<CashMovement>('cashMovements');
+  payments = this.c<Payment>('payments');
+  invoices = this.c<InvoiceDocument>('invoices');
 
   async tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
     return (await this.db()).tx(fn);

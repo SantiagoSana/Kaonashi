@@ -6,7 +6,7 @@ import { formatCop, useRestaurantStatus } from '../../lib/useRestaurantStatus';
 import { PhoneCall, Plus, Minus, Trash2, CheckCircle2 } from 'lucide-react';
 
 type Channel = 'whatsapp' | 'telefono' | 'local';
-type Pay = 'cash' | 'card' | 'qr' | 'transfer';
+type Pay = 'cash' | 'card' | 'qr' | 'transfer' | 'at_till';
 interface Line { key: number; item: MenuItem; qty: number; mods: string[] }
 
 /** Orders that arrive by WhatsApp, phone or at the counter. Same queue and same kitchen as the web. */
@@ -42,6 +42,12 @@ export const ManualOrder: React.FC = () => {
 
   const radius = status?.nearRadiusM ?? 800;
   const far = type === 'delivery' && Number(distance) > radius;
+  // Table and counter orders are usually charged at the till (split, mixed, tip). Deliveries need the method up front.
+  const payOptions: Pay[] = type === 'delivery' ? ['cash', 'card', 'qr', 'transfer'] : ['at_till', 'cash', 'card', 'qr', 'transfer'];
+  useEffect(() => {
+    if (type === 'delivery' && pay === 'at_till') setPay('cash');
+    if (type !== 'delivery' && channel === 'local') setPay('at_till');
+  }, [type, channel]);
   const estimate = lines.reduce((sum, l) => sum + l.qty * (l.item.price + resolveModifiers(l.item, l.mods).reduce((a, m) => a + m.priceMinor, 0)), 0);
 
   const add = (item: MenuItem) => {
@@ -211,9 +217,9 @@ export const ManualOrder: React.FC = () => {
           </>
         )}
         <div className="sm:col-span-2 flex flex-wrap gap-2">
-          {(['cash', 'card', 'qr', 'transfer'] as Pay[]).map((p) => (
+          {payOptions.map((p) => (
             <button type="button" key={p} disabled={p === 'cash' && far} onClick={() => setPay(p)} className={`${chip(pay === p)} disabled:opacity-30`}>
-              {t(`checkout.pay_${p}`)}
+              {p === 'at_till' ? t('pos.payAtTill') : t(`checkout.pay_${p}`)}
             </button>
           ))}
         </div>

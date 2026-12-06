@@ -37,6 +37,8 @@ import { DataHub } from './pages/admin/DataHub';
 import { DataAnalytics } from './pages/admin/DataAnalytics';
 import { Deliveries } from './pages/admin/Deliveries';
 import { ManualOrder } from './pages/admin/ManualOrder';
+import { Pos } from './pages/admin/Pos';
+import { Invoices } from './pages/admin/Invoices';
 import { Operation } from './pages/admin/Operation';
 import { HumanTimes } from './pages/HumanTimes';
 
@@ -88,6 +90,16 @@ export function App() {
           <Route path="/admin/orders/new">
             <AdminLayout>
               <ManualOrder />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/pos">
+            <AdminLayout>
+              <Pos />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/invoices">
+            <AdminLayout>
+              <Invoices />
             </AdminLayout>
           </Route>
           <Route path="/admin/operation">
