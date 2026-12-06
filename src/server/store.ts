@@ -5,7 +5,7 @@ import { Db, getDb, SCHEMA_SQL } from './db';
 import type {
   Branch, StaffUser, Customer, MenuItem, InventoryItem, Campaign, Touchpoint, QrCode, Coupon,
   CouponClaim, CouponRedemption, Lead, ScanEvent, FunnelEvent, Order, StatsDaily, DistributionLog,
-  CostEntry, Reservation, LoyaltyAccount, LoyaltyLedgerEntry,
+  CostEntry, Reservation, LoyaltyAccount, LoyaltyLedgerEntry, RestaurantSettings,
 } from '../lib/types';
 
 type Primitive = string | number | boolean | null;
@@ -197,6 +197,7 @@ export class Store {
   reservations = this.c<Reservation>('reservations');
   loyaltyAccounts = this.c<LoyaltyAccount>('loyaltyAccounts');
   loyaltyLedgers = this.c<LoyaltyLedgerEntry>('loyaltyLedgers');
+  restaurantSettings = this.c<RestaurantSettings>('restaurantSettings');
 
   async tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
     return (await this.db()).tx(fn);

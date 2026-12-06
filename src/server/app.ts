@@ -9,12 +9,13 @@ import { getCookieName } from '../lib/cookies';
 import { verifyQrSignature, computeQrSignature, generateShortCode } from '../lib/qr';
 import { verifyPassword, hashPassword } from '../lib/security/password';
 import { computePricing } from '../lib/pricing';
-import { DISH_PHOTOS } from '../lib/data/seed-data';
+import { DISH_PHOTOS, defaultRestaurantSettings } from '../lib/data/seed-data';
+import { quoteDelivery, quoteForDistance, resolutionAmounts, waitSecondsLeft } from '../lib/delivery';
 import { resolveModifiers } from '../lib/modifiers';
-import { NEAR_DELIVERY_FEE_MINOR, cardAdjustmentMinor } from '../lib/business';
+import { cardAdjustmentMinor } from '../lib/business';
 import { exportToCsv, parseCsv } from '../lib/csv';
 import type { Permission } from '../lib/security/authorize';
-import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole } from '../lib/types';
+import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings } from '../lib/types';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
 import {
@@ -65,6 +66,12 @@ export async function createApp() {
   const api = Router();
   const S = () => getStore();
   const perm = (...p: Permission[]) => requirePerm(getStore, ...p);
+  // Tenant of this deployment: from the server configuration, never from the request.
+  const RID = env.RESTAURANT_ID;
+  const settingsOf = async (store: Store): Promise<RestaurantSettings> => (await store.restaurantSettings.get(RID)) || defaultRestaurantSettings(RID);
+  /** Tenant guard: a document of another restaurant behaves as if it did not exist. */
+  const mine = <T extends { restaurantId?: string }>(doc: T | null | undefined): doc is T => !!doc && doc.restaurantId === RID;
+  const demoProfile = env.SEED_PROFILE === 'demo-academico';
 
   // ------------------------------------------------------------------ health / boot
   api.get('/health', h(async (_req, res) => {
@@ -398,7 +405,7 @@ export async function createApp() {
   api.get('/menu', h(async (req, res) => {
     const store = await S();
     // Photos are static assets: fill them in for menus seeded before the photos existed.
-    const items = (await store.menuItems.find(undefined, { orderBy: 'category' }))
+    const items = (await store.menuItems.find({ restaurantId: RID }, { orderBy: 'category' }))
       .map((i) => (i.imageUrl || !DISH_PHOTOS[i.id] ? i : { ...i, imageUrl: DISH_PHOTOS[i.id] }))
       .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
     const isStaff = req.auth?.kind === 'staff';
@@ -409,7 +416,7 @@ export async function createApp() {
   api.post('/menu/:id/toggle-86', perm('menu:toggle_86'), h(async (req, res) => {
     const store = await S();
     const item = await store.menuItems.get(req.params.id);
-    if (!item) return res.status(404).json({ error: 'ITEM_NOT_FOUND' });
+    if (!mine(item)) return res.status(404).json({ error: 'ITEM_NOT_FOUND' });
     const updated = await store.menuItems.update(item.id, { available: !item.available, is86: item.available });
     await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'menu.toggle_86', resource: item.slug, outcome: 'success', ipHash: ipHashOf(req), before: { available: item.available }, after: { available: updated.available } });
     res.json({ item: updated });
@@ -420,7 +427,7 @@ export async function createApp() {
     const price = Number(req.body?.priceMinor);
     if (!Number.isInteger(price) || price < 0 || price > 100_000_000) return res.status(400).json({ error: 'INVALID_PRICE' });
     const item = await store.menuItems.get(req.params.id);
-    if (!item) return res.status(404).json({ error: 'ITEM_NOT_FOUND' });
+    if (!mine(item)) return res.status(404).json({ error: 'ITEM_NOT_FOUND' });
     const updated = await store.menuItems.update(item.id, { price });
     await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'menu.edit_price', resource: item.slug, outcome: 'success', ipHash: ipHashOf(req), before: { price: item.price }, after: { price } });
     res.json({ item: updated });
@@ -635,29 +642,213 @@ export async function createApp() {
   }));
 
   // ------------------------------------------------------------------ Orders (§6.4, §8.1)
+  // One queue for every channel (web, counter, WhatsApp, phone). Prices, fees, taxes and refunds are computed here.
+  const CARD_METHODS = new Set(['card', 'stripe']);
+
+  const itemsSchema = z.array(z.object({ menuItemId: z.string().max(60), qty: z.number().int().min(1).max(20), selectedModifiers: z.array(z.object({ id: z.string().max(40) })).max(10).optional() })).min(1).max(30);
+  const guestSchema = z.object({ name: z.string().min(1).max(80), phone: z.string().max(30).optional().default(''), email: z.string().max(200).optional().default(''), address: z.string().max(200).optional(), deliveryInstructions: z.string().max(300).optional(), pickupSlot: z.string().max(20).optional() });
+  const pointSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
   const orderSchema = z.object({
-    items: z.array(z.object({ menuItemId: z.string().max(60), qty: z.number().int().min(1).max(20), selectedModifiers: z.array(z.object({ id: z.string().max(40) })).max(10).optional() })).min(1).max(30),
+    items: itemsSchema,
     type: z.enum(['dine_in', 'takeaway', 'delivery']).default('dine_in'),
     tableNumber: z.string().max(10).optional(),
-    paymentMethod: z.enum(['pay_at_venue', 'stripe']).default('pay_at_venue'),
-    guestInfo: z.object({ name: z.string().min(1).max(80), phone: z.string().max(30).optional().default(''), email: z.string().max(200).optional().default(''), address: z.string().max(200).optional(), deliveryInstructions: z.string().max(300).optional(), pickupSlot: z.string().max(20).optional() }),
+    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer', 'pay_at_venue', 'stripe']).default('cash'),
+    guestInfo: guestSchema,
     appliedCouponCode: z.string().max(20).optional(),
-    tipPercent: z.number().min(0).max(30).optional(),
+    location: pointSchema.optional(),
+    policyVersion: z.string().max(20).optional(),
+    policyAccepted: z.boolean().optional(),
     branchId: z.string().max(40).optional(),
     website: z.string().max(0).optional(),
   });
+  type OrderInput = z.infer<typeof orderSchema>;
+
+  interface PlaceContext {
+    channel: OrderChannel;
+    createdBy?: string;
+    attr: any;
+    customerId?: string;
+    walletId?: string;
+    email: string | null;
+    phone: string | null;
+    delivery?: DeliveryInfo;
+    staffEntered: boolean;
+  }
+
+  /** Builds, prices and stores an order in one transaction. Shared by the web checkout and staff manual orders. */
+  async function placeOrder(store: Store, b: OrderInput, ctx: PlaceContext): Promise<Order> {
+    const settings = await settingsOf(store);
+    const branch = (await store.branches.get(b.branchId || 'branch_central')) || (await store.branches.get('branch_central'));
+    const { email, phone, customerId, walletId, attr } = ctx;
+    return store.tx(async (q) => {
+      // Prices and availability always come from the database, never from the client.
+      const ids = [...new Set(b.items.map((i) => i.menuItemId))];
+      const menuRows = await q(`SELECT data FROM docs WHERE collection = 'menuItems' AND id = ANY($1::text[]) AND data->>'restaurantId' = $2 FOR UPDATE`, [ids, RID]);
+      const menuMap = new Map<string, MenuItem>(menuRows.rows.map((r: any) => [r.data.id, r.data]));
+      const lines = b.items.map((i) => {
+        const item = menuMap.get(i.menuItemId);
+        if (!item) throw new CodedError('ITEM_NOT_FOUND');
+        if (!item.available) throw new CodedError('ITEM_SOLD_OUT');
+        if (typeof item.stock === 'number' && item.stock < i.qty) throw new CodedError('ITEM_SOLD_OUT');
+        return { item, qty: i.qty, selectedModifiers: resolveModifiers(item, (i.selectedModifiers || []).map((m) => m.id)) };
+      });
+      const allMenu = (await q(`SELECT data FROM docs WHERE collection = 'menuItems' AND data->>'restaurantId' = $1`, [RID])).rows.map((r: any) => r.data as MenuItem);
+
+      let coupon: Coupon | null = null;
+      if (b.appliedCouponCode) {
+        const found = await store.coupons.findOne({ code: b.appliedCouponCode.toUpperCase() }, q);
+        if (!found) throw new CodedError('COUPON_UNKNOWN');
+        coupon = await store.coupons.getForUpdate(found.id, q);
+        const err = await validateCoupon(store, q, coupon!, { type: b.type, email, phone, customerId, lines });
+        if (err) throw new CodedError(err);
+      }
+
+      const price = (cpn: Coupon | null) => {
+        const opts = {
+          branchId: branch!.id, currency: branch!.currency, lines, coupon: cpn, orderType: b.type,
+          // No tip on the web; menu prices are final (tax configurable, 0 by default).
+          tipPercentOrCustom: 0, taxRate: settings.taxRate, taxMode: 'inclusive' as const,
+          deliveryFeeMinor: ctx.delivery?.feeMinor ?? 0, allMenuItems: allMenu,
+        };
+        const base = computePricing(opts);
+        if (!CARD_METHODS.has(b.paymentMethod)) return base;
+        // Card: the 4 % adjustment travels as the service charge so every total stays consistent.
+        return computePricing({ ...opts, serviceChargeMinor: cardAdjustmentMinor(base.totalMinor - base.tipMinor) });
+      };
+      let pricing = price(coupon);
+      // A wallet coupon that yields no saving for this cart (e.g. its free dish is not in the cart) is simply not used.
+      if (coupon && pricing.totalDiscountMinor === 0) {
+        coupon = null;
+        pricing = price(null);
+      }
+
+      // Table number: trusted from the signed QR claim or from staff. A table typed by a guest needs confirmation.
+      let tableNumber: string | undefined;
+      let tableSource: Order['tableSource'] = 'none';
+      if (b.type === 'dine_in') {
+        if (ctx.staffEntered) {
+          tableNumber = b.tableNumber || undefined;
+          tableSource = 'staff';
+        } else if (attr?.table) {
+          tableNumber = String(attr.table);
+          tableSource = 'signed_qr';
+        } else {
+          tableNumber = b.tableNumber || undefined;
+          tableSource = 'manual';
+        }
+      }
+      const needsConfirmation = !ctx.staffEntered && (b.type === 'delivery' || (b.type === 'dine_in' && tableSource === 'manual'));
+      // 'stripe' exists only in the demo profile: there it is the SIMULATED online payment and succeeds immediately.
+      const paid = b.paymentMethod === 'stripe';
+      const status: Order['status'] = needsConfirmation ? 'pending_confirmation' : 'received';
+      const nowIso = new Date().toISOString();
+      const attribution = await resolveAttribution(store, q, attr, coupon, email);
+
+      const stationOf = (m: MenuItem): OrderItem['station'] =>
+        m.category === 'drinks' || m.category === 'desserts' ? 'drinks' : m.category === 'sushi' ? 'sushi' : 'kitchen';
+      const items: OrderItem[] = pricing.lines.map((l: any) => {
+        const m = menuMap.get(l.menuItemId) || allMenu.find((x) => x.id === l.menuItemId)!;
+        return { menuItemId: l.menuItemId, name: m?.names.es || l.name, priceMinor: l.unitPriceMinor ?? l.basePriceMinor, qty: l.qty, discountMinor: l.totalDiscountMinor, selectedModifiers: l.selectedModifiers, isGift: l.isGift, station: m ? stationOf(m) : 'expo' };
+      });
+      const delivery = ctx.delivery
+        ? { ...ctx.delivery, notices: status === 'received' ? [{ stage: 'kitchen' as const, at: nowIso, by: ctx.createdBy || 'system' }] : [] }
+        : undefined;
+      const orderId = `ord_${crypto.randomUUID()}`;
+      const order: Order = {
+        id: orderId, restaurantId: RID, channel: ctx.channel, createdBy: ctx.createdBy, orderNumber: `KNS-${await nextOrderNumber(q)}`, token: crypto.randomBytes(18).toString('base64url'), branchId: branch!.id, customerId,
+        source: ctx.channel === 'local' ? 'in_person' : 'online', type: b.type,
+        tableNumber, tableSource, guestInfo: { name: b.guestInfo.name.trim(), phone: phone || '', email: email || '', address: b.guestInfo.address, deliveryInstructions: b.guestInfo.deliveryInstructions, pickupSlot: b.guestInfo.pickupSlot },
+        items, subtotalMinor: pricing.grossSubtotalMinor, discountMinor: pricing.totalDiscountMinor, appliedCouponCode: coupon?.code, deliveryFeeMinor: pricing.deliveryFeeMinor,
+        serviceChargeMinor: pricing.serviceChargeMinor, taxMinor: pricing.taxMinor, tipMinor: pricing.tipMinor, totalMinor: pricing.totalMinor, currencyCharged: branch!.currency,
+        pointsEarned: Math.floor(pricing.netPreTaxSubtotalMinor / 1000) * 10, status, paymentStatus: paid ? 'paid' : 'pending', paymentMethod: b.paymentMethod, delivery, attribution,
+        statusHistory: [{ status, timestamp: nowIso, ...(ctx.createdBy ? { note: `manual:${ctx.channel}` } : {}) }],
+        stationTickets: [...new Set(items.map((i) => i.station))].map((st) => ({ id: `tkt_${orderId}_${st}`, orderId, station: st, status: 'pending' as const })),
+        createdAt: nowIso, updatedAt: nowIso, estimatedDeliveryEta: b.type === 'delivery' ? '50–70 min' : undefined,
+        deliveryPin: b.type === 'delivery' ? String(crypto.randomInt(1000, 10000)) : undefined,
+        ...({ walletId, paymentSimulated: paid } as any),
+      };
+      await store.orders.create(order, q);
+
+      // Stock: per-dish counters and recipe-based ingredient consumption, in the same transaction.
+      for (const l of lines) {
+        if (typeof l.item.stock === 'number') {
+          const left = l.item.stock - l.qty;
+          await store.menuItems.update(l.item.id, { stock: left, ...(left <= 0 ? { available: false } : {}) }, q);
+        }
+      }
+      await q(
+        `WITH use AS (
+           SELECT r.data->>'sku' AS sku, sum((r.data->>'qty')::numeric * x.qty) AS used
+           FROM jsonb_to_recordset($1::jsonb) AS x(id text, qty int)
+           JOIN docs r ON r.collection = 'recipeLines' AND r.data->>'menuItemId' = x.id GROUP BY 1)
+         UPDATE docs i SET data = jsonb_set(i.data, '{onHand}', to_jsonb(round(greatest(0, (i.data->>'onHand')::numeric - use.used), 3)))
+         FROM use WHERE i.collection = 'inventoryItems' AND i.data->>'sku' = use.sku`,
+        [JSON.stringify(lines.map((l) => ({ id: l.item.id, qty: l.qty })))]
+      );
+
+      if (coupon && pricing.totalDiscountMinor > 0) {
+        await store.coupons.increment(coupon.id, { redeemedCount: 1 }, q);
+        const claim = walletId ? await store.couponClaims.findOne({ walletId, couponId: coupon.id, status: 'claimed' }, q) : null;
+        if (claim) await store.couponClaims.update(claim.id, { status: 'redeemed' }, q);
+        await store.couponRedemptions.create({ id: `rd_${crypto.randomUUID()}`, couponId: coupon.id, claimId: claim?.id || '', orderId, channel: ctx.channel === 'local' ? 'in_person' : 'online', discountMinor: pricing.totalDiscountMinor, redeemedAt: nowIso, emailNormalized: email, phoneNormalized: phone, customerId } as any, q);
+      }
+      return order;
+    });
+  }
+
+  /** Delivery terms for an order: server-side distance, fee and the policy version the customer accepted. */
+  function buildDelivery(settings: RestaurantSettings, quote: { mode: 'own' | 'uber'; distanceM: number; feeMinor: number }, source: DeliveryInfo['distanceSource'], acceptance: DeliveryInfo['policyAcceptance']): DeliveryInfo {
+    return {
+      mode: quote.mode, distanceM: quote.distanceM, distanceSource: source, feeMinor: quote.feeMinor, point: 'main_entrance',
+      policyVersion: settings.deliveryPolicyVersion, policyAcceptance: acceptance, policyAcceptedAt: new Date().toISOString(),
+      waitMinutes: settings.waitMinutes, notices: [], attempt: 1, contactAttempts: [], extraChargeMinor: 0,
+    };
+  }
+
+  api.get('/restaurant/status', h(async (_req, res) => {
+    const s = await settingsOf(await S());
+    res.json({ kitchenOpen: s.kitchenOpen, kitchenNote: s.kitchenNote || null, policyVersion: s.deliveryPolicyVersion, nearRadiusM: s.nearRadiusM, nearFeeMinor: s.nearFeeMinor, waitMinutes: s.waitMinutes });
+  }));
+
+  /** The customer shares a point; the server decides own delivery or Uber Envíos. The point itself is not stored. */
+  api.post('/delivery/quote', h(async (req, res) => {
+    const store = await S();
+    const rl = await rateLimit(store, `quote:${ipHashOf(req)}`, 30, 10 * 60000);
+    if (!rl.allowed) return tooMany(res, rl);
+    const p = pointSchema.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'LOCATION_INVALID' });
+    const quote = quoteDelivery(await settingsOf(store), p.data);
+    if (quote === 'OUT_OF_RANGE') return res.status(400).json({ error: 'OUT_OF_RANGE' });
+    res.json({ quote });
+  }));
 
   api.post('/orders', h(async (req, res) => {
     const store = await S();
     const parsed = orderSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'INVALID_ORDER', issues: parsed.error.issues.slice(0, 5).map((i) => i.path.join('.')) });
     const b = parsed.data;
+    const settings = await settingsOf(store);
+    if (!settings.kitchenOpen) return res.status(409).json({ error: 'KITCHEN_CLOSED' });
+    // Legacy methods only exist for the demo history and its verification scripts.
+    if ((b.paymentMethod === 'stripe' || b.paymentMethod === 'pay_at_venue') && !demoProfile) return res.status(400).json({ error: 'PAYMENT_METHOD_UNAVAILABLE' });
     const ipHash = ipHashOf(req);
     const phone = b.guestInfo.phone ? normalizePhone(b.guestInfo.phone) : null;
     const email = b.guestInfo.email ? normalizeEmail(b.guestInfo.email) : null;
-    if ((b.paymentMethod === 'pay_at_venue' || b.type === 'delivery') && !phone) return res.status(400).json({ error: 'PHONE_REQUIRED' });
+    if ((b.paymentMethod !== 'stripe' || b.type === 'delivery') && !phone) return res.status(400).json({ error: 'PHONE_REQUIRED' });
     if (b.guestInfo.email && !email) return res.status(400).json({ error: 'EMAIL_INVALID' });
-    if (b.type === 'delivery' && !b.guestInfo.address) return res.status(400).json({ error: 'ADDRESS_REQUIRED' });
+
+    let delivery: DeliveryInfo | undefined;
+    if (b.type === 'delivery') {
+      if (!b.guestInfo.address) return res.status(400).json({ error: 'ADDRESS_REQUIRED' });
+      if (!b.policyAccepted) return res.status(400).json({ error: 'POLICY_NOT_ACCEPTED' });
+      if (b.policyVersion !== settings.deliveryPolicyVersion) return res.status(409).json({ error: 'POLICY_OUTDATED', policyVersion: settings.deliveryPolicyVersion });
+      if (!b.location) return res.status(400).json({ error: 'LOCATION_REQUIRED' });
+      const quote = quoteDelivery(settings, b.location);
+      if (quote === 'OUT_OF_RANGE') return res.status(400).json({ error: 'OUT_OF_RANGE' });
+      if (!quote.cashAllowed && b.paymentMethod === 'cash') return res.status(400).json({ error: 'CASH_NOT_ALLOWED_FAR' });
+      delivery = buildDelivery(settings, quote, 'customer', 'checkbox');
+    }
+
     const rlIp = await rateLimit(store, `order:ip:${ipHash}`, 10, 60 * 60000);
     if (!rlIp.allowed) return tooMany(res, rlIp);
     if (phone) {
@@ -667,119 +858,11 @@ export async function createApp() {
     const walletId = await ensureWallet(req, res);
     const openUnpaid = await countUnpaid(store, walletId);
     if (openUnpaid >= 3) return res.status(429).json({ error: 'TOO_MANY_OPEN_ORDERS' });
-
-    const branch = (await store.branches.get(b.branchId || 'branch_central')) || (await store.branches.get('branch_central'));
     const attr = await readAttr(req);
     const customerId = req.auth?.kind === 'customer' ? req.auth.userId : undefined;
 
     try {
-      const order = await store.tx(async (q) => {
-        // Prices and availability always come from the database, never from the client.
-        const ids = [...new Set(b.items.map((i) => i.menuItemId))];
-        const menuRows = await q(`SELECT data FROM docs WHERE collection = 'menuItems' AND id = ANY($1::text[]) FOR UPDATE`, [ids]);
-        const menuMap = new Map<string, MenuItem>(menuRows.rows.map((r: any) => [r.data.id, r.data]));
-        const lines = b.items.map((i) => {
-          const item = menuMap.get(i.menuItemId);
-          if (!item) throw new CodedError('ITEM_NOT_FOUND');
-          if (!item.available) throw new CodedError('ITEM_SOLD_OUT');
-          if (typeof item.stock === 'number' && item.stock < i.qty) throw new CodedError('ITEM_SOLD_OUT');
-          return { item, qty: i.qty, selectedModifiers: resolveModifiers(item, (i.selectedModifiers || []).map((m) => m.id)) };
-        });
-        const allMenu = (await q(`SELECT data FROM docs WHERE collection = 'menuItems'`)).rows.map((r: any) => r.data as MenuItem);
-
-        let coupon: Coupon | null = null;
-        if (b.appliedCouponCode) {
-          const found = await store.coupons.findOne({ code: b.appliedCouponCode.toUpperCase() }, q);
-          if (!found) throw new CodedError('COUPON_UNKNOWN');
-          coupon = await store.coupons.getForUpdate(found.id, q);
-          const err = await validateCoupon(store, q, coupon!, { type: b.type, email, phone, customerId, lines });
-          if (err) throw new CodedError(err);
-        }
-
-        const price = (cpn: Coupon | null) => {
-          const opts = {
-            branchId: branch!.id, currency: branch!.currency, lines, coupon: cpn, orderType: b.type,
-            tipPercentOrCustom: b.type === 'dine_in' ? b.tipPercent ?? 10 : 0, taxRate: branch!.taxRate, taxMode: branch!.taxMode,
-            deliveryFeeMinor: b.type === 'delivery' ? NEAR_DELIVERY_FEE_MINOR : 0, allMenuItems: allMenu,
-          } as const;
-          const base = computePricing(opts);
-          if (b.paymentMethod !== 'stripe') return base;
-          // Card: the 4 % adjustment travels as the service charge so every total stays consistent.
-          return computePricing({ ...opts, serviceChargeMinor: cardAdjustmentMinor(base.totalMinor - base.tipMinor) });
-        };
-        let pricing = price(coupon);
-        // A wallet coupon that yields no saving for this cart (e.g. its free dish is not in the cart) is simply not used.
-        if (coupon && pricing.totalDiscountMinor === 0) {
-          coupon = null;
-          pricing = price(null);
-        }
-
-        // Table number: trusted only from the signed QR claim. A hand-typed table needs staff confirmation.
-        let tableNumber: string | undefined;
-        let tableSource: Order['tableSource'] = 'none';
-        if (b.type === 'dine_in') {
-          if (attr?.table) {
-            tableNumber = String(attr.table);
-            tableSource = 'signed_qr';
-          } else {
-            tableNumber = b.tableNumber || undefined;
-            tableSource = 'manual';
-          }
-        }
-        const needsConfirmation = b.type === 'delivery' || (b.type === 'dine_in' && tableSource === 'manual' && b.paymentMethod === 'pay_at_venue');
-        // Stripe is not wired in this build: online payment runs through the SIMULATED provider and succeeds immediately.
-        const paid = b.paymentMethod === 'stripe';
-        const status: Order['status'] = needsConfirmation ? 'pending_confirmation' : 'received';
-        const nowIso = new Date().toISOString();
-        const attribution = await resolveAttribution(store, q, attr, coupon, email);
-
-        const stationOf = (m: MenuItem): OrderItem['station'] =>
-          m.category === 'drinks' || m.category === 'desserts' ? 'drinks' : m.category === 'sushi' ? 'sushi' : 'kitchen';
-        const items: OrderItem[] = pricing.lines.map((l: any) => {
-          const m = menuMap.get(l.menuItemId) || allMenu.find((x) => x.id === l.menuItemId)!;
-          return { menuItemId: l.menuItemId, name: m?.names.es || l.name, priceMinor: l.unitPriceMinor ?? l.basePriceMinor, qty: l.qty, discountMinor: l.totalDiscountMinor, selectedModifiers: l.selectedModifiers, isGift: l.isGift, station: m ? stationOf(m) : 'expo' };
-        });
-        const orderId = `ord_${crypto.randomUUID()}`;
-        const order: Order = {
-          id: orderId, orderNumber: `KNS-${await nextOrderNumber(q)}`, token: crypto.randomBytes(18).toString('base64url'), branchId: branch!.id, customerId, source: 'online', type: b.type,
-          tableNumber, tableSource, guestInfo: { name: b.guestInfo.name.trim(), phone: phone || '', email: email || '', address: b.guestInfo.address, deliveryInstructions: b.guestInfo.deliveryInstructions, pickupSlot: b.guestInfo.pickupSlot },
-          items, subtotalMinor: pricing.grossSubtotalMinor, discountMinor: pricing.totalDiscountMinor, appliedCouponCode: coupon?.code, deliveryFeeMinor: pricing.deliveryFeeMinor,
-          serviceChargeMinor: pricing.serviceChargeMinor, taxMinor: pricing.taxMinor, tipMinor: pricing.tipMinor, totalMinor: pricing.totalMinor, currencyCharged: branch!.currency,
-          pointsEarned: Math.floor(pricing.netPreTaxSubtotalMinor / 1000) * 10, status, paymentStatus: paid ? 'paid' : 'unpaid', paymentMethod: b.paymentMethod, attribution,
-          statusHistory: [{ status, timestamp: nowIso }],
-          stationTickets: [...new Set(items.map((i) => i.station))].map((st) => ({ id: `tkt_${orderId}_${st}`, orderId, station: st, status: 'pending' as const })),
-          createdAt: nowIso, updatedAt: nowIso, estimatedDeliveryEta: b.type === 'delivery' ? '50–70 min' : undefined,
-          deliveryPin: b.type === 'delivery' ? String(crypto.randomInt(1000, 10000)) : undefined,
-          ...({ walletId, paymentSimulated: paid } as any),
-        };
-        await store.orders.create(order, q);
-
-        // Stock: per-dish counters and recipe-based ingredient consumption, in the same transaction.
-        for (const l of lines) {
-          if (typeof l.item.stock === 'number') {
-            const left = l.item.stock - l.qty;
-            await store.menuItems.update(l.item.id, { stock: left, ...(left <= 0 ? { available: false } : {}) }, q);
-          }
-        }
-        await q(
-          `WITH use AS (
-             SELECT r.data->>'sku' AS sku, sum((r.data->>'qty')::numeric * x.qty) AS used
-             FROM jsonb_to_recordset($1::jsonb) AS x(id text, qty int)
-             JOIN docs r ON r.collection = 'recipeLines' AND r.data->>'menuItemId' = x.id GROUP BY 1)
-           UPDATE docs i SET data = jsonb_set(i.data, '{onHand}', to_jsonb(round(greatest(0, (i.data->>'onHand')::numeric - use.used), 3)))
-           FROM use WHERE i.collection = 'inventoryItems' AND i.data->>'sku' = use.sku`,
-          [JSON.stringify(lines.map((l) => ({ id: l.item.id, qty: l.qty })))]
-        );
-
-        if (coupon && pricing.totalDiscountMinor > 0) {
-          await store.coupons.increment(coupon.id, { redeemedCount: 1 }, q);
-          const claim = await store.couponClaims.findOne({ walletId, couponId: coupon.id, status: 'claimed' }, q);
-          if (claim) await store.couponClaims.update(claim.id, { status: 'redeemed' }, q);
-          await store.couponRedemptions.create({ id: `rd_${crypto.randomUUID()}`, couponId: coupon.id, claimId: claim?.id || '', orderId, channel: 'online', discountMinor: pricing.totalDiscountMinor, redeemedAt: nowIso, emailNormalized: email, phoneNormalized: phone, customerId } as any, q);
-        }
-        return order;
-      });
-
+      const order = await placeOrder(store, b, { channel: 'web', attr, customerId, walletId, email, phone, delivery, staffEntered: false });
       // Analytics after the core write.
       const sid = req.cookies[getCookieName('sid')];
       const last = order.attribution.last;
@@ -797,18 +880,55 @@ export async function createApp() {
     }
   }));
 
+  /** Orders that arrive by WhatsApp, phone or at the counter, typed by staff: same queue, same kitchen. */
+  const manualSchema = orderSchema.extend({
+    channel: z.enum(['whatsapp', 'telefono', 'local']),
+    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer']),
+    distanceM: z.number().int().min(0).max(100000).optional(),
+  });
+  api.post('/admin/orders/manual', perm('orders:create_manual'), h(async (req, res) => {
+    const store = await S();
+    const parsed = manualSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'INVALID_ORDER', issues: parsed.error.issues.slice(0, 5).map((i) => i.path.join('.')) });
+    const b = parsed.data;
+    const a = req.auth!;
+    const settings = await settingsOf(store);
+    const phone = b.guestInfo.phone ? normalizePhone(b.guestInfo.phone) : null;
+    const email = b.guestInfo.email ? normalizeEmail(b.guestInfo.email) : null;
+    if (b.type === 'delivery' && !phone) return res.status(400).json({ error: 'PHONE_REQUIRED' });
+    let delivery: DeliveryInfo | undefined;
+    if (b.type === 'delivery') {
+      if (!b.guestInfo.address) return res.status(400).json({ error: 'ADDRESS_REQUIRED' });
+      const quote = b.location ? quoteDelivery(settings, b.location) : typeof b.distanceM === 'number' ? quoteForDistance(settings, Math.round(b.distanceM / 10) * 10) : null;
+      if (!quote) return res.status(400).json({ error: 'LOCATION_REQUIRED' });
+      if (quote === 'OUT_OF_RANGE') return res.status(400).json({ error: 'OUT_OF_RANGE' });
+      if (!quote.cashAllowed && b.paymentMethod === 'cash') return res.status(400).json({ error: 'CASH_NOT_ALLOWED_FAR' });
+      delivery = buildDelivery(settings, quote, b.location ? 'customer' : 'staff', 'informed_by_staff');
+    }
+    try {
+      const order = await placeOrder(store, b, { channel: b.channel, createdBy: a.userId, attr: null, email, phone, delivery, staffEntered: true });
+      await audit(store, { actor: a.userId, role: a.role, action: 'order.manual_create', resource: order.id, outcome: 'success', ipHash: ipHashOf(req), details: { channel: b.channel, type: b.type, totalMinor: order.totalMinor } });
+      res.json({ ok: true, order });
+    } catch (err) {
+      if (err instanceof CodedError) return res.status(400).json({ error: err.code, ...err.extra });
+      throw err;
+    }
+  }));
+
   /** Customer tracking: needs the unguessable token, ownership, or a staff session. */
   api.get('/orders/:id', h(async (req, res) => {
     const store = await S();
     const order = await store.orders.get(req.params.id);
-    if (!order || !canSeeOrder(req, order)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
-    res.json({ order: req.auth?.kind === 'staff' ? order : guestView(order) });
+    if (!mine(order) || !canSeeOrder(req, order!)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    res.json({ order: req.auth?.kind === 'staff' ? order : guestView(order!) });
   }));
 
   api.get('/orders', perm('orders:read', 'kds:full'), h(async (req, res) => {
     const store = await S();
     const scope = String(req.query.scope || 'active');
     const where: any = scope === 'active' ? { status: { in: ['pending_confirmation', 'received', 'preparing', 'quality_check', 'ready_for_pickup', 'out_for_delivery'] } } : {};
+    where.restaurantId = RID;
+    if (req.query.type === 'delivery') where.type = 'delivery';
     if (typeof req.query.status === 'string' && scope !== 'active') where.status = req.query.status;
     let orders = await store.orders.find(where, { orderBy: 'createdAt', desc: true, limit: Math.min(500, Number(req.query.limit) || 200) });
     const a = req.auth!;
@@ -835,12 +955,14 @@ export async function createApp() {
     const a = req.auth!;
     const result = await store.tx(async (q) => {
       const order = await store.orders.getForUpdate(req.params.id, q);
-      if (!order) return { code: 404, error: 'ORDER_NOT_FOUND' };
+      if (!order || !mine(order)) return { code: 404, error: 'ORDER_NOT_FOUND' };
       if (a.branchIds.length && !a.branchIds.includes(order.branchId)) return { code: 403, error: 'FORBIDDEN' };
       if (!(TRANSITIONS[order.status] || []).includes(status)) return { code: 409, error: 'INVALID_TRANSITION', from: order.status };
       const canKitchen = a.permissions.includes('kds:full') || a.permissions.includes('orders:manage');
       const isAcceptReject = order.status === 'pending_confirmation';
-      if (!canKitchen && !(isAcceptReject && a.permissions.includes('orders:accept_reject'))) return { code: 403, error: 'FORBIDDEN' };
+      // Whoever runs deliveries may send a ready delivery order out, even without full kitchen access.
+      const isDispatch = order.type === 'delivery' && status === 'out_for_delivery' && a.permissions.includes('deliveries:manage');
+      if (!canKitchen && !isDispatch && !(isAcceptReject && a.permissions.includes('orders:accept_reject'))) return { code: 403, error: 'FORBIDDEN' };
       if ((status === 'cancelled' || status === 'refunded') && !isAcceptReject && !a.permissions.includes('orders:cancel_refund')) return { code: 403, error: 'FORBIDDEN' };
       const nowIso = new Date().toISOString();
       let tickets = order.stationTickets || [];
@@ -849,6 +971,14 @@ export async function createApp() {
       const patch: Partial<Order> = { status: status as any, statusHistory: [...order.statusHistory, { status: status as any, timestamp: nowIso, note }], stationTickets: tickets, updatedAt: nowIso };
       if (status === 'quality_check') (patch as any).prepMinutes = Math.round((Date.now() - new Date(order.createdAt).getTime()) / 60000);
       if (status === 'refunded') patch.paymentStatus = 'refunded';
+      if (order.delivery && !order.delivery.outcome) {
+        // The first two notices follow the kitchen: the order enters the kitchen, then leaves the restaurant.
+        const stage = status === 'received' ? 'kitchen' : status === 'out_for_delivery' ? 'left' : null;
+        const d = { ...order.delivery };
+        if (stage && !d.notices.some((n) => n.stage === stage)) d.notices = [...d.notices, { stage, at: nowIso, by: a.userId }];
+        if (status === 'delivered') d.outcome = { kind: 'delivered', at: nowIso, by: a.userId };
+        patch.delivery = d;
+      }
       if (status === 'cancelled') {
         // Restore per-dish stock.
         for (const it of order.items) {
@@ -864,6 +994,138 @@ export async function createApp() {
       await audit(store, { actor: a.userId, role: a.role, action: `order.${status}`, resource: req.params.id, outcome: 'success', ipHash: ipHashOf(req), details: { note, from: result.from } });
     }
     res.json({ ok: true, order: result.order });
+  }));
+
+  // ------------------------------------------------------------------ Deliveries: notices, wait at the door, outcomes ("Tiempos humanos")
+  const deliveryAction = z.discriminatedUnion('action', [
+    z.object({ action: z.literal('notice_sent'), stage: z.enum(['kitchen', 'left', 'arrived']) }),
+    z.object({ action: z.literal('arrived') }),
+    z.object({ action: z.literal('contact'), kind: z.enum(['message', 'call']), note: z.string().max(200).optional() }),
+    z.object({ action: z.literal('delivered'), reason: z.string().max(200).optional() }),
+    z.object({ action: z.literal('no_response'), resolution: z.enum(['resend_paid', 'pickup_refund_fee', 'refund_50']), uberFeeMinor: z.number().int().min(0).max(200000).optional() }),
+  ]);
+  api.post('/orders/:id/delivery', perm('deliveries:manage'), h(async (req, res) => {
+    const store = await S();
+    const parsed = deliveryAction.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'INVALID_ACTION' });
+    const act = parsed.data;
+    const a = req.auth!;
+    const result = await store.tx(async (q) => {
+      const order = await store.orders.getForUpdate(req.params.id, q);
+      if (!mine(order) || !order!.delivery) return { code: 404, error: 'ORDER_NOT_FOUND' };
+      const o = order!;
+      const d = { ...o.delivery! };
+      const now = new Date();
+      const nowIso = now.toISOString();
+      if (d.outcome) return { code: 409, error: 'DELIVERY_CLOSED' };
+      const patch: Partial<Order> = { updatedAt: nowIso };
+      let history: Order['statusHistory'] | undefined;
+
+      if (act.action === 'notice_sent') {
+        // A person opened WhatsApp with the message for this stage.
+        const idx = d.notices.findIndex((n) => n.stage === act.stage);
+        if (idx < 0) return { code: 409, error: 'STAGE_NOT_REACHED' };
+        d.notices = d.notices.map((n, i) => (i === idx ? { ...n, whatsappAt: nowIso } : n));
+      } else if (act.action === 'arrived') {
+        if (o.status !== 'out_for_delivery') return { code: 409, error: 'NOT_OUT_FOR_DELIVERY' };
+        if (d.arrivedAt) return { code: 409, error: 'ALREADY_ARRIVED' };
+        d.arrivedAt = nowIso;
+        d.notices = [...d.notices, { stage: 'arrived', at: nowIso, by: a.userId }];
+      } else if (act.action === 'contact') {
+        if (!d.arrivedAt) return { code: 409, error: 'NOT_ARRIVED' };
+        d.contactAttempts = [...d.contactAttempts, { at: nowIso, kind: act.kind, by: a.userId, note: act.note }];
+      } else if (act.action === 'delivered') {
+        if (o.status !== 'out_for_delivery') return { code: 409, error: 'NOT_OUT_FOR_DELIVERY' };
+        const late = waitSecondsLeft(d, now.getTime()) === 0;
+        // Answering after the wait is the team's call, always with a written reason.
+        if (late && (!act.reason || act.reason.trim().length < 5)) return { code: 400, error: 'REASON_REQUIRED' };
+        d.outcome = { kind: late ? 'delivered_late' : 'delivered', at: nowIso, by: a.userId, reason: act.reason?.trim() || undefined };
+        patch.status = 'delivered';
+        history = [...o.statusHistory, { status: 'delivered', timestamp: nowIso, note: late ? 'delivered_late' : undefined }];
+      } else {
+        if (waitSecondsLeft(d, now.getTime()) !== 0) return { code: 409, error: 'WAIT_NOT_OVER' };
+        const since = d.arrivedAt!;
+        const tried = d.contactAttempts.filter((c) => c.at >= since);
+        if (!tried.some((c) => c.kind === 'message') || !tried.some((c) => c.kind === 'call')) return { code: 409, error: 'CONTACT_ATTEMPTS_REQUIRED' };
+        const amounts = resolutionAmounts(o, act.resolution, act.uberFeeMinor);
+        if (act.resolution === 'resend_paid') {
+          // A new trip, charged again. The wait starts over when the courier is back at the door.
+          (d as any).pastAttempts = [...((d as any).pastAttempts || []), { arrivedAt: d.arrivedAt, endedAt: nowIso, resolution: 'resend_paid', by: a.userId }];
+          d.arrivedAt = undefined;
+          d.attempt += 1;
+          d.notices = d.notices.filter((n) => n.stage !== 'arrived');
+          d.extraChargeMinor += amounts.extraChargeMinor;
+          patch.totalMinor = o.totalMinor + amounts.extraChargeMinor;
+          patch.deliveryFeeMinor = o.deliveryFeeMinor + amounts.extraChargeMinor;
+          if (amounts.extraChargeMinor > 0 && o.paymentStatus === 'paid') patch.paymentStatus = 'pending';
+          history = [...o.statusHistory, { status: o.status, timestamp: nowIso, note: 'no_response:resend_paid' }];
+        } else {
+          d.outcome = { kind: 'no_response', at: nowIso, by: a.userId, resolution: act.resolution, refundMinor: amounts.refundMinor };
+          patch.status = act.resolution === 'pickup_refund_fee' ? 'ready_for_pickup' : 'completed';
+          history = [...o.statusHistory, { status: patch.status, timestamp: nowIso, note: `no_response:${act.resolution}` }];
+        }
+      }
+      patch.delivery = d;
+      if (history) patch.statusHistory = history;
+      const updated = await store.orders.update(o.id, patch, q);
+      return { code: 200, order: updated };
+    });
+    if (result.code !== 200) return res.status(result.code).json({ error: result.error });
+    await audit(store, { actor: a.userId, role: a.role, action: `delivery.${act.action}`, resource: req.params.id, outcome: 'success', ipHash: ipHashOf(req), details: act as any });
+    res.json({ ok: true, order: result.order });
+  }));
+
+  /** Payments are confirmed by staff (cash, card terminal, QR, transfer) until a payment gateway is connected. */
+  api.post('/orders/:id/payment', perm('payments:confirm'), h(async (req, res) => {
+    const store = await S();
+    const reference = req.body?.reference ? String(req.body.reference).slice(0, 60) : undefined;
+    const a = req.auth!;
+    const result = await store.tx(async (q) => {
+      const o = await store.orders.getForUpdate(req.params.id, q);
+      if (!mine(o)) return { code: 404, error: 'ORDER_NOT_FOUND' };
+      if (o!.paymentStatus === 'paid') return { code: 409, error: 'ALREADY_PAID' };
+      if (o!.paymentStatus === 'refunded' || o!.status === 'cancelled') return { code: 409, error: 'ORDER_CLOSED' };
+      const nowIso = new Date().toISOString();
+      const updated = await store.orders.update(o!.id, { paymentStatus: 'paid', paymentConfirmedBy: a.userId, paymentConfirmedAt: nowIso, paymentReference: reference, updatedAt: nowIso }, q);
+      return { code: 200, order: updated };
+    });
+    if (result.code !== 200) return res.status(result.code).json({ error: result.error });
+    await audit(store, { actor: a.userId, role: a.role, action: 'payment.confirmed', resource: req.params.id, outcome: 'success', ipHash: ipHashOf(req), details: { method: result.order!.paymentMethod, totalMinor: result.order!.totalMinor } });
+    res.json({ ok: true, order: result.order });
+  }));
+
+  // ------------------------------------------------------------------ Restaurant settings (panel)
+  api.get('/admin/settings', perm('settings:manage', 'kitchen:toggle'), h(async (_req, res) => {
+    res.json({ settings: await settingsOf(await S()) });
+  }));
+  const settingsSchema = z.object({
+    nearRadiusM: z.number().int().min(100).max(20000),
+    nearFeeMinor: z.number().int().min(0).max(100000),
+    waitMinutes: z.number().int().min(1).max(60),
+    maxDistanceM: z.number().int().min(500).max(100000).nullable(),
+    taxRate: z.number().min(0).max(0.3),
+    origin: pointSchema,
+  }).partial();
+  api.post('/admin/settings', perm('settings:manage'), h(async (req, res) => {
+    const store = await S();
+    const p = settingsSchema.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_SETTINGS', issues: p.error.issues.slice(0, 5).map((i) => i.path.join('.')) });
+    const before = await settingsOf(store);
+    const next: RestaurantSettings = { ...before, ...p.data, updatedAt: new Date().toISOString(), updatedBy: req.auth!.userId };
+    await store.restaurantSettings.upsert(next);
+    const changed = Object.fromEntries(Object.keys(p.data).map((k) => [k, { from: (before as any)[k], to: (next as any)[k] }]));
+    await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'settings.update', resource: RID, outcome: 'success', ipHash: ipHashOf(req), details: changed });
+    res.json({ ok: true, settings: next });
+  }));
+  api.post('/admin/kitchen', perm('kitchen:toggle'), h(async (req, res) => {
+    const store = await S();
+    if (typeof req.body?.open !== 'boolean') return res.status(400).json({ error: 'OPEN_REQUIRED' });
+    const before = await settingsOf(store);
+    const note = req.body?.note ? String(req.body.note).slice(0, 140) : undefined;
+    const next: RestaurantSettings = { ...before, kitchenOpen: req.body.open, kitchenNote: note, updatedAt: new Date().toISOString(), updatedBy: req.auth!.userId };
+    await store.restaurantSettings.upsert(next);
+    await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: req.body.open ? 'kitchen.open' : 'kitchen.close', resource: RID, outcome: 'success', ipHash: ipHashOf(req), details: { note } });
+    res.json({ ok: true, kitchenOpen: next.kitchenOpen, kitchenNote: next.kitchenNote || null });
   }));
 
   // ------------------------------------------------------------------ Realtime (SSE fed by DB polling: works on serverless and multi-instance)
@@ -906,17 +1168,17 @@ export async function createApp() {
     const store = await S();
     const id = String(req.query.id || '');
     const order = id ? await store.orders.get(id) : null;
-    if (!order || !canSeeOrder(req, order)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    if (!mine(order) || !canSeeOrder(req, order!)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
     await streamLoop(req, res, async (since) => (await ordersUpdatedSince(since, `AND id = $2`, [id])).map(guestView));
   }));
   api.get('/stream/kds', perm('kds:full', 'orders:read'), h(async (req, res) => {
-    await streamLoop(req, res, (since) => ordersUpdatedSince(since));
+    await streamLoop(req, res, (since) => ordersUpdatedSince(since, `AND data->>'restaurantId' = $2`, [RID]));
   }));
 
   // ------------------------------------------------------------------ Reservations
   api.get('/reservations', perm('reservations:read'), h(async (_req, res) => {
     const store = await S();
-    res.json({ reservations: await store.reservations.find(undefined, { orderBy: 'date', desc: true, limit: 500 }) });
+    res.json({ reservations: await store.reservations.find({ restaurantId: RID }, { orderBy: 'date', desc: true, limit: 500 }) });
   }));
   api.post('/reservations', h(async (req, res) => {
     const store = await S();
@@ -933,7 +1195,7 @@ export async function createApp() {
     if (!email) return res.status(400).json({ error: 'EMAIL_INVALID' });
     const nowIso = new Date().toISOString();
     const r = await store.reservations.create({
-      id: `res_${crypto.randomUUID()}`, token: crypto.randomBytes(16).toString('base64url'), branchId: b.data.branchId || 'branch_central', date: b.data.date, timeSlot: b.data.timeSlot,
+      id: `res_${crypto.randomUUID()}`, restaurantId: RID, token: crypto.randomBytes(16).toString('base64url'), branchId: b.data.branchId || 'branch_central', date: b.data.date, timeSlot: b.data.timeSlot,
       partySize: b.data.partySize, area: 'main_room', tableId: b.data.tableId || 'por_asignar', guestInfo: { ...b.data.guestInfo, email },
       // No deposit: the family confirms by WhatsApp. Large groups wait for that confirmation.
       depositAmountMinor: 0, depositStatus: 'waived', status: b.data.partySize > 6 ? 'held' : 'confirmed', createdAt: nowIso, updatedAt: nowIso,
@@ -945,7 +1207,7 @@ export async function createApp() {
     const status = String(req.body?.status || '');
     if (!['confirmed', 'seated', 'completed', 'cancelled', 'no_show'].includes(status)) return res.status(400).json({ error: 'INVALID_STATUS' });
     const r = await store.reservations.get(req.params.id);
-    if (!r) return res.status(404).json({ error: 'RESERVATION_NOT_FOUND' });
+    if (!mine(r)) return res.status(404).json({ error: 'RESERVATION_NOT_FOUND' });
     const updated = await store.reservations.update(r.id, { status: status as any, updatedAt: new Date().toISOString() });
     await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: `reservation.${status}`, resource: r.id, outcome: 'success', ipHash: ipHashOf(req), details: { from: r.status } });
     res.json({ ok: true, reservation: updated });
@@ -1106,7 +1368,7 @@ export async function createApp() {
   }));
 
   api.post('/seed/reset', perm('demo:reset'), h(async (req, res) => {
-    if (!env.DEMO_MODE || env.APP_ENV === 'production') return res.status(403).json({ error: 'DEMO_ONLY' });
+    if (!env.DEMO_MODE || env.APP_ENV === 'production' || env.SEED_PROFILE !== 'demo-academico') return res.status(403).json({ error: 'DEMO_ONLY' });
     const store = await S();
     await resetDemoData(store);
     await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'demo.reset', resource: 'database', outcome: 'success', ipHash: ipHashOf(req) });
@@ -1246,7 +1508,7 @@ class CodedError extends Error {
 
 async function countUnpaid(store: Store, walletId: string) {
   const r = await store.sql(
-    `SELECT count(*)::int AS n FROM docs WHERE collection = 'orders' AND data->>'walletId' = $1 AND data->>'paymentStatus' = 'unpaid'
+    `SELECT count(*)::int AS n FROM docs WHERE collection = 'orders' AND data->>'walletId' = $1 AND data->>'paymentStatus' IN ('unpaid', 'pending')
      AND data->>'status' IN ('pending_confirmation', 'received', 'preparing', 'quality_check')`,
     [walletId]
   );
@@ -1390,8 +1652,18 @@ function canSeeOrder(req: Request, o: Order): boolean {
 }
 
 function guestView(o: Order) {
-  const { walletId, attribution, token, ...rest } = o as any;
-  return rest;
+  const { walletId, attribution, token, createdBy, paymentConfirmedBy, delivery, ...rest } = o as any;
+  if (!delivery) return rest;
+  // The customer sees the stages and the wait, not who on the team did what.
+  const d = delivery as DeliveryInfo;
+  return {
+    ...rest,
+    delivery: {
+      mode: d.mode, distanceM: d.distanceM, feeMinor: d.feeMinor, point: d.point, policyVersion: d.policyVersion, waitMinutes: d.waitMinutes,
+      arrivedAt: d.arrivedAt, attempt: d.attempt, notices: d.notices.map((n) => ({ stage: n.stage, at: n.at })),
+      outcome: d.outcome ? { kind: d.outcome.kind, at: d.outcome.at, resolution: d.outcome.resolution, refundMinor: d.outcome.refundMinor } : undefined,
+    },
+  };
 }
 
 function publicCoupon(c: Coupon) {

@@ -25,6 +25,7 @@ export const SiteFooter: React.FC = () => {
           <Link href="/menu" className="block hover:text-[rgb(var(--primary))]">{t('nav.menu')}</Link>
           <Link href="/reservations" className="block hover:text-[rgb(var(--primary))]">{t('nav.reserve')}</Link>
           <Link href="/rewards" className="block hover:text-[rgb(var(--primary))]">{t('nav.rewards')}</Link>
+          <Link href="/tiempos-humanos" className="block hover:text-[rgb(var(--primary))]">{t('order.policyLink')}</Link>
           <Link href="/legal/privacy" className="block hover:text-[rgb(var(--primary))]">{t('auth.privacy')}</Link>
           <Link href="/legal/terms" className="block hover:text-[rgb(var(--primary))]">{t('auth.terms')}</Link>
         </div>

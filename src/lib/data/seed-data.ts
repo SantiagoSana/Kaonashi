@@ -19,7 +19,9 @@ import {
   CostEntry,
   Reservation,
   DishCategory,
+  RestaurantSettings,
 } from '../types';
+import { DELIVERY_POLICY_VERSION } from '../delivery';
 import { hashPassword } from '../security/password';
 import { computeQrSignature } from '../qr';
 
@@ -122,6 +124,15 @@ export const DISH_PHOTOS: Record<string, string> = {
 
 const RAMEN_BASE = ['Caldo tonkotsu-miso', 'Fideos artesanales', 'Shiitake', 'Naruto', 'Alga nori', 'Nitamago', 'Vegetales'];
 const RAMEN_ALLERGENS = ['gluten', 'soy', 'egg', 'fish'];
+
+/** Default operating settings ("Tiempos humanos" policy). Editable afterwards from the panel. */
+export function defaultRestaurantSettings(restaurantId: string): RestaurantSettings {
+  return {
+    id: restaurantId, restaurantId, kitchenOpen: true, origin: KAONASHI_CONTACT.geo,
+    nearRadiusM: 800, nearFeeMinor: 2000, waitMinutes: 10, maxDistanceM: null,
+    deliveryPolicyVersion: DELIVERY_POLICY_VERSION, taxRate: 0, updatedAt: new Date().toISOString(), updatedBy: 'seed',
+  };
+}
 
 export function getMenuItems(): MenuItem[] {
   const items: MenuItem[] = [
@@ -520,7 +531,7 @@ export function getSeedData() {
       timezone: 'America/Bogota',
       country: 'Colombia',
       currency: 'COP',
-      taxRate: 0.08, // impoconsumo for restaurants, included in menu prices
+      taxRate: 0, // menu prices are final (confirmed by the owner); RestaurantSettings.taxRate is the live value
       taxMode: 'inclusive',
       // Snapshot of the Maps listing (4 Dec 2026). The app links to Maps for the live schedule.
       hours: 'Lun–Vie 17:00–21:00 · Sáb 13:00–21:00 · Dom 13:00–20:00',
