@@ -15,10 +15,12 @@ import { resolveModifiers } from '../lib/modifiers';
 import { cardAdjustmentMinor } from '../lib/business';
 import { baseDueMinor, differenceByMethod, expectedByMethod, invoiceLinesFor, maskDocNumber, planCharge, settlementOf } from '../lib/pos';
 import { dispatchInvoice, getInvoicingProvider, retryPendingInvoices } from './invoicing';
+import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './payment-gateway';
 import { exportToCsv, parseCsv } from '../lib/csv';
 import type { Permission } from '../lib/security/authorize';
-import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod } from '../lib/types';
-import { TENDER_METHODS } from '../lib/types';
+import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund } from '../lib/types';
+import { TILL_METHODS } from '../lib/types';
+import type { TenderInput } from '../lib/pos';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
 import {
@@ -199,8 +201,9 @@ export async function createApp() {
     await store.sql(`DELETE FROM sessions WHERE expires_at < now() - interval '1 day' OR revoked_at < now() - interval '1 day'`);
     await store.sql(`DELETE FROM login_challenges WHERE expires_at < now()`);
     const invoicesRetried = await retryPendingInvoices(store, RID);
+    const expired = await expireOnlinePayments(store);
     await store.sql(`DELETE FROM rate_limits WHERE window_start < now() - interval '2 days' AND (locked_until IS NULL OR locked_until < now())`);
-    res.json({ ok: true, releasedHolds: held.length, cancelledUnconfirmed: stale.length, invoicesRetried, at: now.toISOString() });
+    res.json({ ok: true, releasedHolds: held.length, cancelledUnconfirmed: stale.length, invoicesRetried, ...expired, at: now.toISOString() });
   }));
 
   // ------------------------------------------------------------------ AUTH: session status
@@ -647,7 +650,8 @@ export async function createApp() {
 
   // ------------------------------------------------------------------ Orders (§6.4, §8.1)
   // One queue for every channel (web, counter, WhatsApp, phone). Prices, fees, taxes and refunds are computed here.
-  const CARD_METHODS = new Set(['card', 'stripe']);
+  // The 4 % adjustment: card, and online payments (the gateway decides the method inside its own checkout).
+  const CARD_METHODS = new Set(['card', 'stripe', 'online']);
 
   const itemsSchema = z.array(z.object({ menuItemId: z.string().max(60), qty: z.number().int().min(1).max(20), selectedModifiers: z.array(z.object({ id: z.string().max(40) })).max(10).optional() })).min(1).max(30);
   const guestSchema = z.object({ name: z.string().min(1).max(80), phone: z.string().max(30).optional().default(''), email: z.string().max(200).optional().default(''), address: z.string().max(200).optional(), deliveryInstructions: z.string().max(300).optional(), pickupSlot: z.string().max(20).optional() });
@@ -656,7 +660,7 @@ export async function createApp() {
     items: itemsSchema,
     type: z.enum(['dine_in', 'takeaway', 'delivery']).default('dine_in'),
     tableNumber: z.string().max(10).optional(),
-    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer', 'pay_at_venue', 'stripe', 'at_till']).default('cash'),
+    paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer', 'online', 'pay_at_venue', 'stripe', 'at_till']).default('cash'),
     guestInfo: guestSchema,
     appliedCouponCode: z.string().max(20).optional(),
     location: pointSchema.optional(),
@@ -744,7 +748,10 @@ export async function createApp() {
       const needsConfirmation = !ctx.staffEntered && (b.type === 'delivery' || (b.type === 'dine_in' && tableSource === 'manual'));
       // 'stripe' exists only in the demo profile: there it is the SIMULATED online payment and succeeds immediately.
       const paid = b.paymentMethod === 'stripe';
-      const status: Order['status'] = needsConfirmation ? 'pending_confirmation' : 'received';
+      const afterPayment: Order['status'] = needsConfirmation ? 'pending_confirmation' : 'received';
+      // Online payment: the order waits for the gateway's verified event before anyone cooks it.
+      const awaitsGateway = b.paymentMethod === 'online' && !ctx.staffEntered;
+      const status: Order['status'] = awaitsGateway ? 'awaiting_payment' : afterPayment;
       const nowIso = new Date().toISOString();
       const attribution = await resolveAttribution(store, q, attr, coupon, email);
 
@@ -769,6 +776,7 @@ export async function createApp() {
         stationTickets: [...new Set(items.map((i) => i.station))].map((st) => ({ id: `tkt_${orderId}_${st}`, orderId, station: st, status: 'pending' as const })),
         createdAt: nowIso, updatedAt: nowIso, estimatedDeliveryEta: b.type === 'delivery' ? '50–70 min' : undefined,
         deliveryPin: b.type === 'delivery' ? String(crypto.randomInt(1000, 10000)) : undefined,
+        releaseStatus: awaitsGateway ? afterPayment : undefined,
         ...({ walletId, paymentSimulated: paid } as any),
       };
       await store.orders.create(order, q);
@@ -811,7 +819,7 @@ export async function createApp() {
 
   api.get('/restaurant/status', h(async (_req, res) => {
     const s = await settingsOf(await S());
-    res.json({ kitchenOpen: s.kitchenOpen, kitchenNote: s.kitchenNote || null, policyVersion: s.deliveryPolicyVersion, nearRadiusM: s.nearRadiusM, nearFeeMinor: s.nearFeeMinor, waitMinutes: s.waitMinutes });
+    res.json({ kitchenOpen: s.kitchenOpen, kitchenNote: s.kitchenNote || null, policyVersion: s.deliveryPolicyVersion, nearRadiusM: s.nearRadiusM, nearFeeMinor: s.nearFeeMinor, waitMinutes: s.waitMinutes, onlinePayments: !!getPaymentGateway() });
   }));
 
   /** The customer shares a point; the server decides own delivery or Uber Envíos. The point itself is not stored. */
@@ -835,6 +843,7 @@ export async function createApp() {
     if (!settings.kitchenOpen) return res.status(409).json({ error: 'KITCHEN_CLOSED' });
     // Legacy methods only exist for the demo history and its verification scripts.
     if (b.paymentMethod === 'at_till' || ((b.paymentMethod === 'stripe' || b.paymentMethod === 'pay_at_venue') && !demoProfile)) return res.status(400).json({ error: 'PAYMENT_METHOD_UNAVAILABLE' });
+    if (b.paymentMethod === 'online' && !getPaymentGateway()) return res.status(400).json({ error: 'PAYMENT_METHOD_UNAVAILABLE' });
     const ipHash = ipHashOf(req);
     const phone = b.guestInfo.phone ? normalizePhone(b.guestInfo.phone) : null;
     const email = b.guestInfo.email ? normalizeEmail(b.guestInfo.email) : null;
@@ -877,6 +886,10 @@ export async function createApp() {
         }
       }
       if (customerId) await creditPoints(store, customerId, order.pointsEarned, order.id);
+      if (order.status === 'awaiting_payment') {
+        const intent = await createIntent(store, order, { baseMinor: order.totalMinor - order.serviceChargeMinor - order.tipMinor, channel: 'web' });
+        return res.json({ ok: true, order, checkoutUrl: intent.checkoutUrl });
+      }
       res.json({ ok: true, order });
     } catch (err) {
       if (err instanceof CodedError) return res.status(400).json({ error: err.code, ...err.extra });
@@ -1090,7 +1103,9 @@ export async function createApp() {
     const o = await store.orders.get(req.params.id);
     if (!mine(o)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
     if (o.paymentStatus === 'paid') return res.status(409).json({ error: 'ALREADY_PAID' });
-    const method = TENDER_METHODS.includes(o.paymentMethod as TenderMethod) ? (o.paymentMethod as TenderMethod) : null;
+    // Online payments are confirmed only by the gateway's verified event, never by a person.
+    if (o.paymentMethod === 'online') return res.status(409).json({ error: 'CONFIRMED_BY_GATEWAY' });
+    const method = (TILL_METHODS as string[]).includes(o.paymentMethod) ? (o.paymentMethod as TenderMethod) : null;
     if (!method) return res.status(409).json({ error: 'USE_THE_TILL' });
     const due = baseDueMinor(o, await store.payments.find({ orderId: o.id, restaurantId: RID }));
     const r = await chargeOrder(store, o.id, { idempotencyKey: `confirm_${o.id}_${o.updatedAt}`, tenders: [{ method, amountMinor: due, reference }] }, a, { requireSession: false });
@@ -1118,7 +1133,13 @@ export async function createApp() {
     tenders: z.array(tenderSchema).min(1).max(8),
     buyer: buyerSchema.optional(),
   });
-  type ChargeInput = z.infer<typeof chargeSchema>;
+  type ChargeInput = { idempotencyKey: string; tenders: TenderInput[]; buyer?: z.infer<typeof buyerSchema> };
+  interface ChargeOpts {
+    requireSession: boolean;
+    /** Gateway payments: the till shift of the intent (or none for the web), never "whatever is open now". */
+    sessionId?: string | null;
+    paymentExtra?: Partial<Payment>;
+  }
 
   const openSessionOf = (store: Store, q?: any) => store.cashSessions.findOne({ restaurantId: RID, status: 'open' }, q);
   /** Buyer ids never leave the server whole (Ley 1581). */
@@ -1128,7 +1149,7 @@ export async function createApp() {
    * One charge (one or several tenders) against an order, in one transaction. Amounts, the 4 % card adjustment,
    * change and the remaining balance are computed here. The same idempotency key never charges twice.
    */
-  async function chargeOrder(store: Store, orderId: string, input: ChargeInput, actor: { userId: string; role: StaffRole }, opts: { requireSession: boolean }) {
+  async function chargeOrder(store: Store, orderId: string, input: ChargeInput, actor: { userId: string; role: StaffRole | 'system' }, opts: ChargeOpts) {
     const settings = await settingsOf(store);
     const chargeId = `chg_${crypto.createHash('sha256').update(`${RID}:${orderId}:${input.idempotencyKey}`).digest('hex').slice(0, 32)}`;
     const result = await store.tx(async (q) => {
@@ -1142,7 +1163,7 @@ export async function createApp() {
       }
       if (order.status === 'cancelled' || order.paymentStatus === 'refunded') return { code: 409, error: 'ORDER_CLOSED' } as const;
       if (order.paymentStatus === 'paid') return { code: 409, error: 'ALREADY_PAID' } as const;
-      const session = await openSessionOf(store, q);
+      const session = opts.sessionId !== undefined ? (opts.sessionId ? await store.cashSessions.get(opts.sessionId, q) : null) : await openSessionOf(store, q);
       const usesCash = input.tenders.some((t) => t.method === 'cash');
       if (!session && (opts.requireSession || usesCash)) return { code: 409, error: 'CASH_SESSION_CLOSED' } as const;
 
@@ -1163,7 +1184,7 @@ export async function createApp() {
       const payments: Payment[] = plan.tenders.map((t, i) => ({
         id: `pay_${chargeId.slice(4, 20)}_${i}`, restaurantId: RID, orderId, chargeId, sessionId: session?.id, method: t.method,
         amountMinor: t.amountMinor, surchargeMinor: t.surchargeMinor, tipMinor: t.tipMinor, receivedMinor: t.receivedMinor, changeMinor: t.changeMinor,
-        reference: t.reference, label: t.label, kind: 'charge', invoiceId: invoice.id, createdBy: actor.userId, createdAt: nowIso,
+        reference: t.reference, label: t.label, kind: 'charge', invoiceId: invoice.id, createdBy: actor.userId, createdAt: nowIso, ...(opts.paymentExtra || {}),
       }));
       await store.payments.insertMany(payments, q);
       const all = [...previous, ...payments];
@@ -1234,7 +1255,7 @@ export async function createApp() {
     res.json({ ok: true, movement: m });
   }));
 
-  const countSchema = z.object({ cash: z.number().int().min(0), card: z.number().int().min(0), qr: z.number().int().min(0), transfer: z.number().int().min(0) });
+  const countSchema = z.object({ cash: z.number().int().min(0), card: z.number().int().min(0), qr: z.number().int().min(0), transfer: z.number().int().min(0), online: z.number().int().min(0).default(0) });
   api.post('/pos/session/close', perm('cash:manage'), h(async (req, res) => {
     const store = await S();
     const p = z.object({ counted: countSchema, note: z.string().trim().max(300).optional() }).safeParse(req.body);
@@ -1261,7 +1282,9 @@ export async function createApp() {
   /** Orders still to be charged (all channels), oldest first. */
   api.get('/pos/orders', perm('payments:confirm'), h(async (_req, res) => {
     const store = await S();
-    const orders = await store.orders.find({ restaurantId: RID, paymentStatus: { in: ['pending', 'unpaid', 'failed'] }, status: { ne: 'cancelled' } }, { orderBy: 'createdAt', limit: 200 });
+    const orders = (await store.orders.find({ restaurantId: RID, paymentStatus: { in: ['pending', 'unpaid', 'failed'] }, status: { ne: 'cancelled' } }, { orderBy: 'createdAt', limit: 200 }))
+      // Web orders waiting for the customer's online payment are not the till's to charge.
+      .filter((o) => o.status !== 'awaiting_payment');
     const ids = orders.map((o) => o.id);
     const payments = ids.length ? await store.payments.find({ restaurantId: RID, orderId: { in: ids } }, { limit: 2000 }) : [];
     res.json({ orders: orders.map((o) => ({ ...o, baseDueMinor: baseDueMinor(o, payments.filter((p) => p.orderId === o.id)) })) });
@@ -1275,8 +1298,11 @@ export async function createApp() {
     const invoices = await store.invoices.find({ restaurantId: RID, orderId: order.id }, { orderBy: 'createdAt', limit: 50 });
     const refunded = -payments.filter((p) => p.kind === 'refund').reduce((s, p) => s + p.amountMinor, 0);
     // A failed delivery may owe the customer money (policy outcome); the till shows it until it is paid back.
-    const owed = order.delivery?.outcome?.refundMinor ? Math.max(0, order.delivery.outcome.refundMinor - refunded) : 0;
-    res.json({ order, payments, invoices: invoices.map(invoiceView), baseDueMinor: baseDueMinor(order, payments), refundedMinor: refunded, suggestedRefundMinor: order.paymentStatus === 'paid' ? owed : 0 });
+    // Plus money that came in through the gateway and could not be applied (paid twice, or after a cancellation).
+    const owedPolicy = order.delivery?.outcome?.refundMinor || 0;
+    const owed = Math.max(0, owedPolicy + (order.overpaidMinor || 0) - refunded);
+    const intents = await store.paymentIntents.find({ restaurantId: RID, orderId: order.id }, { orderBy: 'createdAt', desc: true, limit: 20 });
+    res.json({ order, payments, invoices: invoices.map(invoiceView), intents: intents.map(intentView), baseDueMinor: baseDueMinor(order, payments), refundedMinor: refunded, suggestedRefundMinor: order.paymentStatus === 'paid' || order.overpaidMinor ? owed : 0, onlinePayments: !!getPaymentGateway() });
   }));
 
   api.post('/pos/orders/:id/charge', perm('payments:confirm'), h(async (req, res) => {
@@ -1288,57 +1314,333 @@ export async function createApp() {
     res.json({ ok: true, ...r });
   }));
 
-  /** Refunds (cash back, card reversal, transfer) and the provider's credit note for them. */
+  /**
+   * Refunds (cash back, card reversal, transfer, or through the payment gateway) and the provider's credit note.
+   * Gateway refunds are recorded as "requested" before calling the gateway, so a retry can never refund twice.
+   */
+  const refundSchema = z.object({
+    idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/),
+    amountMinor: z.number().int().positive().max(50_000_000),
+    method: z.enum(['cash', 'card', 'qr', 'transfer', 'online']),
+    reason: z.string().trim().min(5).max(200),
+  });
+  type RefundBody = z.infer<typeof refundSchema>;
+  const refundedOf = (payments: Payment[], paymentId: string) => -payments.filter((x) => x.kind === 'refund' && x.refundOf === paymentId).reduce((s, x) => s + x.amountMinor, 0);
+
+  /** Checks shared by every refund. For 'online', also picks the gateway payment that can take it. */
+  function refundCheck(order: Order, payments: Payment[], b: RefundBody): { error: string; code: number } | { target?: Payment; charged: number; refunded: number } {
+    const charged = payments.filter((x) => x.kind === 'charge').reduce((s, x) => s + x.amountMinor + x.surchargeMinor, 0);
+    const refunded = -payments.filter((x) => x.kind === 'refund').reduce((s, x) => s + x.amountMinor, 0);
+    if (charged === 0) return { code: 409, error: 'NOTHING_CHARGED' };
+    if (b.amountMinor > charged - refunded) return { code: 400, error: 'REFUND_TOO_LARGE' };
+    if (b.method !== 'online') return { charged, refunded };
+    // Money that was never applied (paid twice) goes back first; then the payments of the sale.
+    const candidates = payments.filter((x) => x.kind === 'charge' && x.gatewayTransactionId).sort((x, y) => Number(!!x.invoiceId) - Number(!!y.invoiceId));
+    const target = candidates.find((x) => x.amountMinor + x.surchargeMinor + x.tipMinor - refundedOf(payments, x.id) >= b.amountMinor);
+    if (!target) return { code: 400, error: 'NO_ONLINE_PAYMENT_TO_REFUND' };
+    return { target, charged, refunded };
+  }
+
+  async function recordRefund(store: Store, orderId: string, b: RefundBody, a: { userId: string; role: StaffRole }, refundId: string, extra: { target?: Payment; reference?: string }) {
+    return store.tx(async (q) => {
+      const order = await store.orders.getForUpdate(orderId, q);
+      if (!mine(order)) return { code: 404, error: 'ORDER_NOT_FOUND' } as const;
+      const payments = await store.payments.find({ restaurantId: RID, orderId: order.id }, { limit: 200 }, q);
+      if (payments.some((x) => x.chargeId === refundId)) return { code: 200, order, replay: true } as const;
+      const check = refundCheck(order, payments, b);
+      if ('error' in check) return { code: check.code, error: check.error } as const;
+      const session = await openSessionOf(store, q);
+      if (b.method === 'cash' && !session) return { code: 409, error: 'CASH_SESSION_CLOSED' } as const;
+      const nowIso = new Date().toISOString();
+      const target = extra.target || check.target;
+      // Money that was never applied to the sale (paid twice) was never invoiced: no credit note for it.
+      const invoiced = !target || !!target.invoiceId;
+      let note: InvoiceDocument | undefined;
+      if (invoiced) {
+        const original = (target?.invoiceId ? await store.invoices.get(target.invoiceId, q) : null)
+          || (await store.invoices.find({ restaurantId: RID, orderId: order.id }, { orderBy: 'createdAt', desc: true, limit: 50 }, q)).find((d) => d.kind !== 'nota_credito' && d.status === 'accepted')
+          || (await store.invoices.findOne({ restaurantId: RID, orderId: order.id, kind: { ne: 'nota_credito' } }, q));
+        note = {
+          id: `inv_${crypto.randomUUID()}`, restaurantId: RID, orderId: order.id, orderNumber: order.orderNumber, chargeId: refundId, kind: 'nota_credito',
+          provider: getInvoicingProvider().name, status: 'pending', idempotencyKey: refundId,
+          lines: [{ description: `Devolución ${order.orderNumber}: ${b.reason}`, qty: 1, unitPriceMinor: b.amountMinor, totalMinor: b.amountMinor }],
+          totalMinor: b.amountMinor, buyer: original?.buyer, relatedInvoiceId: original?.id, reason: b.reason, attempts: 0, createdBy: a.userId, createdAt: nowIso, updatedAt: nowIso,
+        };
+        await store.invoices.create(note, q);
+      }
+      const refund: Payment = {
+        id: `pay_${refundId.slice(4, 20)}_r`, restaurantId: RID, orderId: order.id, chargeId: refundId,
+        // Gateway refunds go back through the gateway: they are not money leaving the drawer.
+        sessionId: b.method === 'online' ? target?.sessionId : session?.id, method: b.method,
+        amountMinor: -b.amountMinor, surchargeMinor: 0, tipMinor: 0, reference: (extra.reference || b.reason).slice(0, 60), kind: 'refund', invoiceId: note?.id,
+        refundOf: target?.id, gatewayTransactionId: target?.gatewayTransactionId, createdBy: a.userId, createdAt: nowIso,
+      };
+      await store.payments.create(refund, q);
+      const full = check.refunded + b.amountMinor >= check.charged;
+      const patch: Partial<Order> = { updatedAt: nowIso, ...(full ? { paymentStatus: 'refunded' as const } : {}) };
+      if (target && !target.invoiceId && order.overpaidMinor) patch.overpaidMinor = Math.max(0, order.overpaidMinor - b.amountMinor);
+      const updated = await store.orders.update(order.id, patch, q);
+      return { code: 200, order: updated, note, replay: false } as const;
+    });
+  }
+
   api.post('/pos/orders/:id/refund', perm('orders:cancel_refund'), h(async (req, res) => {
     const store = await S();
-    const p = z.object({
-      idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/),
-      amountMinor: z.number().int().positive().max(50_000_000),
-      method: z.enum(['cash', 'card', 'qr', 'transfer']),
-      reason: z.string().trim().min(5).max(200),
-    }).safeParse(req.body);
+    const p = refundSchema.safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: 'INVALID_REFUND' });
     const a = req.auth!;
     const b = p.data;
     const refundId = `rfd_${crypto.createHash('sha256').update(`${RID}:${req.params.id}:${b.idempotencyKey}`).digest('hex').slice(0, 32)}`;
-    const r = await store.tx(async (q) => {
-      const order = await store.orders.getForUpdate(req.params.id, q);
-      if (!mine(order)) return { code: 404, error: 'ORDER_NOT_FOUND' } as const;
-      const payments = await store.payments.find({ restaurantId: RID, orderId: order.id }, { limit: 200 }, q);
-      if (payments.some((x) => x.chargeId === refundId)) return { code: 200, order, replay: true } as const;
-      const charged = payments.filter((x) => x.kind === 'charge').reduce((s, x) => s + x.amountMinor + x.surchargeMinor, 0);
-      const refunded = -payments.filter((x) => x.kind === 'refund').reduce((s, x) => s + x.amountMinor, 0);
-      if (charged === 0) return { code: 409, error: 'NOTHING_CHARGED' } as const;
-      if (b.amountMinor > charged - refunded) return { code: 400, error: 'REFUND_TOO_LARGE' } as const;
-      const session = await openSessionOf(store, q);
-      if (b.method === 'cash' && !session) return { code: 409, error: 'CASH_SESSION_CLOSED' } as const;
-      const nowIso = new Date().toISOString();
-      const original = (await store.invoices.find({ restaurantId: RID, orderId: order.id }, { orderBy: 'createdAt', desc: true, limit: 50 }, q)).find((d) => d.kind !== 'nota_credito' && d.status === 'accepted')
-        || (await store.invoices.findOne({ restaurantId: RID, orderId: order.id, kind: { ne: 'nota_credito' } }, q));
-      const note: InvoiceDocument = {
-        id: `inv_${crypto.randomUUID()}`, restaurantId: RID, orderId: order.id, orderNumber: order.orderNumber, chargeId: refundId, kind: 'nota_credito',
-        provider: getInvoicingProvider().name, status: 'pending', idempotencyKey: refundId,
-        lines: [{ description: `Devolución ${order.orderNumber}: ${b.reason}`, qty: 1, unitPriceMinor: b.amountMinor, totalMinor: b.amountMinor }],
-        totalMinor: b.amountMinor, buyer: original?.buyer, relatedInvoiceId: original?.id, reason: b.reason, attempts: 0, createdBy: a.userId, createdAt: nowIso, updatedAt: nowIso,
-      };
-      await store.invoices.create(note, q);
-      const refund: Payment = {
-        id: `pay_${refundId.slice(4, 20)}_r`, restaurantId: RID, orderId: order.id, chargeId: refundId, sessionId: session?.id, method: b.method,
-        amountMinor: -b.amountMinor, surchargeMinor: 0, tipMinor: 0, reference: b.reason.slice(0, 60), kind: 'refund', invoiceId: note.id, createdBy: a.userId, createdAt: nowIso,
-      };
-      await store.payments.create(refund, q);
-      const full = refunded + b.amountMinor >= charged;
-      const updated = await store.orders.update(order.id, { updatedAt: nowIso, ...(full ? { paymentStatus: 'refunded' as const } : {}) }, q);
-      return { code: 200, order: updated, note, replay: false } as const;
-    });
+    let extra: { target?: Payment; reference?: string } = {};
+
+    if (b.method === 'online') {
+      const gw = getPaymentGateway();
+      if (!gw) return res.status(409).json({ error: 'GATEWAY_UNAVAILABLE' });
+      // Step 1: reserve the refund (one per key) before talking to the gateway.
+      const reserved = await store.tx(async (q) => {
+        const order = await store.orders.getForUpdate(req.params.id, q);
+        if (!mine(order)) return { code: 404, error: 'ORDER_NOT_FOUND' } as const;
+        const existing = await store.gatewayRefunds.get(refundId, q);
+        if (existing) {
+          if (existing.status === 'approved' || existing.status === 'pending') return { code: 200, existing } as const;
+          if (existing.status === 'requested') return { code: 409, error: 'REFUND_IN_PROGRESS' } as const;
+          return { code: 409, error: 'REFUND_FAILED_USE_NEW_KEY' } as const;
+        }
+        const payments = await store.payments.find({ restaurantId: RID, orderId: order.id }, { limit: 200 }, q);
+        const check = refundCheck(order, payments, b);
+        if ('error' in check) return { code: check.code, error: check.error } as const;
+        const nowIso = new Date().toISOString();
+        const gr: GatewayRefund = {
+          id: refundId, restaurantId: RID, orderId: order.id, paymentId: check.target!.id, transactionId: check.target!.gatewayTransactionId!, amountMinor: b.amountMinor,
+          reason: b.reason, status: 'requested', createdBy: a.userId, createdAt: nowIso, updatedAt: nowIso,
+        };
+        await store.gatewayRefunds.create(gr, q);
+        return { code: 200, created: gr, target: check.target! } as const;
+      });
+      if (reserved.code !== 200) return res.status(reserved.code).json({ error: reserved.error });
+      if ('existing' in reserved && reserved.existing) {
+        const target = await store.payments.get(reserved.existing.paymentId);
+        extra = { target: target || undefined, reference: `Reembolso en línea ${reserved.existing.providerRefundId || ''}`.trim() };
+      } else if ('created' in reserved && reserved.created) {
+        // Step 2: the gateway. Amounts in cents (COP × 100).
+        const gr = reserved.created;
+        const result = await gw.refund({ transactionId: gr.transactionId, amountInCents: gr.amountMinor * 100, reason: gr.reason, reference: gr.id });
+        const status: GatewayRefund['status'] = result.status === 'APPROVED' ? 'approved' : result.status === 'PENDING' ? 'pending' : result.status === 'DECLINED' ? 'declined' : 'error';
+        await store.gatewayRefunds.update(gr.id, { status, providerRefundId: result.id, message: result.message, updatedAt: new Date().toISOString() });
+        await audit(store, { actor: a.userId, role: a.role, action: 'payment.gateway_refund', resource: req.params.id, outcome: status === 'approved' || status === 'pending' ? 'success' : 'failure', ipHash: ipHashOf(req), details: { refundId: gr.id, amountMinor: gr.amountMinor, status, message: result.message } });
+        if (status === 'declined' || status === 'error') return res.status(502).json({ error: 'GATEWAY_REFUND_DECLINED', message: result.message || null });
+        extra = { target: reserved.target, reference: `Reembolso en línea ${result.id || ''}${status === 'pending' ? ' (en proceso)' : ''}`.trim() };
+      }
+    }
+
+    // Step 3 (or the only step): record the refund and request the credit note.
+    const r = await recordRefund(store, req.params.id, b, a, refundId, extra);
     if (r.code !== 200) return res.status(r.code).json({ error: r.error });
     let note = 'note' in r ? r.note : undefined;
-    if (note && !r.replay) {
-      note = (await dispatchInvoice(store, note.id)) || note;
-      await audit(store, { actor: a.userId, role: a.role, action: 'payment.refund', resource: req.params.id, outcome: 'success', ipHash: ipHashOf(req), details: { amountMinor: b.amountMinor, method: b.method, reason: b.reason, creditNote: { id: note.id, status: note.status } } });
-    }
+    if (note && !r.replay) note = (await dispatchInvoice(store, note.id)) || note;
+    if (!r.replay) await audit(store, { actor: a.userId, role: a.role, action: 'payment.refund', resource: req.params.id, outcome: 'success', ipHash: ipHashOf(req), details: { amountMinor: b.amountMinor, method: b.method, reason: b.reason, creditNote: note ? { id: note.id, status: note.status } : null } });
     res.json({ ok: true, order: r.order, creditNote: note ? invoiceView(note) : null });
   }));
+
+  // ------------------------------------------------------------------ Online payments (gateway: Wompi)
+  const intentView = (i: PaymentIntent) => ({ id: i.id, reference: i.reference, channel: i.channel, label: i.label, baseMinor: i.baseMinor, surchargeMinor: i.surchargeMinor, amountMinor: i.amountMinor, status: i.status, methodType: i.methodType, unapplied: i.unapplied, createdAt: i.createdAt, expiresAt: i.expiresAt, checkoutUrl: (i as any).checkoutUrl });
+
+  /** A new attempt to collect `baseMinor` (+ 4 %) through the gateway. Returns the checkout link. */
+  async function createIntent(store: Store, order: Order, o: { baseMinor: number; channel: 'web' | 'till'; sessionId?: string; label?: string; createdBy?: string }) {
+    const gw = getPaymentGateway();
+    if (!gw) throw new CodedError('PAYMENT_METHOD_UNAVAILABLE');
+    const now = new Date();
+    const surchargeMinor = cardAdjustmentMinor(o.baseMinor);
+    const amountMinor = o.baseMinor + surchargeMinor;
+    const reference = `${order.orderNumber}-${crypto.randomBytes(4).toString('hex')}`;
+    const expiresAt = new Date(now.getTime() + 30 * 60000).toISOString();
+    const base = (env.APP_BASE_URL || '').replace(/\/$/, '');
+    const checkoutUrl = gw.checkoutUrl({ reference, amountInCents: amountMinor * 100, currency: 'COP', expiresAt, redirectUrl: `${base}/order/${order.id}?t=${order.token}` });
+    const intent: PaymentIntent & { checkoutUrl: string } = {
+      id: `pi_${crypto.randomUUID()}`, restaurantId: RID, orderId: order.id, provider: gw.name, environment: gw.environment, reference,
+      baseMinor: o.baseMinor, surchargeMinor, amountMinor, channel: o.channel, sessionId: o.sessionId, label: o.label, status: 'created', events: [],
+      createdBy: o.createdBy, createdAt: now.toISOString(), updatedAt: now.toISOString(), expiresAt, checkoutUrl,
+    };
+    await store.paymentIntents.create(intent);
+    return intent;
+  }
+
+  const STATUS_OF: Record<GatewayTransaction['status'], PaymentIntent['status']> = { PENDING: 'pending', APPROVED: 'approved', DECLINED: 'declined', VOIDED: 'voided', ERROR: 'error' };
+
+  /**
+   * The only way an online payment reaches an order: a transaction from a verified gateway event.
+   * Idempotent: the same approved transaction applies once, whatever the number of deliveries.
+   */
+  async function applyGatewayTransaction(store: Store, tx: GatewayTransaction, source: 'webhook' | 'simulated'): Promise<{ applied: boolean; reason?: string }> {
+    const intent = await store.paymentIntents.findOne({ restaurantId: RID, reference: tx.reference });
+    if (!intent) return { applied: false, reason: 'UNKNOWN_REFERENCE' };
+    const nowIso = new Date().toISOString();
+    const events = [...intent.events, { at: nowIso, status: tx.status, transactionId: tx.id, source }].slice(-20);
+    const actor = { userId: `gateway:${intent.provider}`, role: 'system' as const };
+    if (tx.currency !== 'COP' || tx.amountInCents !== intent.amountMinor * 100) {
+      await store.paymentIntents.update(intent.id, { events, updatedAt: nowIso });
+      await audit(store, { actor: actor.userId, role: 'system', action: 'payment.gateway_mismatch', resource: intent.orderId, outcome: 'failure', details: { reference: tx.reference, expectedCents: intent.amountMinor * 100, gotCents: tx.amountInCents, currency: tx.currency, status: tx.status } });
+      return { applied: false, reason: 'AMOUNT_MISMATCH' };
+    }
+    if (intent.status === 'approved') {
+      await store.paymentIntents.update(intent.id, { events, updatedAt: nowIso });
+      if (tx.status === 'VOIDED') await audit(store, { actor: actor.userId, role: 'system', action: 'payment.gateway_voided_after_approval', resource: intent.orderId, outcome: 'failure', details: { reference: tx.reference, transactionId: tx.id } });
+      return { applied: false, reason: 'ALREADY_APPLIED' };
+    }
+    if (tx.status !== 'APPROVED') {
+      await store.paymentIntents.update(intent.id, { status: STATUS_OF[tx.status], transactionId: tx.id, methodType: tx.paymentMethodType, events, updatedAt: nowIso });
+      await audit(store, { actor: actor.userId, role: 'system', action: `payment.gateway_${STATUS_OF[tx.status]}`, resource: intent.orderId, outcome: 'success', details: { reference: tx.reference, method: tx.paymentMethodType } });
+      return { applied: false, reason: tx.status };
+    }
+
+    const extra: Partial<Payment> = { intentId: intent.id, gatewayTransactionId: tx.id };
+    const reference = `${intent.provider === 'wompi' ? 'Wompi' : 'En línea'} ${tx.paymentMethodType || ''} ${tx.id}`.replace(/\s+/g, ' ').slice(0, 60);
+    const r = await chargeOrder(store, intent.orderId, { idempotencyKey: `gw_${intent.id}`, tenders: [{ method: 'online', amountMinor: intent.baseMinor, reference, label: intent.label }] }, actor, { requireSession: false, sessionId: intent.sessionId || null, paymentExtra: extra });
+    let unapplied = false;
+    if (r.code !== 200) {
+      // The customer paid, but the order is closed, already paid, or owes less: keep the money on record as owed back.
+      unapplied = true;
+      await store.tx(async (q) => {
+        const order = await store.orders.getForUpdate(intent.orderId, q);
+        if (!order) return;
+        const payId = `pay_gw_${intent.id.slice(3, 19)}`;
+        if (await store.payments.get(payId, q)) return;
+        await store.payments.create({
+          id: payId, restaurantId: RID, orderId: order.id, chargeId: `gw_unapplied_${intent.id}`, sessionId: intent.sessionId, method: 'online', amountMinor: intent.baseMinor,
+          surchargeMinor: intent.surchargeMinor, tipMinor: 0, reference, label: intent.label, kind: 'charge', createdBy: actor.userId, createdAt: nowIso, ...extra,
+        }, q);
+        await store.orders.update(order.id, { overpaidMinor: (order.overpaidMinor || 0) + intent.amountMinor, updatedAt: nowIso }, q);
+      });
+      await audit(store, { actor: actor.userId, role: 'system', action: 'payment.gateway_unapplied', resource: intent.orderId, outcome: 'failure', details: { reference: tx.reference, reason: r.error, amountMinor: intent.amountMinor } });
+    }
+    await store.paymentIntents.update(intent.id, { status: 'approved', transactionId: tx.id, methodType: tx.paymentMethodType, events, unapplied: unapplied || undefined, updatedAt: nowIso });
+    if (!unapplied) {
+      // Paid: now the kitchen sees it.
+      await store.tx(async (q) => {
+        const order = await store.orders.getForUpdate(intent.orderId, q);
+        if (!order || order.status !== 'awaiting_payment') return;
+        const next = order.releaseStatus || 'received';
+        const patch: Partial<Order> = { status: next, statusHistory: [...order.statusHistory, { status: next, timestamp: nowIso, note: 'payment:gateway' }], updatedAt: nowIso };
+        if (next === 'received' && order.delivery) patch.delivery = { ...order.delivery, notices: [...order.delivery.notices, { stage: 'kitchen', at: nowIso, by: 'system' }] };
+        await store.orders.update(order.id, patch, q);
+      });
+    }
+    return { applied: !unapplied };
+  }
+
+  /** Webhook. The URL to register in the Wompi dashboard: {APP_BASE_URL}/api/payments/webhook */
+  api.post('/payments/webhook', h(async (req, res) => {
+    const store = await S();
+    const gw = getPaymentGateway();
+    if (!gw) return res.status(404).json({ error: 'NOT_FOUND' });
+    const rl = await rateLimit(store, `webhook:${ipHashOf(req)}`, 300, 60000);
+    if (!rl.allowed) return tooMany(res, rl);
+    const parsed = gw.parseEvent(req.body, req.headers as any);
+    if (!parsed.ok) {
+      if (parsed.reason === 'IGNORED_EVENT') return res.json({ ok: true, ignored: true });
+      await audit(store, { actor: 'anonymous', role: 'customer', action: 'payment.webhook_rejected', resource: 'webhook', outcome: 'denied', ipHash: ipHashOf(req), details: { reason: parsed.reason } });
+      return res.status(401).json({ error: parsed.reason });
+    }
+    const r = await applyGatewayTransaction(store, parsed.tx, 'webhook');
+    // 200 for everything verified, so the gateway does not retry an event we already understood.
+    res.json({ ok: true, applied: r.applied, reason: r.reason || null });
+  }));
+
+  /** Simulated checkout (development only): approve or decline from /pago-simulado. */
+  api.post('/payments/simulated/decide', h(async (req, res) => {
+    const store = await S();
+    const gw = getPaymentGateway();
+    if (!(gw instanceof SimulatedGateway)) return res.status(404).json({ error: 'NOT_FOUND' });
+    const p = z.object({ ref: z.string().max(80), amount: z.coerce.number().int().positive(), sig: z.string().max(128), outcome: z.enum(['APPROVED', 'DECLINED']), method: z.enum(['CARD', 'NEQUI', 'BANCOLOMBIA_QR', 'PSE']).default('CARD') }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID' });
+    const b = p.data;
+    const expected = gw.sign(b.ref, b.amount);
+    if (expected.length !== b.sig.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(b.sig))) return res.status(401).json({ error: 'BAD_SIGNATURE' });
+    // Goes through the same verification as a real event.
+    const event = gw.event({ id: `sim_${crypto.randomBytes(6).toString('hex')}`, reference: b.ref, status: b.outcome, amountInCents: b.amount, currency: 'COP', paymentMethodType: b.method });
+    const parsed = gw.parseEvent(event);
+    if (!parsed.ok) return res.status(500).json({ error: 'SIMULATION_FAILED' });
+    const r = await applyGatewayTransaction(store, parsed.tx, 'simulated');
+    const intent = await store.paymentIntents.findOne({ restaurantId: RID, reference: b.ref });
+    const order = intent ? await store.orders.get(intent.orderId) : null;
+    res.json({ ok: true, applied: r.applied, back: order ? `/order/${order.id}?t=${order.token}` : '/' });
+  }));
+
+  /** The customer retries an online payment that was declined or expired. */
+  api.post('/orders/:id/pay-online', h(async (req, res) => {
+    const store = await S();
+    const rl = await rateLimit(store, `payonline:${ipHashOf(req)}`, 10, 10 * 60000);
+    if (!rl.allowed) return tooMany(res, rl);
+    const order = await store.orders.get(req.params.id);
+    if (!mine(order) || !canSeeOrder(req, order)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    if (order.status !== 'awaiting_payment' || order.paymentStatus === 'paid') return res.status(409).json({ error: 'NOT_AWAITING_PAYMENT' });
+    const intents = await store.paymentIntents.find({ restaurantId: RID, orderId: order.id }, { limit: 50 });
+    if (intents.some((i) => i.status === 'approved' || i.status === 'pending')) return res.status(409).json({ error: 'PAYMENT_IN_PROGRESS' });
+    const intent = await createIntent(store, order, { baseMinor: order.totalMinor - order.serviceChargeMinor - order.tipMinor, channel: 'web' });
+    res.json({ ok: true, checkoutUrl: intent.checkoutUrl });
+  }));
+
+  /** Latest online payment state for the customer's tracking page. */
+  api.get('/orders/:id/payment-status', h(async (req, res) => {
+    const store = await S();
+    const order = await store.orders.get(req.params.id);
+    if (!mine(order) || !canSeeOrder(req, order)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    const last = (await store.paymentIntents.find({ restaurantId: RID, orderId: order.id, channel: 'web' }, { orderBy: 'createdAt', desc: true, limit: 1 }))[0];
+    res.json({ status: order.status, paymentStatus: order.paymentStatus, intent: last ? { status: last.status, methodType: last.methodType, expiresAt: last.expiresAt } : null });
+  }));
+
+  /** Till: a Wompi QR / link for the whole bill or one person's part. Charged only when the event arrives. */
+  api.post('/pos/orders/:id/online', perm('payments:confirm'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ amountMinor: z.number().int().positive().max(50_000_000), label: z.string().trim().max(40).optional() }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_AMOUNT' });
+    if (!getPaymentGateway()) return res.status(409).json({ error: 'GATEWAY_UNAVAILABLE' });
+    const session = await openSessionOf(store);
+    if (!session) return res.status(409).json({ error: 'CASH_SESSION_CLOSED' });
+    const order = await store.orders.get(req.params.id);
+    if (!mine(order)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    if (order.status === 'cancelled' || order.paymentStatus === 'paid') return res.status(409).json({ error: 'ALREADY_PAID' });
+    const payments = await store.payments.find({ restaurantId: RID, orderId: order.id }, { limit: 200 });
+    const open = (await store.paymentIntents.find({ restaurantId: RID, orderId: order.id }, { limit: 50 })).filter((i) => i.status === 'created' || i.status === 'pending').reduce((s, i) => s + i.baseMinor, 0);
+    // Never ask for more than is still due, counting links already shown and not yet paid.
+    if (p.data.amountMinor > baseDueMinor(order, payments) - open) return res.status(400).json({ error: 'OVERPAYMENT' });
+    const intent = await createIntent(store, order, { baseMinor: p.data.amountMinor, channel: 'till', sessionId: session.id, label: p.data.label, createdBy: req.auth!.userId });
+    await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'payment.online_link', resource: order.id, outcome: 'success', ipHash: ipHashOf(req), details: { reference: intent.reference, amountMinor: intent.amountMinor } });
+    res.json({ ok: true, intent: intentView(intent) });
+  }));
+
+  /** Till: drop a link nobody is going to pay (the gateway may still report it; then it is applied or owed back). */
+  api.post('/pos/intents/:id/cancel', perm('payments:confirm'), h(async (req, res) => {
+    const store = await S();
+    const intent = await store.paymentIntents.get(req.params.id);
+    if (!mine(intent)) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (intent.status !== 'created') return res.status(409).json({ error: 'NOT_CANCELLABLE' });
+    await store.paymentIntents.update(intent.id, { status: 'expired', updatedAt: new Date().toISOString() });
+    res.json({ ok: true });
+  }));
+
+  /** Cron: links past their time expire; web orders whose payment never came are cancelled after an hour. */
+  async function expireOnlinePayments(store: Store) {
+    const now = Date.now();
+    const intents = await store.paymentIntents.find({ restaurantId: RID, status: 'created' }, { limit: 500 });
+    let expiredIntents = 0;
+    for (const i of intents) {
+      if (new Date(i.expiresAt).getTime() + 10 * 60000 < now) {
+        await store.paymentIntents.update(i.id, { status: 'expired', updatedAt: new Date().toISOString() });
+        expiredIntents++;
+      }
+    }
+    const waiting = await store.orders.find({ restaurantId: RID, status: 'awaiting_payment' }, { limit: 500 });
+    let cancelledUnpaid = 0;
+    for (const o of waiting) {
+      if (new Date(o.createdAt).getTime() + 60 * 60000 > now) continue;
+      const open = await store.paymentIntents.find({ restaurantId: RID, orderId: o.id, status: { in: ['created', 'pending', 'approved'] } }, { limit: 5 });
+      if (open.length) continue;
+      await store.orders.update(o.id, { status: 'cancelled', statusHistory: [...o.statusHistory, { status: 'cancelled', timestamp: new Date().toISOString(), note: 'payment:not_completed' }], updatedAt: new Date().toISOString() });
+      cancelledUnpaid++;
+    }
+    return { expiredIntents, cancelledUnpaid };
+  }
 
   // Electronic documents: status queue, retries, and the number typed from Vector POS when issued by hand.
   api.get('/admin/invoices', perm('invoices:manage'), h(async (req, res) => {

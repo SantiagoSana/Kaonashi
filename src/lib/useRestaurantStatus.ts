@@ -7,6 +7,8 @@ export interface RestaurantStatus {
   nearRadiusM: number;
   nearFeeMinor: number;
   waitMinutes: number;
+  /** A payment gateway (Wompi) is configured. */
+  onlinePayments?: boolean;
 }
 
 /** Live operating status (kitchen open, delivery terms). The server enforces the same values on every order. */

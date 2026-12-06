@@ -20,9 +20,10 @@ import {
   Landmark,
   LocateFixed,
   PauseCircle,
+  Globe,
 } from 'lucide-react';
 
-type WebPayment = 'cash' | 'card' | 'qr' | 'transfer';
+type WebPayment = 'cash' | 'card' | 'qr' | 'transfer' | 'online';
 interface Quote { mode: 'own' | 'uber'; distanceM: number; feeMinor: number; cashAllowed: boolean }
 const KNOWN_ERRORS = [
   'PHONE_REQUIRED', 'ADDRESS_REQUIRED', 'ITEM_SOLD_OUT', 'TOO_MANY_OPEN_ORDERS', 'POLICY_NOT_ACCEPTED', 'POLICY_OUTDATED',
@@ -61,7 +62,7 @@ export const Checkout: React.FC = () => {
     deliveryFeeMinor: orderType === 'delivery' ? quote?.feeMinor ?? 0 : 0,
   };
   const basePricing = computePricing(pricingOpts);
-  const pricing = paymentMethod === 'card'
+  const pricing = paymentMethod === 'card' || paymentMethod === 'online'
     ? computePricing({ ...pricingOpts, serviceChargeMinor: cardAdjustmentMinor(basePricing.totalMinor - basePricing.tipMinor) })
     : basePricing;
 
@@ -153,6 +154,12 @@ export const Checkout: React.FC = () => {
 
       const data = await res.json();
       if (!res.ok) setSubmitError(data.error || 'generic');
+      if (res.ok && data.checkoutUrl) {
+        // Online payment: the order waits; the gateway's confirmation (not this page) sends it to the kitchen.
+        clearCart();
+        window.location.href = data.checkoutUrl;
+        return;
+      }
       if (res.ok && data.order) {
         clearCart();
         setOrderSuccess(data.order);
@@ -375,7 +382,8 @@ export const Checkout: React.FC = () => {
                 { id: 'card', icon: CreditCard },
                 { id: 'qr', icon: QrCode },
                 { id: 'transfer', icon: Landmark },
-              ] as const).map(({ id, icon: Icon }) => {
+                ...(status?.onlinePayments ? [{ id: 'online', icon: Globe }] : []),
+              ] as { id: WebPayment; icon: typeof Banknote }[]).map(({ id, icon: Icon }) => {
                 const disabled = id === 'cash' && isUber;
                 const selected = paymentMethod === id;
                 return (

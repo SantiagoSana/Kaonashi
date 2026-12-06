@@ -31,7 +31,7 @@ type SeedProfile = 'kaonashi' | 'demo-academico';
 /** Collections whose documents carry restaurantId. Older documents get it on boot. */
 const TENANT_COLLECTIONS = ['orders', 'menuItems', 'branches', 'reservations'];
 /** Real input that may arrive while a demo database is live; kept when switching to the real profile. */
-const REAL_INPUT_COLLECTIONS = ['orders', 'reservations', 'leads', 'customers', 'payments', 'invoices', 'cashSessions', 'cashMovements'];
+const REAL_INPUT_COLLECTIONS = ['orders', 'reservations', 'leads', 'customers', 'payments', 'invoices', 'cashSessions', 'cashMovements', 'paymentIntents', 'gatewayRefunds'];
 
 export async function ensureSeeded(store: Store): Promise<void> {
   const env = getEnv();

@@ -177,7 +177,9 @@
     "err_CASH_NOT_ALLOWED_FAR": "Las entregas con Uber Envíos no se pagan en efectivo. Elige otro medio.",
     "err_KITCHEN_CLOSED": "La cocina está cerrada en este momento.",
     "err_OUT_OF_RANGE": "Esa dirección queda fuera de nuestro alcance. Escríbenos por WhatsApp.",
-    "err_PAYMENT_METHOD_UNAVAILABLE": "Ese medio de pago no está disponible."
+    "err_PAYMENT_METHOD_UNAVAILABLE": "Ese medio de pago no está disponible.",
+    "pay_online": "Pago en línea",
+    "pay_online_hint": "Tarjeta, Nequi o PSE con Wompi · +4 %"
   },
   "order": {
     "title": "Tu pedido, paso a paso",
@@ -203,7 +205,26 @@
     "dUber": "Tu pedido viaja con Uber Envíos.",
     "payPending": "Pago por confirmar",
     "payPaid": "Pago confirmado",
-    "policyLink": "Política «Tiempos humanos»"
+    "policyLink": "Política «Tiempos humanos»",
+    "payWaitingTitle": "Esperando tu pago",
+    "payWaiting": "Tu pedido llega a la cocina apenas Wompi nos confirme el pago. Puede tardar un momento.",
+    "payFailedTitle": "El pago no se completó",
+    "payFailed": "No se te cobró nada. Puedes intentarlo otra vez.",
+    "payRetry": "Intentar de nuevo",
+    "payNow": "Pagar ahora",
+    "payRetryError": "No pudimos abrir el pago. Inténtalo en un momento.",
+    "st_awaiting_payment": "Esperando el pago",
+    "st_pending_confirmation": "Por confirmar",
+    "st_received": "Recibido",
+    "st_preparing": "En la cocina",
+    "st_quality_check": "Último cuidado",
+    "st_out_for_delivery": "En camino",
+    "st_ready_for_pickup": "Listo para recoger",
+    "st_served": "Servido",
+    "st_delivered": "Entregado",
+    "st_completed": "Completado",
+    "st_cancelled": "Cancelado",
+    "st_refunded": "Reembolsado"
   },
   "landing": {
     "welcomeTitle": "Bienvenido a Kaonashi",
@@ -766,7 +787,19 @@
     "err_ORDER_CLOSED": "La cuenta está cerrada.",
     "err_REFUND_TOO_LARGE": "No se puede devolver más de lo cobrado.",
     "err_NOTHING_CHARGED": "Esta cuenta no tiene cobros.",
-    "err_INVALID_CHARGE": "Revisa los datos del cobro."
+    "err_INVALID_CHARGE": "Revisa los datos del cobro.",
+    "onlineQr": "QR en línea {v}",
+    "onlineQrAlt": "Código QR para pagar en línea",
+    "onlineWaiting": "Que el cliente escanee y pague. Se cobra solo cuando Wompi confirme.",
+    "onlineOpen": "Abrir enlace",
+    "onlineCancel": "Anular enlace",
+    "onlineDeclined": "El pago en línea {ref} fue rechazado.",
+    "err_GATEWAY_UNAVAILABLE": "El pago en línea no está configurado.",
+    "err_GATEWAY_REFUND_DECLINED": "Wompi rechazó la devolución. No se registró nada.",
+    "err_NO_ONLINE_PAYMENT_TO_REFUND": "No hay un pago en línea que cubra ese valor.",
+    "err_REFUND_IN_PROGRESS": "Esa devolución ya está en curso.",
+    "err_REFUND_FAILED_USE_NEW_KEY": "Esa devolución falló. Inténtala de nuevo desde el formulario.",
+    "err_CONFIRMED_BY_GATEWAY": "Los pagos en línea los confirma Wompi."
   },
   "inv": {
     "title": "Documentos electrónicos",
@@ -781,5 +814,14 @@
     "reissue": "Corregir y pedir de nuevo",
     "reissueBtn": "Pedir de nuevo",
     "reissueHint": "Deja el documento vacío para emitirlo sin comprador (POS electrónico)."
+  },
+  "sim": {
+    "badge": "Solo pruebas · sin dinero real",
+    "title": "Pago simulado",
+    "explain": "Aquí iría la pantalla de Wompi. Elige qué pasa con el pago.",
+    "approveCard": "Aprobar con tarjeta",
+    "approveNequi": "Aprobar con Nequi",
+    "decline": "Rechazar",
+    "error": "No se pudo simular el pago."
   }
 }

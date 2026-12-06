@@ -126,7 +126,7 @@ const DeliveryCard: React.FC<{ order: Order; onChange: (o: Order) => void; onRel
         </div>
         <div className="text-right space-y-1">
           <p className="font-mono font-bold">{formatCop(order.totalMinor)}</p>
-          <p className="text-[11px] text-[rgb(var(--muted))]">{t(`checkout.pay_${['cash', 'card', 'qr', 'transfer'].includes(order.paymentMethod) ? order.paymentMethod : 'cash'}`)}</p>
+          <p className="text-[11px] text-[rgb(var(--muted))]">{t(`checkout.pay_${['cash', 'card', 'qr', 'transfer', 'online'].includes(order.paymentMethod) ? order.paymentMethod : 'cash'}`)}</p>
           <p className={`text-[11px] font-semibold ${order.paymentStatus === 'paid' ? 'text-[rgb(var(--jade))]' : 'text-[rgb(var(--accent))]'}`}>
             {order.paymentStatus === 'paid' ? t('dlv.paid') : t('dlv.payPending')}
           </p>
