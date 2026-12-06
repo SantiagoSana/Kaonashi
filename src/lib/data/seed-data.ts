@@ -107,6 +107,19 @@ function dish(d: DishSpec): MenuItem {
   };
 }
 
+// Real dish photos (public/images/menu). Dishes without one fall back to DishArt.
+export const DISH_PHOTOS: Record<string, string> = {
+  dish_gyozas_nausicaa: '/images/menu/gyozas-nausicaa.webp',
+  dish_alitas_howl: '/images/menu/alitas-howl.webp',
+  dish_calcifer_maki: '/images/menu/calcifer-maki.webp',
+  dish_nabo_maki: '/images/menu/nabo-maki.webp',
+  ramen_mononoke: '/images/menu/ramen-mononoke.webp',
+  ramen_chihiro: '/images/menu/ramen-chihiro.webp',
+  dish_arroz_porco_rosso: '/images/menu/arroz-porco-rosso.webp',
+  dish_totoro_bao: '/images/menu/totoro-bao.webp',
+  retail_cafe_kaonashi: '/images/menu/cafe-kaonashi.webp',
+};
+
 const RAMEN_BASE = ['Caldo tonkotsu-miso', 'Fideos artesanales', 'Shiitake', 'Naruto', 'Alga nori', 'Nitamago', 'Vegetales'];
 const RAMEN_ALLERGENS = ['gluten', 'soy', 'egg', 'fish'];
 
@@ -494,7 +507,7 @@ export function getMenuItems(): MenuItem[] {
       descriptions: { es: '', en: '', ja: '' }, ingredients: [], allergens: ['gluten'], price: 15000,
     }),
   ];
-  return items.map((item, i) => ({ ...item, sortOrder: i }));
+  return items.map((item, i) => ({ ...item, sortOrder: i, imageUrl: DISH_PHOTOS[item.id] }));
 }
 
 export function getSeedData() {

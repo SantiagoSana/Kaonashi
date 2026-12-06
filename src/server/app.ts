@@ -9,6 +9,7 @@ import { getCookieName } from '../lib/cookies';
 import { verifyQrSignature, computeQrSignature, generateShortCode } from '../lib/qr';
 import { verifyPassword, hashPassword } from '../lib/security/password';
 import { computePricing } from '../lib/pricing';
+import { DISH_PHOTOS } from '../lib/data/seed-data';
 import { resolveModifiers } from '../lib/modifiers';
 import { NEAR_DELIVERY_FEE_MINOR, cardAdjustmentMinor } from '../lib/business';
 import { exportToCsv, parseCsv } from '../lib/csv';
@@ -396,7 +397,10 @@ export async function createApp() {
   // ------------------------------------------------------------------ Menu (public read, staff write)
   api.get('/menu', h(async (req, res) => {
     const store = await S();
-    const items = (await store.menuItems.find(undefined, { orderBy: 'category' })).sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+    // Photos are static assets: fill them in for menus seeded before the photos existed.
+    const items = (await store.menuItems.find(undefined, { orderBy: 'category' }))
+      .map((i) => (i.imageUrl || !DISH_PHOTOS[i.id] ? i : { ...i, imageUrl: DISH_PHOTOS[i.id] }))
+      .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
     const isStaff = req.auth?.kind === 'staff';
     const inventory = isStaff ? await store.inventoryItems.find() : [];
     res.json({ items: isStaff ? items : items.map(({ cost, ...rest }) => rest), inventory });
