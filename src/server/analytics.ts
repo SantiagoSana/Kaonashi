@@ -504,22 +504,24 @@ export async function inventoryAnalytics(store: Store) {
     store.sql(`SELECT data FROM docs WHERE collection = 'inventoryItems'`),
     store.sql(
       `WITH li AS (
-         SELECT i->>'menuItemId' AS mid, (i->>'qty')::numeric AS qty
+         SELECT i->>'menuItemId' AS mid, (i->>'qty')::numeric AS qty, coalesce(i->'selectedModifiers', '[]'::jsonb) AS mods
          FROM docs o, jsonb_array_elements(o.data->'items') i
          WHERE o.collection = 'orders' AND o.data->>'createdAt' >= $1 AND o.data->>'status' NOT IN ('cancelled', 'refunded'))
        SELECT r.data->>'sku' AS sku, sum(li.qty * (r.data->>'qty')::numeric) AS used
-       FROM li JOIN docs r ON r.collection = 'recipeLines' AND r.data->>'menuItemId' = li.mid GROUP BY 1`,
+       FROM li JOIN docs r ON r.collection = 'recipeLines' AND r.data->>'menuItemId' = li.mid
+         AND (r.data->>'modifierId' IS NULL OR li.mods @> jsonb_build_array(jsonb_build_object('id', r.data->>'modifierId'))) GROUP BY 1`,
       [from28]
     ),
     store.sql(
       `WITH li AS (
          SELECT to_char((o.data->>'createdAt')::timestamptz AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS day,
                 extract(isodow FROM (o.data->>'createdAt')::timestamptz AT TIME ZONE '${TZ}')::int AS dow,
-                i->>'menuItemId' AS mid, (i->>'qty')::numeric AS qty
+                i->>'menuItemId' AS mid, (i->>'qty')::numeric AS qty, coalesce(i->'selectedModifiers', '[]'::jsonb) AS mods
          FROM docs o, jsonb_array_elements(o.data->'items') i
          WHERE o.collection = 'orders' AND o.data->>'createdAt' >= $1 AND o.data->>'status' NOT IN ('cancelled', 'refunded'))
        SELECT li.day, li.dow, r.data->>'sku' AS sku, sum(li.qty * (r.data->>'qty')::numeric) AS used
-       FROM li JOIN docs r ON r.collection = 'recipeLines' AND r.data->>'menuItemId' = li.mid GROUP BY 1, 2, 3 ORDER BY 1`,
+       FROM li JOIN docs r ON r.collection = 'recipeLines' AND r.data->>'menuItemId' = li.mid
+         AND (r.data->>'modifierId' IS NULL OR li.mods @> jsonb_build_array(jsonb_build_object('id', r.data->>'modifierId'))) GROUP BY 1, 2, 3 ORDER BY 1`,
       [from28]
     ),
   ]);

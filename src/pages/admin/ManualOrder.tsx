@@ -31,7 +31,14 @@ export const ManualOrder: React.FC = () => {
   const [created, setCreated] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/menu').then((r) => r.json()).then((d) => setMenu((d.items || d.menu || []).filter((m: MenuItem) => m.available)));
+    // Dishes and options whose ingredients ran out today are left out, as on the web.
+    fetch('/api/menu').then((r) => r.json()).then((d) =>
+      setMenu(
+        (d.items || d.menu || [])
+          .filter((m: MenuItem) => m.available && !m.soldOutToday)
+          .map((m: MenuItem) => (m.soldOutModifiers?.length ? { ...m, modifiers: (m.modifiers || []).filter((x) => !m.soldOutModifiers!.includes(x.id)) } : m))
+      )
+    );
   }, []);
 
   const results = useMemo(() => {

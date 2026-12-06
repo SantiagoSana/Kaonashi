@@ -27,7 +27,8 @@ export const Menu: React.FC = () => {
   useEffect(() => {
     fetch('/api/menu')
       .then((r) => r.json())
-      .then((d) => setDishes(d.items || []))
+      // A dish whose ingredients ran out today shows as sold out, like one the kitchen switched off.
+      .then((d) => setDishes((d.items || []).map((m: MenuItem) => (m.soldOutToday ? { ...m, available: false } : m))))
       .catch(() => {});
 
     fetch('/api/track', {
@@ -60,13 +61,14 @@ export const Menu: React.FC = () => {
 
   const openDish = (dish: MenuItem) => {
     setSelectedDish(dish);
-    setChoices(resolveModifiers(dish, []).map((m) => m.id));
+    const out = dish.soldOutModifiers || [];
+    setChoices(resolveModifiers({ ...dish, modifiers: (dish.modifiers || []).filter((m) => !out.includes(m.id)) }, []).map((m) => m.id));
   };
 
   const toggleChoice = (dish: MenuItem, modId: string) => {
     const mod = dish.modifiers?.find((m) => m.id === modId);
     const group = dish.modifierGroups?.find((g) => g.id === mod?.group);
-    if (!mod || !group) return;
+    if (!mod || !group || dish.soldOutModifiers?.includes(modId)) return;
     setChoices((prev) => {
       const inGroup = prev.filter((id) => dish.modifiers?.find((m) => m.id === id)?.group === group.id);
       if (prev.includes(modId)) {
@@ -281,17 +283,19 @@ export const Menu: React.FC = () => {
                   <div className="flex flex-wrap gap-2">
                     {opts.map((o) => {
                       const on = choices.includes(o.id);
+                      const gone = selectedDish.soldOutModifiers?.includes(o.id);
                       return (
                         <button
                           key={o.id}
                           type="button"
+                          disabled={gone}
                           role={g.max === 1 ? 'radio' : 'checkbox'}
                           aria-checked={on}
                           onClick={() => toggleChoice(selectedDish, o.id)}
-                          className={`px-3 py-1.5 rounded-full text-xs border transition-all ${on ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))]/15 text-[rgb(var(--text))] font-semibold' : 'border-white/10 text-[rgb(var(--muted))] hover:text-[rgb(var(--text))]'}`}
+                          className={`px-3 py-1.5 rounded-full text-xs border transition-all disabled:opacity-40 disabled:line-through ${on ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))]/15 text-[rgb(var(--text))] font-semibold' : 'border-white/10 text-[rgb(var(--muted))] hover:text-[rgb(var(--text))]'}`}
                         >
                           {o.name}
-                          {o.priceMinor > 0 && <span className="text-[rgb(var(--primary))]"> +<Price amountMinor={o.priceMinor} /></span>}
+                          {gone ? <span> · {t('menu.soldOutToday')}</span> : o.priceMinor > 0 && <span className="text-[rgb(var(--primary))]"> +<Price amountMinor={o.priceMinor} /></span>}
                         </button>
                       );
                     })}

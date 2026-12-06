@@ -130,6 +130,7 @@ export const MenuAdmin: React.FC = () => {
                     >
                       {item.available ? 'Disponible' : 'Agotado (86)'}
                     </button>
+                    {item.available && item.soldOutToday && <span className="block mt-1 text-[10px] text-amber-400">{t('inv2.soldOutByStock')}</span>}
                   </td>
                   <td className="py-3 px-3 text-right">
                     {editingId !== item.id && (

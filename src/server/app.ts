@@ -18,11 +18,13 @@ import { dispatchInvoice, getInvoicingProvider, retryPendingInvoices } from './i
 import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './payment-gateway';
 import { exportToCsv, parseCsv } from '../lib/csv';
 import type { Permission } from '../lib/security/authorize';
-import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund } from '../lib/types';
-import { TILL_METHODS } from '../lib/types';
+import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund, InventoryItem, InventoryMovement, RecipeLine } from '../lib/types';
+import { TILL_METHODS, WASTE_REASONS } from '../lib/types';
 import type { TenderInput } from '../lib/pos';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
+import { applySale, restoreSale, StockError, menuAvailability, recipesOf, inventoryOf, syncDishCosts, inventoryMovement } from './inventory';
+import { averageCost, dishCostOf, round3, stockState, starterInventory, starterRecipes, INVENTORY_UNITS } from '../lib/inventory';
 import {
   audit, verifyAuditChain, loadSession, requirePerm, requireCustomer, startSession, endSession, rateLimit, tooMany,
   clearRate, ipHashOf, setCookie, clearCookie, hashOtp, sendEmail, emailIsSimulated, emailProvider, otpEmail, verifyGoogleIdToken,
@@ -416,8 +418,234 @@ export async function createApp() {
       .map((i) => (i.imageUrl || !DISH_PHOTOS[i.id] ? i : { ...i, imageUrl: DISH_PHOTOS[i.id] }))
       .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
     const isStaff = req.auth?.kind === 'staff';
-    const inventory = isStaff ? await store.inventoryItems.find() : [];
-    res.json({ items: isStaff ? items : items.map(({ cost, ...rest }) => rest), inventory });
+    // "Sold out today": computed from the counted stock, never stored, so a purchase or a count brings the dish back.
+    const out = await menuAvailability(store, RID, items);
+    const withStock = items.map((i) => (out[i.id] ? { ...i, soldOutToday: out[i.id].soldOut, soldOutModifiers: out[i.id].soldOutModifiers } : i));
+    const inventory = isStaff ? await inventoryOf(store, RID) : [];
+    res.json({ items: isStaff ? withStock : withStock.map(({ cost, ...rest }) => rest), inventory });
+  }));
+
+  // ------------------------------------------------------------------ Inventory: items, purchases, waste, counts, recipes and food cost
+  const qtySchema = z.number().finite().positive().max(1_000_000);
+  const keySchema = z.string().trim().min(8).max(80).optional();
+
+  /** The same form sent twice (double tap, retry) records once: its movements carry the client key. */
+  async function movementsByKey(store: Store, key: string | undefined, q?: any) {
+    if (!key) return null;
+    const found = await store.inventoryMovements.find({ restaurantId: RID, key }, { limit: 200 }, q);
+    return found.length ? found : null;
+  }
+
+  const inventoryView = (i: InventoryItem) => ({ ...i, state: stockState(i) });
+
+  api.get('/admin/inventory', perm('inventory:read'), h(async (_req, res) => {
+    const store = await S();
+    const items = (await inventoryOf(store, RID)).map(inventoryView);
+    const alerts = items.filter((i) => i.active !== false && (i.state === 'low' || i.state === 'out'));
+    const valueMinor = Math.round(items.reduce((a, i) => a + Math.max(0, i.onHand) * (i.unitCost || 0), 0));
+    res.json({ items, alerts, valueMinor, units: INVENTORY_UNITS, wasteReasons: WASTE_REASONS });
+  }));
+
+  const itemSchema = z.object({
+    name: z.string().trim().min(2).max(80),
+    unit: z.enum(INVENTORY_UNITS),
+    parLevel: z.number().finite().min(0).max(1_000_000).default(0),
+    supplier: z.string().trim().max(80).default(''),
+    perishable: z.boolean().default(false),
+    shelfLifeDays: z.number().int().min(0).max(3650).default(0),
+  });
+  api.post('/admin/inventory/items', perm('inventory:adjust'), h(async (req, res) => {
+    const store = await S();
+    const p = itemSchema.extend({ sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{2,30}$/).optional() }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_ITEM' });
+    const a = req.auth!;
+    const sku = p.data.sku || p.data.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 30);
+    if (await store.inventoryItems.findOne({ restaurantId: RID, sku })) return res.status(409).json({ error: 'SKU_TAKEN' });
+    const nowIso = new Date().toISOString();
+    const { sku: _s, ...rest } = p.data;
+    const item: InventoryItem = { restaurantId: RID, id: `inv_${crypto.randomUUID().slice(0, 12)}`, sku, ...rest, parLevel: round3(rest.parLevel), onHand: 0, unitCost: 0, lots: [], countedAt: null, active: true, createdAt: nowIso, updatedAt: nowIso };
+    await store.inventoryItems.create(item);
+    await audit(store, { actor: a.userId, role: a.role, action: 'inventory.item_create', resource: item.id, outcome: 'success', ipHash: ipHashOf(req), after: { sku, name: item.name, unit: item.unit } });
+    res.json({ item: inventoryView(item) });
+  }));
+
+  api.patch('/admin/inventory/items/:id', perm('inventory:adjust'), h(async (req, res) => {
+    const store = await S();
+    const p = itemSchema.partial().extend({ active: z.boolean().optional() }).safeParse(req.body);
+    if (!p.success || !Object.keys(p.data).length) return res.status(400).json({ error: 'INVALID_ITEM' });
+    const a = req.auth!;
+    const item = await store.inventoryItems.get(req.params.id);
+    if (!mine(item)) return res.status(404).json({ error: 'ITEM_NOT_FOUND' });
+    // Recipes and the ledger are written in the item's unit: once it has moved, the unit stays.
+    if (p.data.unit && p.data.unit !== item.unit && (await store.inventoryMovements.findOne({ restaurantId: RID, itemId: item.id }))) return res.status(409).json({ error: 'UNIT_LOCKED' });
+    const patch = { ...p.data, ...(p.data.parLevel !== undefined ? { parLevel: round3(p.data.parLevel) } : {}), updatedAt: new Date().toISOString() };
+    const updated = await store.inventoryItems.update(item.id, patch);
+    const before = Object.fromEntries(Object.keys(p.data).map((k) => [k, (item as any)[k]]));
+    await audit(store, { actor: a.userId, role: a.role, action: 'inventory.item_update', resource: item.id, outcome: 'success', ipHash: ipHashOf(req), before, after: p.data });
+    res.json({ item: inventoryView(updated) });
+  }));
+
+  /** First run: loads a suggested catalog and recipes for the 2026-I menu. Nothing is counted, so nothing is blocked. */
+  api.post('/admin/inventory/starter', perm('inventory:adjust'), h(async (req, res) => {
+    const store = await S();
+    const a = req.auth!;
+    const r = await store.tx(async (q) => {
+      if (await store.inventoryItems.findOne({ restaurantId: RID }, q)) return { code: 409, error: 'INVENTORY_NOT_EMPTY' } as const;
+      const nowIso = new Date().toISOString();
+      const items = starterInventory().map((i) => ({ ...i, restaurantId: RID, createdAt: nowIso, updatedAt: nowIso }));
+      const menuIds = new Set((await store.menuItems.find({ restaurantId: RID }, {}, q)).map((m) => m.id));
+      const recipes = starterRecipes().filter((r) => menuIds.has(r.menuItemId)).map((r) => ({ ...r, id: r.id!, restaurantId: RID, createdAt: nowIso }));
+      await store.inventoryItems.insertMany(items, q);
+      await store.recipeLines.insertMany(recipes as any, q);
+      return { code: 200, items: items.length, recipes: recipes.length } as const;
+    });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    await audit(store, { actor: a.userId, role: a.role, action: 'inventory.starter_load', resource: RID, outcome: 'success', ipHash: ipHashOf(req), details: { items: r.items, recipes: r.recipes } });
+    res.json({ ok: true, items: r.items, recipes: r.recipes });
+  }));
+
+  api.post('/admin/inventory/purchase', perm('inventory:adjust'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({
+      supplier: z.string().trim().min(2).max(80),
+      documentRef: z.string().trim().max(60).optional(),
+      key: keySchema,
+      // What the supplier's bill says for each line: quantity and what was paid for it.
+      lines: z.array(z.object({ itemId: z.string().max(60), qty: qtySchema, totalCostMinor: z.number().int().min(0).max(100_000_000) })).min(1).max(60),
+    }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_PURCHASE' });
+    const a = req.auth!;
+    const r = await store.tx(async (q) => {
+      const prior = await movementsByKey(store, p.data.key, q);
+      if (prior) return { code: 200, movements: prior, replay: true } as const;
+      const nowIso = new Date().toISOString();
+      const out: InventoryMovement[] = [];
+      for (const l of p.data.lines) {
+        const i = await store.inventoryItems.getForUpdate(l.itemId, q);
+        if (!mine(i)) return { code: 404, error: 'ITEM_NOT_FOUND' } as const;
+        const qty = round3(l.qty);
+        const unitCost = Math.round((l.totalCostMinor / qty) * 100) / 100;
+        const onHand = round3(i.onHand + qty);
+        await store.inventoryItems.update(i.id, { onHand, unitCost: averageCost(i.onHand, i.unitCost, qty, unitCost), supplier: p.data.supplier, updatedAt: nowIso }, q);
+        const m = inventoryMovement(RID, i, { kind: 'purchase', qtyDelta: qty, onHandAfter: onHand, unitCostMinor: unitCost, valueMinor: l.totalCostMinor, supplier: p.data.supplier, documentRef: p.data.documentRef, key: p.data.key, createdBy: a.userId, createdAt: nowIso });
+        await store.inventoryMovements.create(m, q);
+        out.push(m);
+      }
+      await syncDishCosts(store, q, RID);
+      return { code: 200, movements: out, replay: false } as const;
+    });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    if (!r.replay) await audit(store, { actor: a.userId, role: a.role, action: 'inventory.purchase', resource: p.data.documentRef || p.data.supplier, outcome: 'success', ipHash: ipHashOf(req), details: { lines: r.movements.length, totalMinor: r.movements.reduce((x, m) => x + m.valueMinor, 0), supplier: p.data.supplier } });
+    res.json({ ok: true, movements: r.movements, replay: r.replay });
+  }));
+
+  api.post('/admin/inventory/waste', perm('inventory:adjust'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ itemId: z.string().max(60), qty: qtySchema, reason: z.enum(WASTE_REASONS), note: z.string().trim().max(200).optional(), key: keySchema })
+      .refine((x) => x.reason !== 'other' || (x.note && x.note.length >= 3), { path: ['note'] }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_WASTE' });
+    const a = req.auth!;
+    const r = await store.tx(async (q) => {
+      const prior = await movementsByKey(store, p.data.key, q);
+      if (prior) return { code: 200, movement: prior[0], replay: true } as const;
+      const i = await store.inventoryItems.getForUpdate(p.data.itemId, q);
+      if (!mine(i)) return { code: 404, error: 'ITEM_NOT_FOUND' } as const;
+      const qty = round3(p.data.qty);
+      const onHand = round3(i.onHand - qty);
+      await store.inventoryItems.update(i.id, { onHand, updatedAt: new Date().toISOString() }, q);
+      const m = inventoryMovement(RID, i, { kind: 'waste', qtyDelta: -qty, onHandAfter: onHand, valueMinor: -Math.round(qty * i.unitCost), reason: p.data.reason, note: p.data.note, key: p.data.key, createdBy: a.userId });
+      await store.inventoryMovements.create(m, q);
+      return { code: 200, movement: m, replay: false } as const;
+    });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    if (!r.replay) await audit(store, { actor: a.userId, role: a.role, action: 'inventory.waste', resource: r.movement.itemId, outcome: 'success', ipHash: ipHashOf(req), details: { qty: -r.movement.qtyDelta, reason: r.movement.reason, valueMinor: r.movement.valueMinor } });
+    res.json({ ok: true, movement: r.movement, replay: r.replay });
+  }));
+
+  /** Physical count: what is on the shelf replaces the system figure, and the difference is recorded. */
+  api.post('/admin/inventory/count', perm('inventory:adjust'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ lines: z.array(z.object({ itemId: z.string().max(60), countedQty: z.number().finite().min(0).max(1_000_000) })).min(1).max(300), note: z.string().trim().max(200).optional(), key: keySchema }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_COUNT' });
+    const a = req.auth!;
+    const r = await store.tx(async (q) => {
+      const prior = await movementsByKey(store, p.data.key, q);
+      if (prior) return { code: 200, movements: prior, replay: true } as const;
+      const nowIso = new Date().toISOString();
+      const out: InventoryMovement[] = [];
+      for (const l of p.data.lines) {
+        const i = await store.inventoryItems.getForUpdate(l.itemId, q);
+        if (!mine(i)) return { code: 404, error: 'ITEM_NOT_FOUND' } as const;
+        const counted = round3(l.countedQty);
+        const delta = round3(counted - i.onHand);
+        await store.inventoryItems.update(i.id, { onHand: counted, countedAt: nowIso, updatedAt: nowIso }, q);
+        const m = inventoryMovement(RID, i, { kind: 'count', qtyDelta: delta, onHandAfter: counted, countedQty: counted, valueMinor: Math.round(delta * i.unitCost), note: p.data.note, key: p.data.key, createdBy: a.userId, createdAt: nowIso });
+        await store.inventoryMovements.create(m, q);
+        out.push(m);
+      }
+      return { code: 200, movements: out, replay: false } as const;
+    });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    if (!r.replay) await audit(store, { actor: a.userId, role: a.role, action: 'inventory.count', resource: RID, outcome: 'success', ipHash: ipHashOf(req), details: { lines: r.movements.length, differenceValueMinor: r.movements.reduce((x, m) => x + m.valueMinor, 0) } });
+    res.json({ ok: true, movements: r.movements, replay: r.replay });
+  }));
+
+  api.get('/admin/inventory/movements', perm('inventory:read'), h(async (req, res) => {
+    const store = await S();
+    const where: Record<string, any> = { restaurantId: RID };
+    if (typeof req.query.itemId === 'string') where.itemId = req.query.itemId.slice(0, 60);
+    if (typeof req.query.kind === 'string' && ['purchase', 'waste', 'count', 'sale', 'sale_reversal'].includes(req.query.kind)) where.kind = req.query.kind;
+    const movements = await store.inventoryMovements.find(where, { orderBy: 'createdAt', desc: true, limit: 200 });
+    res.json({ movements });
+  }));
+
+  api.get('/admin/recipes', perm('inventory:read'), h(async (_req, res) => {
+    const store = await S();
+    const [menu, recipes, inventory] = await Promise.all([store.menuItems.find({ restaurantId: RID }), recipesOf(store, RID), inventoryOf(store, RID)]);
+    const out = await menuAvailability(store, RID, menu);
+    const dishes = menu
+      .sort((x, y) => (x.sortOrder ?? 999) - (y.sortOrder ?? 999))
+      .map((m) => ({
+        id: m.id, name: m.names.es, category: m.category, price: m.price,
+        modifiers: (m.modifiers || []).map((x) => ({ id: x.id, name: x.name, group: x.group })),
+        lines: recipes.filter((r) => r.menuItemId === m.id).map(({ sku, qty, modifierId }) => ({ sku, qty, modifierId: modifierId || null })),
+        cost: dishCostOf(m, recipes, inventory),
+        availability: out[m.id] || null,
+      }));
+    res.json({ dishes });
+  }));
+
+  api.put('/admin/recipes/:menuItemId', perm('inventory:adjust'), h(async (req, res) => {
+    const store = await S();
+    const p = z.object({ lines: z.array(z.object({ sku: z.string().max(40), qty: qtySchema, modifierId: z.string().max(40).nullable().optional() })).max(40) }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_RECIPE' });
+    const a = req.auth!;
+    const r = await store.tx(async (q) => {
+      const dish = await store.menuItems.get(req.params.menuItemId, q);
+      if (!mine(dish)) return { code: 404, error: 'ITEM_NOT_FOUND' } as const;
+      const skus = new Set((await inventoryOf(store, RID, q)).map((i) => i.sku));
+      const mods = new Set((dish.modifiers || []).map((x) => x.id));
+      for (const l of p.data.lines) {
+        if (!skus.has(l.sku)) return { code: 400, error: 'UNKNOWN_SKU' } as const;
+        if (l.modifierId && !mods.has(l.modifierId)) return { code: 400, error: 'UNKNOWN_OPTION' } as const;
+      }
+      const old = await recipesOf(store, RID, q).then((all) => all.filter((x) => x.menuItemId === dish.id));
+      for (const o of old) await store.recipeLines.delete(o.id!, q);
+      // One line per item and option: repeated lines add up.
+      const merged = new Map<string, RecipeLine>();
+      for (const l of p.data.lines) {
+        const k = `${l.sku}|${l.modifierId || ''}`;
+        const prev = merged.get(k);
+        merged.set(k, { restaurantId: RID, menuItemId: dish.id, sku: l.sku, modifierId: l.modifierId || null, qty: round3((prev?.qty || 0) + l.qty) });
+      }
+      const nowIso = new Date().toISOString();
+      for (const l of merged.values()) await store.recipeLines.create({ ...l, id: `rcp_${crypto.randomUUID().slice(0, 12)}`, createdAt: nowIso } as any, q);
+      await syncDishCosts(store, q, RID);
+      return { code: 200, before: old.map(({ sku, qty, modifierId }) => ({ sku, qty, modifierId: modifierId || null })), after: [...merged.values()].map(({ sku, qty, modifierId }) => ({ sku, qty, modifierId })) } as const;
+    });
+    if (r.code !== 200) return res.status(r.code).json({ error: r.error });
+    await audit(store, { actor: a.userId, role: a.role, action: 'recipe.update', resource: req.params.menuItemId, outcome: 'success', ipHash: ipHashOf(req), before: { lines: r.before }, after: { lines: r.after } });
+    res.json({ ok: true, lines: r.after });
   }));
 
   api.post('/menu/:id/toggle-86', perm('menu:toggle_86'), h(async (req, res) => {
@@ -788,15 +1016,13 @@ export async function createApp() {
           await store.menuItems.update(l.item.id, { stock: left, ...(left <= 0 ? { available: false } : {}) }, q);
         }
       }
-      await q(
-        `WITH use AS (
-           SELECT r.data->>'sku' AS sku, sum((r.data->>'qty')::numeric * x.qty) AS used
-           FROM jsonb_to_recordset($1::jsonb) AS x(id text, qty int)
-           JOIN docs r ON r.collection = 'recipeLines' AND r.data->>'menuItemId' = x.id GROUP BY 1)
-         UPDATE docs i SET data = jsonb_set(i.data, '{onHand}', to_jsonb(round(greatest(0, (i.data->>'onHand')::numeric - use.used), 3)))
-         FROM use WHERE i.collection = 'inventoryItems' AND i.data->>'sku' = use.sku`,
-        [JSON.stringify(lines.map((l) => ({ id: l.item.id, qty: l.qty })))]
-      );
+      // Ingredients, from the recipe of each dish and option, for every channel (web, till, phone, apps).
+      try {
+        await applySale(store, q, RID, orderId, lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty, modifierIds: (l.selectedModifiers || []).map((m: { id: string }) => m.id) })), ctx.createdBy || 'customer');
+      } catch (err) {
+        if (err instanceof StockError) throw new CodedError('ITEM_SOLD_OUT');
+        throw err;
+      }
 
       if (coupon && pricing.totalDiscountMinor > 0) {
         await store.coupons.increment(coupon.id, { redeemedCount: 1 }, q);
@@ -1000,11 +1226,12 @@ export async function createApp() {
         patch.delivery = d;
       }
       if (status === 'cancelled') {
-        // Restore per-dish stock.
+        // Restore per-dish stock and the ingredients the order took.
         for (const it of order.items) {
           const m = await store.menuItems.get(it.menuItemId, q);
           if (m && typeof m.stock === 'number') await store.menuItems.update(m.id, { stock: m.stock + it.qty, available: true }, q);
         }
+        await restoreSale(store, q, RID, order.id, a.userId);
       }
       const updated = await store.orders.update(order.id, patch, q);
       return { code: 200, order: updated, from: order.status };
@@ -1636,7 +1863,10 @@ export async function createApp() {
       if (new Date(o.createdAt).getTime() + 60 * 60000 > now) continue;
       const open = await store.paymentIntents.find({ restaurantId: RID, orderId: o.id, status: { in: ['created', 'pending', 'approved'] } }, { limit: 5 });
       if (open.length) continue;
-      await store.orders.update(o.id, { status: 'cancelled', statusHistory: [...o.statusHistory, { status: 'cancelled', timestamp: new Date().toISOString(), note: 'payment:not_completed' }], updatedAt: new Date().toISOString() });
+      await store.tx(async (q) => {
+        await store.orders.update(o.id, { status: 'cancelled', statusHistory: [...o.statusHistory, { status: 'cancelled', timestamp: new Date().toISOString(), note: 'payment:not_completed' }], updatedAt: new Date().toISOString() }, q);
+        await restoreSale(store, q, RID, o.id, 'system:cron');
+      });
       cancelledUnpaid++;
     }
     return { expiredIntents, cancelledUnpaid };

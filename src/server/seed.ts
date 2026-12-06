@@ -29,9 +29,9 @@ function mulberry32(seed: number) {
 
 type SeedProfile = 'kaonashi' | 'demo-academico';
 /** Collections whose documents carry restaurantId. Older documents get it on boot. */
-const TENANT_COLLECTIONS = ['orders', 'menuItems', 'branches', 'reservations'];
+const TENANT_COLLECTIONS = ['orders', 'menuItems', 'branches', 'reservations', 'inventoryItems', 'recipeLines'];
 /** Real input that may arrive while a demo database is live; kept when switching to the real profile. */
-const REAL_INPUT_COLLECTIONS = ['orders', 'reservations', 'leads', 'customers', 'payments', 'invoices', 'cashSessions', 'cashMovements', 'paymentIntents', 'gatewayRefunds'];
+const REAL_INPUT_COLLECTIONS = ['orders', 'reservations', 'leads', 'customers', 'payments', 'invoices', 'cashSessions', 'cashMovements', 'paymentIntents', 'gatewayRefunds', 'inventoryItems', 'recipeLines', 'inventoryMovements'];
 
 export async function ensureSeeded(store: Store): Promise<void> {
   const env = getEnv();
@@ -669,6 +669,8 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
       return { lotId: `${it.sku}-L${k + 1}`, receivedAt: iso(received), qty: Math.round((it.onHand / nLots) * 10) / 10, expiry: iso(received + it.shelfLifeDays * dayMs) };
     });
     (it as any).branchId = 'branch_central';
+    it.countedAt = iso(now.getTime() - dayMs); // the demo stock counts as counted yesterday
+    it.active = true;
   });
   const recipes = recipesPre;
 
