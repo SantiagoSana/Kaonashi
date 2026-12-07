@@ -31,10 +31,12 @@
   --color-borde: var(--color-bronce);
   --color-texto: var(--color-shoji);
   --color-texto-grande-suave: var(--color-vapor);
-  --color-acento: var(--color-linterna);
+  --color-acento: var(--color-linterna);          /* primary button fill */
+  --color-acento-borde: var(--color-linterna);    /* primary button edge (visible when the fill dims) */
   --color-acento-texto: var(--color-linterna-clara);
   --color-acento-hover: var(--color-linterna-clara);
   --color-sobre-acento: var(--color-laca);
+  --color-indicador: var(--color-linterna);       /* active tab underline, selected option edge */
   --color-foco: var(--color-linterna);
   --color-resplandor: rgb(226 162 74 / 0.28);
   --color-error: var(--color-ciruela);
@@ -97,9 +99,14 @@
 [data-cocina='cerrada'] {
   /* The change is a color swap: animate it with transition-colors duration-(--duracion-lenta);
      with reduced motion the swap is instant and the dimmed state still applies. */
-  --color-acento: var(--color-bronce);
+  /* No amber fill: a bronze fill would leave its label under 7:1. The primary button
+     turns into a quiet dark button with a bronze edge and shoji label (11:1). */
+  --color-acento: var(--color-madera-alta);
+  --color-acento-borde: var(--color-bronce);
   --color-acento-texto: var(--color-shoji);
-  --color-acento-hover: var(--color-bronce);
+  --color-acento-hover: var(--color-hollin);
+  --color-sobre-acento: var(--color-shoji);
+  --color-indicador: var(--color-bronce);
   --color-resplandor: rgb(138 106 68 / 0.14);
   --shadow-linterna: 0 0 56px 4px var(--color-resplandor);
   /* --color-foco stays amber: keyboard focus must stay obvious. */

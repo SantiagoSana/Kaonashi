@@ -45,10 +45,12 @@ Principios:
 | `border-borde` | bronce | igual |
 | `text-texto` | shoji | igual |
 | `text-texto-grande-suave` | vapor | igual |
-| `bg-acento` | linterna | **bronce** |
+| `bg-acento` (relleno del botón principal) | linterna | **madera-alta** |
+| `border-acento-borde` (borde del botón principal) | linterna | **bronce** |
 | `text-acento-texto` | linterna-clara | **shoji** |
-| `bg-acento-hover` | linterna-clara | **bronce** |
-| `text-sobre-acento` | laca | igual |
+| `bg-acento-hover` | linterna-clara | **hollin** |
+| `text-sobre-acento` | laca | **shoji** |
+| `border-indicador` (pestaña activa, opción elegida) | linterna | **bronce** |
 | `outline-foco` | linterna | **igual (el foco nunca se apaga)** |
 | `resplandor` (`shadow-linterna`) | ámbar al 28 % | bronce al 14 % |
 | `text-error` / `text-exito` | ciruela / musgo | igual |
@@ -133,7 +135,7 @@ Escala de uso habitual: 4, 8, 12, 16, 20, 24, 32, 48, 64. Para separar filas de 
 | `rounded-hoja` | 20 px | Tarjetas, hojas inferiores, diálogos |
 | `rounded-foto` | 20 px | Fotos con marco |
 | `rounded-campo` | 14 px | Campos de formulario |
-| círculo | 50 % | Fotos «luna» y miniaturas |
+| círculo | 50 % | Solo fotos «luna» (fondo oscuro), grandes o en miniatura. Las fotos de fondo claro nunca se recortan en círculo |
 
 Los radios dependen de la jerarquía: lo que se toca es una píldora, lo que contiene es una hoja. No hay un radio único para todo.
 
@@ -191,7 +193,7 @@ Cuando haya fotos nuevas sobre fondo oscuro, se muestran sin marco con `foto-lun
 
 Se activa cuando el interruptor de Operación está apagado (`useRestaurantStatus().kitchenOpen === false`, el mismo dato que ya valida el servidor). La raíz de la página recibe `data-cocina="cerrada"` y los tokens hacen el resto:
 
-- **La linterna se atenúa:** el acento pasa de ámbar a bronce, los precios a shoji y el resplandor a bronce tenue al 14 %.
+- **La linterna se atenúa:** no queda ningún relleno ámbar. El botón principal pasa a madera-alta con borde bronce y texto shoji (11:1); los indicadores activos, a bronce; los precios, a shoji, y el resplandor, a bronce tenue al 14 %. No se usa un relleno bronce con texto oscuro porque daría solo 5:1.
 - **El foco del teclado sigue en ámbar.** Es accesibilidad, no atmósfera.
 - La carta se puede seguir recorriendo. Los botones «Agregar» se reemplazan por el precio, en vez de quedar deshabilitados: un botón gris confunde más que su ausencia.
 - La barra inferior cambia el pedido por el mensaje y el botón al horario.
@@ -231,12 +233,12 @@ Cálido, íntimo y breve. «No es blando. No es lento. Es contenido. Es cuidado.
 
 | Componente | Receta |
 | :--- | :--- |
-| Botón principal | `bg-acento text-sobre-acento rounded-pildora min-h-toque px-6 text-precio font-bold hover:bg-acento-hover foco-linterna` |
+| Botón principal | `bg-acento text-sobre-acento border-2 border-acento-borde rounded-pildora min-h-toque px-6 text-precio font-bold hover:bg-acento-hover foco-linterna` |
 | Botón secundario | `border border-borde text-texto rounded-pildora min-h-toque px-5 foco-linterna` |
 | Precio | `text-acento-texto text-precio font-bold tabular-nums` |
 | Tarjeta / hoja | `bg-superficie rounded-hoja shadow-hoja` |
-| Pestaña activa | texto shoji 700 y subrayado de 2 px en `acento`; inactivas en shoji 500 (no en vapor) |
-| Selector de picante | tres píldoras; la elegida va rellena con `acento`, las otras con borde `borde`. Es un grupo de opciones accesible con `aria-pressed` o radios |
+| Pestaña activa | texto shoji 700 y subrayado de 2 px en `indicador`; inactivas en shoji 500 (no en vapor) |
+| Selector de picante | tres píldoras; la elegida lleva borde de 2 px en `indicador`, fondo `superficie-alta` y texto 700 (sin relleno ámbar: el único relleno de la pantalla es la acción principal); las otras, borde `borde`. Es un grupo de opciones accesible con `aria-pressed` o radios |
 | Campo | `bg-superficie-alta border border-borde rounded-campo min-h-toque text-cuerpo`; etiqueta visible arriba, nunca solo un placeholder |
 
 ## 12. Implementación y pendientes
