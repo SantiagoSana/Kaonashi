@@ -77,7 +77,7 @@ const DeliveryCard: React.FC<{ order: Order; onChange: (o: Order) => void; onRel
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setError(data.error === 'CONTACT_ATTEMPTS_REQUIRED' ? t('dlv.needsContact') : t('dlv.err'));
+        setError(data.error === 'CONTACT_ATTEMPTS_REQUIRED' ? t('dlv.needsContact') : data.error === 'CASH_SESSION_CLOSED' ? t('pos.err_CASH_SESSION_CLOSED') : t('dlv.err'));
         onReload();
         return null;
       }

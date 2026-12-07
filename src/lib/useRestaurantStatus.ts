@@ -25,4 +25,4 @@ export function useRestaurantStatus(): RestaurantStatus | null {
   return status;
 }
 
-export const formatCop = (minor: number) => `$${Math.round(minor).toLocaleString('es-CO')}`;
+export const formatCop = (minor: number) => `${minor < 0 ? '-' : ''}$${Math.abs(Math.round(minor)).toLocaleString('es-CO')}`;
