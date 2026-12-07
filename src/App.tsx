@@ -40,6 +40,10 @@ import { ManualOrder } from './pages/admin/ManualOrder';
 import { Pos } from './pages/admin/Pos';
 import { Invoices } from './pages/admin/Invoices';
 import { Inventory } from './pages/admin/Inventory';
+import { Staff } from './pages/admin/Staff';
+import { Shifts } from './pages/admin/Shifts';
+import { Attendance } from './pages/admin/Attendance';
+import { ClockKiosk, ClockPhone } from './pages/Clock';
 import { Operation } from './pages/admin/Operation';
 import { HumanTimes } from './pages/HumanTimes';
 import { SimulatedCheckout } from './pages/SimulatedCheckout';
@@ -134,6 +138,21 @@ export function App() {
               <Inventory />
             </AdminLayout>
           </Route>
+          <Route path="/admin/staff">
+            <AdminLayout>
+              <Staff />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/shifts">
+            <AdminLayout>
+              <Shifts />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/attendance">
+            <AdminLayout>
+              <Attendance />
+            </AdminLayout>
+          </Route>
           <Route path="/admin/marketing/campaigns">
             <AdminLayout>
               <MarketingCampaigns />
@@ -161,6 +180,14 @@ export function App() {
             <AdminLayout>
               <AuditViewer />
             </AdminLayout>
+          </Route>
+
+          {/* The clock at the restaurant (tablet) and its phone flow: no site chrome. */}
+          <Route path="/fichar/qr">
+            <ClockPhone />
+          </Route>
+          <Route path="/fichar">
+            <ClockKiosk />
           </Route>
 
           {/* Standalone Login Route */}

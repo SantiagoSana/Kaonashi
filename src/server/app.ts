@@ -23,6 +23,7 @@ import { TILL_METHODS, WASTE_REASONS } from '../lib/types';
 import type { TenderInput } from '../lib/pos';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
+import { registerStaffRoutes } from './staff-routes';
 import { applySale, restoreSale, StockError, menuAvailability, recipesOf, inventoryOf, syncDishCosts, inventoryMovement } from './inventory';
 import { averageCost, dishCostOf, round3, stockState, starterInventory, starterRecipes, INVENTORY_UNITS } from '../lib/inventory';
 import {
@@ -2316,6 +2317,9 @@ export async function createApp() {
     await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'promotion.updated', resource: dish.id, outcome: 'success', ipHash: ipHashOf(req), after: { promo } });
     res.json({ ok: true });
   }));
+
+  // Phase 5: staff, shifts, attendance and the clock at the restaurant.
+  registerStaffRoutes(app, api, { S, perm, RID });
 
   app.use('/api', api);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'NOT_FOUND' }));

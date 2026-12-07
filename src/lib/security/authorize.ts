@@ -60,7 +60,14 @@ export type Permission =
   | 'settings:manage'
   | 'cash:manage'
   | 'invoices:manage'
-  | 'demo:reset';
+  | 'demo:reset'
+  // Phase 5: staff, shifts and attendance. Sensitive employee data (ids, pay, social security, bank) is admin only.
+  | 'staff:read'
+  | 'staff:manage'
+  | 'staff:sensitive'
+  | 'shifts:manage'
+  | 'attendance:manage'
+  | 'labor:params';
 
 export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
   sysmaster: [
@@ -114,6 +121,12 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'cash:manage',
     'invoices:manage',
     'demo:reset',
+    'staff:read',
+    'staff:manage',
+    'staff:sensitive',
+    'shifts:manage',
+    'attendance:manage',
+    'labor:params',
   ],
   kitchen_manager: [
     'menu:read',
@@ -125,6 +138,8 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'kitchen:toggle',
     'reservations:read',
     'analytics:inventory',
+    'staff:read',
+    'shifts:manage',
   ],
   marketing_manager: [
     'menu:read',
@@ -171,6 +186,10 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'settings:manage',
     'cash:manage',
     'invoices:manage',
+    'staff:read',
+    'staff:manage',
+    'shifts:manage',
+    'attendance:manage',
   ],
   reception: [
     'menu:read',

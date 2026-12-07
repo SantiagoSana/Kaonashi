@@ -23,7 +23,7 @@ import {
   Database,
   Truck,
   PhoneCall,
-  Settings2, Wallet, FileText, Boxes } from 'lucide-react';
+  Settings2, Wallet, FileText, Boxes, Users, CalendarClock, Clock } from 'lucide-react';
 
 export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [location, setLocation] = useLocation();
@@ -43,6 +43,9 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     { href: '/admin/reservations', label: t('admin.reservations'), icon: Calendar, perms: ['reservations:read'] },
     { href: '/admin/menu', label: t('admin.menu'), icon: Layers, perms: ['menu:toggle_86', 'menu:edit_price', 'menu:create'] },
     { href: '/admin/inventory', label: t('admin.inventory'), icon: Boxes, perms: ['inventory:read'] },
+    { href: '/admin/staff', label: t('admin.staff'), icon: Users, perms: ['staff:read'] },
+    { href: '/admin/shifts', label: t('admin.shifts'), icon: CalendarClock, perms: ['staff:read', 'shifts:manage'] },
+    { href: '/admin/attendance', label: t('admin.attendance'), icon: Clock, perms: ['attendance:manage', 'labor:params'] },
     { href: '/admin/promotions', label: t('admin.promotions'), icon: Tag, perms: ['promotions:read'] },
     { href: '/admin/data-hub', label: t('admin.dataHub'), icon: FileSpreadsheet, perms: ['data_hub:export_all', 'data_hub:export_metrics', 'data_hub:import_all'] },
     { href: '/admin/marketing/campaigns', label: t('admin.marketing'), icon: Megaphone, perms: ['campaigns:read'] },
