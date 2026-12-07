@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
 import { ShoppingBag, User, Home as HomeIcon, BookOpen, CalendarDays, ShieldAlert, ExternalLink, LogOut, Ticket } from 'lucide-react';
-import { Locale, DisplayCurrency } from '../lib/types';
+import { Locale } from '../lib/types';
 
 const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
   { value: 'es', label: 'ES', lang: 'es' },
@@ -11,14 +11,12 @@ const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
   { value: 'ja', label: '日本語', lang: 'ja' },
 ];
 
-const MONEDAS: DisplayCurrency[] = ['COP', 'USD', 'EUR', 'JPY'];
-
 const campo =
   'min-h-toque bg-superficie-alta border border-borde rounded-campo px-3 text-nota font-bold text-texto foco-linterna cursor-pointer';
 
 export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart }) => {
   const [location] = useLocation();
-  const { locale, setLocale, currency, setCurrency, cartTotalCount, pricing, activeCoupon, session, logout, t } = useApp();
+  const { locale, setLocale, cartTotalCount, pricing, activeCoupon, session, logout, t } = useApp();
 
   const [cookieBlocked, setCookieBlocked] = useState(false);
 
@@ -111,22 +109,6 @@ export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart })
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <label className="sr-only" htmlFor="nav-moneda">
-              {t('nav.currency')}
-            </label>
-            <select
-              id="nav-moneda"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
-              className={`hidden sm:block ${campo}`}
-            >
-              {MONEDAS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-
             <label className="sr-only" htmlFor="nav-idioma">
               {t('nav.language')}
             </label>

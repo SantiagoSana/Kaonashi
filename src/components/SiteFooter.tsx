@@ -2,12 +2,11 @@ import React from 'react';
 import { Link } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { MapPin, MessageCircle, Instagram, Clock } from 'lucide-react';
-import { DisplayCurrency } from '../lib/types';
 
 const enlace = 'inline-flex items-center gap-3 min-h-toque foco-linterna rounded-campo hover:underline underline-offset-4';
 
 export const SiteFooter: React.FC = () => {
-  const { t, activeBranch, currency, setCurrency } = useApp();
+  const { t, activeBranch } = useApp();
   const maps = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
   const ig = activeBranch.instagram || 'kaonashi_co';
 
@@ -71,24 +70,6 @@ export const SiteFooter: React.FC = () => {
               </li>
             ))}
           </ul>
-          {/* On phones the header has no room for the currency picker: it lives here. */}
-          <div className="sm:hidden mt-4">
-            <label htmlFor="pie-moneda" className="block font-bold mb-1">
-              {t('nav.currency')}
-            </label>
-            <select
-              id="pie-moneda"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
-              className="min-h-toque bg-superficie-alta border border-borde rounded-campo px-3 font-bold text-texto foco-linterna"
-            >
-              {(['COP', 'USD', 'EUR', 'JPY'] as DisplayCurrency[]).map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
       </div>
     </footer>

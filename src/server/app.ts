@@ -2040,8 +2040,8 @@ export async function createApp() {
     const r = await store.reservations.create({
       id: `res_${crypto.randomUUID()}`, restaurantId: RID, token: crypto.randomBytes(16).toString('base64url'), branchId: b.data.branchId || 'branch_central', date: b.data.date, timeSlot: b.data.timeSlot,
       partySize: b.data.partySize, area: 'main_room', tableId: b.data.tableId || 'por_asignar', guestInfo: { ...b.data.guestInfo, email },
-      // No deposit: the family confirms by WhatsApp. Large groups wait for that confirmation.
-      depositAmountMinor: 0, depositStatus: 'waived', status: b.data.partySize > 6 ? 'held' : 'confirmed', createdAt: nowIso, updatedAt: nowIso,
+      // No deposit and no automatic confirmation: every request waits until the family confirms it by WhatsApp.
+      depositAmountMinor: 0, depositStatus: 'waived', status: 'held', createdAt: nowIso, updatedAt: nowIso,
     } as any);
     res.json({ ok: true, reservation: r });
   }));

@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Locale, DisplayCurrency, MenuItem, Coupon, Order, Branch, StaffRole } from '../lib/types';
+
+/** The currency picker is hidden: customers always see COP. */
+const DISPLAY_CURRENCY_ENABLED = false;
 import { getTranslation } from '../lib/i18n';
 import { computePricing, PricingResult } from '../lib/pricing';
 import { cartLineKey, SelectedModifier } from '../lib/modifiers';
@@ -133,7 +136,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (cookies.kns_locale && ['es', 'en', 'ja'].includes(cookies.kns_locale)) {
       setLocaleState(cookies.kns_locale as Locale);
     }
-    if (cookies.kns_currency && ['COP', 'USD', 'EUR', 'JPY'].includes(cookies.kns_currency)) {
+    // Prices are always shown in COP, in every language. The conversion logic stays (setCurrency,
+    // lib/money.ts) in case it is needed again; while the picker is hidden an old cookie is ignored.
+    if (DISPLAY_CURRENCY_ENABLED && cookies.kns_currency && ['COP', 'USD', 'EUR', 'JPY'].includes(cookies.kns_currency)) {
       setCurrencyState(cookies.kns_currency as DisplayCurrency);
     }
 
