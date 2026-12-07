@@ -161,6 +161,9 @@ export interface MenuItem {
   pairings?: string[]; // IDs or names of paired drinks
   isNew?: boolean;
   sortOrder?: number; // position in the printed menu
+  /** Response only: an ingredient ran out (computed from the counted stock, never stored). */
+  soldOutToday?: boolean;
+  soldOutModifiers?: string[];
 }
 
 // Inventory
@@ -172,23 +175,72 @@ export interface InventoryLot {
 }
 
 export interface InventoryItem {
+  restaurantId?: string;
   id: string;
   sku: string;
   name: string;
+  /** g, kg, ml, L or u. Recipes and movements use this same unit. */
   unit: string;
+  /** Can go below zero when sales outrun the last count: the next physical count corrects it. */
   onHand: number;
+  /** Minimum stock: at or below it the item raises an alert. */
   parLevel: number;
+  /** Average cost of one unit (COP), updated by each purchase. */
   unitCost: number;
   perishable: boolean;
   shelfLifeDays: number;
   supplier: string;
   lots: InventoryLot[];
+  /**
+   * Date of the first physical count. Until then the quantity is not trusted:
+   * the item never marks dishes as sold out and raises no alerts.
+   */
+  countedAt?: string | null;
+  active?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface RecipeLine {
+  restaurantId?: string;
+  id?: string;
   menuItemId: string;
+  /** Only used when this option is chosen (for example the beef of a Kodama). Empty: every portion uses it. */
+  modifierId?: string | null;
   sku: string;
+  /** Per portion, in the inventory item's unit. */
   qty: number;
+}
+
+export type InventoryMovementKind = 'purchase' | 'waste' | 'count' | 'sale' | 'sale_reversal';
+export const WASTE_REASONS = ['expired', 'damaged', 'prep_error', 'returned_dish', 'staff_meal', 'other'] as const;
+export type WasteReason = (typeof WASTE_REASONS)[number];
+
+/** One line of the inventory ledger: every change of stock leaves one (append-only). */
+export interface InventoryMovement {
+  restaurantId: string;
+  id: string;
+  itemId: string;
+  sku: string;
+  kind: InventoryMovementKind;
+  /** Signed change of stock, in the item's unit. */
+  qtyDelta: number;
+  onHandAfter: number;
+  /** Purchases: cost of one unit paid to the supplier. */
+  unitCostMinor?: number;
+  /** Money value of the change (negative for waste and sales). */
+  valueMinor: number;
+  supplier?: string;
+  documentRef?: string;
+  reason?: WasteReason;
+  /** Counts: what was on the shelf. */
+  countedQty?: number;
+  note?: string;
+  orderId?: string;
+  /** Client key: the same form sent twice records once. */
+  key?: string;
+  createdBy: string;
+  createdAt: string;
 }
 
 // BTL Marketing Entities (§5.1)

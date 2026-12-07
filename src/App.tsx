@@ -39,6 +39,7 @@ import { Deliveries } from './pages/admin/Deliveries';
 import { ManualOrder } from './pages/admin/ManualOrder';
 import { Pos } from './pages/admin/Pos';
 import { Invoices } from './pages/admin/Invoices';
+import { Inventory } from './pages/admin/Inventory';
 import { Operation } from './pages/admin/Operation';
 import { HumanTimes } from './pages/HumanTimes';
 import { SimulatedCheckout } from './pages/SimulatedCheckout';
@@ -130,7 +131,7 @@ export function App() {
           </Route>
           <Route path="/admin/inventory">
             <AdminLayout>
-              <MenuAdmin />
+              <Inventory />
             </AdminLayout>
           </Route>
           <Route path="/admin/marketing/campaigns">
