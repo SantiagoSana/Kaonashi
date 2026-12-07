@@ -352,7 +352,7 @@ export const Menu: React.FC = () => {
               {g.items.map((dish) => {
                 const conOpciones = !!dish.modifierGroups?.length;
                 return (
-                  <TarjetaLuz key={dish.id} className="bg-superficie rounded-hoja p-4 flex gap-4">
+                  <TarjetaLuz key={dish.id} encenderId={dish.id} className="bg-superficie rounded-hoja p-4 flex gap-4">
                     {dish.imageUrl && (
                       <button
                         type="button"

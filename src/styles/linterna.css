@@ -184,3 +184,51 @@ html:has(.sitio-cliente) {
     transparent 70%
   );
 }
+
+/* Lamp that turns on (TarjetaLuz on touch screens): the amber light rises from the bottom of the card,
+   then the dish appears. Opacity and transform only; nothing moves with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .lampara[data-lampara='apagada'] > :not(.lampara-luz) {
+    opacity: 0;
+  }
+  /* A keyboard user never lands on something invisible. */
+  .lampara[data-lampara='apagada']:focus-within > :not(.lampara-luz) {
+    opacity: 1;
+  }
+  .lampara[data-lampara='encendida'] > :not(.lampara-luz) {
+    animation: lampara-aparece var(--duracion-lenta) var(--ease-calma) 420ms both;
+  }
+  .lampara-luz {
+    opacity: 0;
+    background: radial-gradient(120% 90% at 50% 100%, var(--color-resplandor), transparent 70%);
+  }
+  .lampara[data-lampara='encendida'] .lampara-luz {
+    animation: lampara-luz 1.6s var(--ease-calma) both;
+  }
+}
+
+@keyframes lampara-luz {
+  0% {
+    opacity: 0;
+    transform: translateY(35%);
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes lampara-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

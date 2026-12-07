@@ -29,16 +29,23 @@ function useLuzDisponible() {
   return ok;
 }
 
-type Props = React.LiHTMLAttributes<HTMLLIElement> & { children: React.ReactNode };
+type Props = React.LiHTMLAttributes<HTMLLIElement> & {
+  children: React.ReactNode;
+  /** Stable id (the dish id): a card lights up once per visit, not again when the category changes. */
+  encenderId?: string;
+};
 
-/** A list item card. Without a fine pointer it is a plain <li>. */
-export const TarjetaLuz: React.FC<Props> = ({ className = '', children, ...props }) => {
+/**
+ * A list item card. With a mouse, the light follows the pointer. On touch screens it lights up like a
+ * lamp the first time it scrolls into view.
+ */
+export const TarjetaLuz: React.FC<Props> = ({ className = '', children, encenderId, ...props }) => {
   const disponible = useLuzDisponible();
   if (!disponible) {
     return (
-      <li className={className} {...props}>
+      <TarjetaLampara className={className} encenderId={encenderId} {...props}>
         {children}
-      </li>
+      </TarjetaLampara>
     );
   }
   return (
@@ -109,6 +116,66 @@ const TarjetaConLuz: React.FC<Props> = ({ className = '', children, onPointerMov
         data-activa={activa}
         className="luz-linterna pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-0 data-[activa=true]:opacity-100 transition-opacity duration-(--duracion-lenta) ease-(--ease-calma)"
       />
+      {children}
+    </li>
+  );
+};
+
+// ------------------------------------------------------------------ Lamp that turns on (touch screens)
+// Written by hand (no library): one shared IntersectionObserver, CSS animations of opacity and transform
+// only (see .lampara in linterna.css). Each card animates once; with reduced motion nothing moves.
+
+const encendidas = new Set<string>();
+let observador: IntersectionObserver | null = null;
+const alEntrar = new WeakMap<Element, () => void>();
+
+function observar(el: Element, cb: () => void) {
+  observador ??= new IntersectionObserver(
+    (entradas) => {
+      for (const e of entradas) {
+        if (!e.isIntersecting) continue;
+        observador!.unobserve(e.target);
+        alEntrar.get(e.target)?.();
+        alEntrar.delete(e.target);
+      }
+    },
+    { threshold: 0.25, rootMargin: '0px 0px -6% 0px' }
+  );
+  alEntrar.set(el, cb);
+  observador.observe(el);
+  return () => {
+    observador?.unobserve(el);
+    alEntrar.delete(el);
+  };
+}
+
+const puedeEncender = () =>
+  typeof window !== 'undefined' && 'IntersectionObserver' in window && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+const TarjetaLampara: React.FC<Props> = ({ className = '', children, encenderId, ...props }) => {
+  const ref = React.useRef<HTMLLIElement>(null);
+  // apagada: waiting to be seen · encendida: the light rises, then the dish appears · quieta: done
+  const [fase, setFase] = React.useState<'apagada' | 'encendida' | 'quieta'>(() =>
+    !puedeEncender() || (encenderId && encendidas.has(encenderId)) ? 'quieta' : 'apagada'
+  );
+
+  React.useEffect(() => {
+    if (fase !== 'apagada' || !ref.current) return;
+    return observar(ref.current, () => {
+      if (encenderId) encendidas.add(encenderId);
+      setFase('encendida');
+    });
+  }, [fase, encenderId]);
+
+  return (
+    <li ref={ref} data-lampara={fase} className={`lampara relative isolate overflow-hidden ${className}`} {...props}>
+      {fase !== 'quieta' && (
+        <span
+          aria-hidden="true"
+          className="lampara-luz pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+          onAnimationEnd={() => setFase('quieta')}
+        />
+      )}
       {children}
     </li>
   );
