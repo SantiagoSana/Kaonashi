@@ -116,7 +116,8 @@ export const AiConciergeDrawer: React.FC = () => {
   return (
     <>
       {/* Floating Launcher Button */}
-      <div className="fixed bottom-6 right-6 z-40">
+      {/* Phones: above the bottom navigation bar. */}
+      <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 lg:bottom-6 lg:right-6 z-40">
         <button
           onClick={() => setIsOpen(true)}
           className="group relative flex items-center gap-2.5 py-3 px-4 rounded-full bg-gradient-to-r from-[#1A1A1D] via-[#2B2B30] to-[#121214] text-[#D4AF37] border border-[#D4AF37]/50 shadow-2xl hover:scale-105 active:scale-95 transition-all"

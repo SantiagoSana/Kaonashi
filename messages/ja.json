@@ -13,7 +13,16 @@
     "cart": "カート",
     "staffPortal": "スタッフ専用",
     "visit": "アクセス",
-    "tagline": "食べるものが、あなたになる"
+    "tagline": "食べるものが、あなたになる",
+    "mainLabel": "メインナビゲーション",
+    "skip": "本文へ移動",
+    "cartOpen": "ご注文を見る",
+    "cartCount": "ご注文を見る（{n}）",
+    "language": "言語",
+    "currency": "通貨",
+    "yourAccount": "アカウント",
+    "cookieBlocked": "このブラウザは枠内のCookieをブロックしています。セッションを保つには新しいタブで開いてください。",
+    "openNewTab": "新しいタブで開く"
   },
   "home": {
     "heroTitle": "食べるものが、あなたになる",
@@ -45,7 +54,10 @@
     "deliveryTitle": "お届け",
     "deliveryBody": "800m以内は当店が2,000ペソでお届け。それ以上はUber Envíos（現金不可）で。建物の正面入口でお渡しします。",
     "cardTitle": "お支払い",
-    "cardBody": "現金、QR振込、カード。カード払いには4%の調整がかかります。"
+    "cardBody": "現金、QR振込、カード。カード払いには4%の調整がかかります。",
+    "newDishLabel": "厨房からの新作",
+    "ritualsLink": "お品書きで共の儀を見る",
+    "featuredLabel": "厨房から"
   },
   "menu": {
     "title": "お品書き",
@@ -579,7 +591,10 @@
     "error": "予約を保存できませんでした。内容をご確認いただくか、WhatsAppでご連絡ください。"
   },
   "footer": {
-    "tagline": "スタジオジブリに想いを寄せた家族の日本料理店。"
+    "tagline": "スタジオジブリに想いを寄せた家族の日本料理店。",
+    "findUs": "アクセス",
+    "explore": "ご案内",
+    "staff": "スタッフ用"
   },
   "rewards": {
     "title": "特典",
@@ -1497,5 +1512,9 @@
     "partsSaved": "時間帯を保存しました。",
     "partsOverlap": "時間帯が重なっています。時刻を調整してください。",
     "partsInvalid": "各時間帯に名前・開始・終了が必要です。"
+  },
+  "cocina": {
+    "restingTitle": "厨房はひと休み中です",
+    "restingBody": "一日ごとに、それぞれのリズムがあります。私たちの厨房は生きています。"
   }
 }

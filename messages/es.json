@@ -13,7 +13,16 @@
     "cart": "Carrito",
     "staffPortal": "Acceso Staff",
     "visit": "Visítanos",
-    "tagline": "Eres lo que comes"
+    "tagline": "Eres lo que comes",
+    "mainLabel": "Navegación principal",
+    "skip": "Saltar al contenido",
+    "cartOpen": "Ver tu pedido",
+    "cartCount": "Ver tu pedido ({n})",
+    "language": "Idioma",
+    "currency": "Moneda",
+    "yourAccount": "Tu cuenta",
+    "cookieBlocked": "Este navegador bloquea las cookies dentro del marco. Abre la app en una pestaña nueva para guardar tu sesión.",
+    "openNewTab": "Abrir en una pestaña nueva"
   },
   "home": {
     "heroTitle": "Eres lo que comes",
@@ -45,7 +54,10 @@
     "deliveryTitle": "Entregas",
     "deliveryBody": "Hasta 800 m entregamos nosotros por $2.000. Más lejos, viaja con Uber Envíos (sin efectivo). Siempre en la entrada principal de tu edificio o conjunto.",
     "cardTitle": "Pagos",
-    "cardBody": "Efectivo, transferencia por QR o tarjeta. Con tarjeta hay un ajuste del 4 % para mantener el equilibrio de nuestra experiencia."
+    "cardBody": "Efectivo, transferencia por QR o tarjeta. Con tarjeta hay un ajuste del 4 % para mantener el equilibrio de nuestra experiencia.",
+    "newDishLabel": "Recién salido de la cocina",
+    "ritualsLink": "Ver los rituales en la carta",
+    "featuredLabel": "De nuestra cocina"
   },
   "menu": {
     "title": "La carta",
@@ -579,7 +591,10 @@
     "error": "No pudimos guardar la reserva. Revisa los datos o escríbenos por WhatsApp."
   },
   "footer": {
-    "tagline": "Restaurante japonés familiar inspirado en Studio Ghibli."
+    "tagline": "Restaurante japonés familiar inspirado en Studio Ghibli.",
+    "findUs": "Encuéntranos",
+    "explore": "Recorre",
+    "staff": "Acceso del equipo"
   },
   "rewards": {
     "title": "Recompensas",
@@ -1497,5 +1512,9 @@
     "partsSaved": "Turnos guardados.",
     "partsOverlap": "Dos turnos se cruzan: ajusta las horas.",
     "partsInvalid": "Revisa los turnos: cada uno necesita nombre, inicio y fin."
+  },
+  "cocina": {
+    "restingTitle": "La cocina está descansando",
+    "restingBody": "Cada día tiene su propio ritmo. Nuestra cocina está viva."
   }
 }

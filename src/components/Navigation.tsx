@@ -2,280 +2,203 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
-import {
-  ShoppingBag,
-  Globe,
-  Coins,
-  MapPin,
-  User,
-  Sparkles,
-  UtensilsCrossed,
-  Calendar,
-  Award,
-  Clock,
-  ShieldAlert,
-  X,
-  ExternalLink,
-} from 'lucide-react';
+import { ShoppingBag, User, Home as HomeIcon, BookOpen, CalendarDays, ShieldAlert, ExternalLink, LogOut, Ticket } from 'lucide-react';
 import { Locale, DisplayCurrency } from '../lib/types';
+
+const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
+  { value: 'es', label: 'ES', lang: 'es' },
+  { value: 'en', label: 'EN', lang: 'en' },
+  { value: 'ja', label: '日本語', lang: 'ja' },
+];
+
+const MONEDAS: DisplayCurrency[] = ['COP', 'USD', 'EUR', 'JPY'];
+
+const campo =
+  'min-h-toque bg-superficie-alta border border-borde rounded-campo px-3 text-nota font-bold text-texto foco-linterna cursor-pointer';
 
 export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart }) => {
   const [location] = useLocation();
-  const {
-    locale,
-    setLocale,
-    currency,
-    setCurrency,
-    activeBranch,
-    cartTotalCount,
-    pricing,
-    activeCoupon,
-    session,
-    logout,
-    t,
-  } = useApp();
+  const { locale, setLocale, currency, setCurrency, cartTotalCount, pricing, activeCoupon, session, logout, t } = useApp();
 
   const [cookieBlocked, setCookieBlocked] = useState(false);
 
-  // Check if inside iframe and cookies blocked
+  // Inside an iframe (preview) the session cookie may be blocked.
   React.useEffect(() => {
-    if (window.self !== window.top) {
-      if (!document.cookie.includes('kns_')) {
-        setCookieBlocked(true);
-      }
-    }
+    if (window.self !== window.top && !document.cookie.includes('kns_')) setCookieBlocked(true);
   }, []);
 
-  const isAdminRoute = location.startsWith('/admin');
+  const cuentaHref = session?.kind === 'staff' ? '/admin/dashboard' : session ? '/account' : '/account/login';
+  const activo = (href: string) => (href === '/' ? location === '/' : location.startsWith(href));
+
+  const enlacesEscritorio = [
+    { href: '/menu', label: t('nav.menu') },
+    { href: '/reservations', label: t('nav.reserve') },
+    { href: '/rewards', label: t('nav.rewards') },
+  ];
+
+  const enlacesMovil = [
+    { href: '/', label: t('nav.home'), icon: HomeIcon },
+    { href: '/menu', label: t('nav.menu'), icon: BookOpen },
+    { href: '/reservations', label: t('nav.reserve'), icon: CalendarDays },
+    { href: '/account', label: t('nav.yourAccount'), icon: User },
+  ];
 
   return (
     <>
-      {/* Cookie Probe Banner for iFrame Preview (§10.2) */}
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 bg-superficie-alta text-texto px-4 py-3 rounded-pildora foco-linterna"
+      >
+        {t('nav.skip')}
+      </a>
+
       {cookieBlocked && (
-        <div className="bg-[rgb(var(--accent))] text-white text-xs px-4 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShieldAlert size={16} />
-            <span>El navegador en el iframe bloquea cookies de sesión. Abre la app en una nueva pestaña para guardar sesiones.</span>
-          </div>
+        <div role="status" className="bg-superficie-alta text-texto text-nota px-margen py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="flex items-start gap-2">
+            <ShieldAlert size={18} className="shrink-0 mt-0.5 text-error" aria-hidden="true" />
+            {t('nav.cookieBlocked')}
+          </span>
           <a
             href={window.location.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline font-bold flex items-center gap-1"
+            className="inline-flex items-center gap-1 min-h-toque font-bold underline underline-offset-4 foco-linterna"
           >
-            Abrir en nueva pestaña <ExternalLink size={12} />
+            {t('nav.openNewTab')} <ExternalLink size={16} aria-hidden="true" />
           </a>
         </div>
       )}
 
-      {/* Sticky Active Coupon Pill (§6.1) */}
-      {activeCoupon && !isAdminRoute && (
-        <div className="bg-gradient-to-r from-[rgb(var(--secondary))] to-[rgb(var(--surface))] border-b border-[rgb(var(--primary))]/30 px-4 py-1.5 text-xs text-[rgb(var(--text))] flex items-center justify-between z-40">
-          <div className="flex items-center gap-2 max-w-xl mx-auto w-full justify-between">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Sparkles size={14} className="text-[rgb(var(--primary))]" />
-              <span className="font-mono font-bold text-[rgb(var(--primary))] tracking-wider">
-                {activeCoupon.code}
-              </span>
-              <span className="hidden sm:inline">· {t('cart.applied')}</span>
+      {activeCoupon && (
+        <div className="bg-superficie border-b border-divisor px-margen py-2 text-nota">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <span className="flex items-center gap-2">
+              <Ticket size={18} className="text-acento-texto shrink-0" aria-hidden="true" />
+              <span className="font-bold text-acento-texto tracking-wide">{activeCoupon.code}</span>
+              <span>· {t('cart.applied')}</span>
             </span>
             {pricing.savingsTotalMinor > 0 && (
-              <span className="bg-[rgb(var(--primary))]/20 text-[rgb(var(--primary))] px-2 py-0.5 rounded-full font-semibold">
-                {t('cart.savings')}: <Price amountMinor={pricing.savingsTotalMinor} />
+              <span>
+                {t('cart.savings')}: <Price linterna amountMinor={pricing.savingsTotalMinor} className="font-bold" />
               </span>
             )}
           </div>
         </div>
       )}
 
-      {/* Main Global Header */}
-      <header className="sticky top-0 z-30 bg-[rgb(var(--surface))]/90 backdrop-blur-md border-b border-white/5 transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-4">
-          {/* Logo Brand */}
-          <Link href="/" className="flex items-center gap-3 group min-w-0 shrink">
-            <div className="hidden sm:flex w-10 h-10 rounded-full border border-[rgb(var(--primary))]/40 items-center justify-center relative overflow-hidden bg-[rgb(var(--background))] group-hover:border-[rgb(var(--primary))] transition-colors">
-              <div className="w-7 h-7 rounded-full border border-[rgb(var(--primary))] border-t-transparent animate-[spin_12s_linear_infinite]" />
-              <div className="absolute w-2 h-2 rounded-full bg-[rgb(var(--accent))]" />
-            </div>
-            <div className="flex flex-col">
-              <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-                <span className="font-display font-bold text-base sm:text-xl tracking-wider text-[rgb(var(--text))]">
-                  KAONASHI
-                </span>
-                <span className="hidden sm:inline text-xs text-[rgb(var(--primary))] font-display">カオナシ</span>
-              </div>
-              <span className="hidden sm:block text-[10px] text-[rgb(var(--muted))] uppercase tracking-widest whitespace-nowrap">
-                {t('nav.tagline')}
-              </span>
-            </div>
+      <header className="sticky top-0 z-30 bg-fondo/95 backdrop-blur-sm border-b border-divisor">
+        <div className="max-w-6xl mx-auto px-margen h-16 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2 min-h-toque foco-linterna rounded-campo">
+            <span className="font-titulo font-bold text-plato tracking-wide" translate="no">Kaonashi</span>
+            <span className="hidden sm:inline font-titulo font-semibold text-nota" lang="ja" translate="no">
+              カオナシ
+            </span>
           </Link>
 
-          {/* Center Navigation Links (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[rgb(var(--text))]">
-            <Link
-              href="/menu"
-              className={`hover:text-[rgb(var(--primary))] transition-colors ${
-                location === '/menu' ? 'text-[rgb(var(--primary))] font-semibold' : ''
-              }`}
-            >
-              {t('nav.menu')}
-            </Link>
-            <Link
-              href="/reservations"
-              className={`hover:text-[rgb(var(--primary))] transition-colors ${
-                location === '/reservations' ? 'text-[rgb(var(--primary))] font-semibold' : ''
-              }`}
-            >
-              {t('nav.reserve')}
-            </Link>
-            <Link
-              href="/rewards"
-              className={`hover:text-[rgb(var(--primary))] transition-colors ${
-                location === '/rewards' ? 'text-[rgb(var(--primary))] font-semibold' : ''
-              }`}
-            >
-              {t('nav.rewards')}
-            </Link>
-            <Link
-              href="/admin/dashboard"
-              className={`text-xs border border-[rgb(var(--primary))]/40 px-2.5 py-1 rounded-full text-[rgb(var(--primary))] hover:bg-[rgb(var(--primary))]/10 transition-colors flex items-center gap-1.5`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--primary))]" />
-              {t('nav.admin')}
-            </Link>
+          <nav aria-label={t('nav.mainLabel')} className="hidden lg:flex items-center gap-8">
+            {enlacesEscritorio.map((e) => (
+              <Link
+                key={e.href}
+                href={e.href}
+                aria-current={activo(e.href) ? 'page' : undefined}
+                className={`min-h-toque inline-flex items-center border-b-2 foco-linterna motion-safe:transition-colors duration-(--duracion-rapida) ${
+                  activo(e.href) ? 'border-indicador text-acento-texto font-bold' : 'border-transparent text-texto hover:border-borde'
+                }`}
+              >
+                {e.label}
+              </Link>
+            ))}
           </nav>
 
-          {/* Right Action Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {/* Branch Indicator */}
-            <div className="hidden xl:flex items-center gap-1.5 text-xs text-[rgb(var(--muted))] bg-[rgb(var(--background))] border border-white/5 px-2.5 py-1 rounded-md">
-              <MapPin size={12} className="text-[rgb(var(--primary))]" />
-              <span>{activeBranch.name}</span>
-            </div>
-
-            {/* Language Switcher (§6.9) */}
-            <div className="flex items-center border border-white/10 rounded-md overflow-hidden bg-[rgb(var(--background))] text-xs font-medium">
-              {(['es', 'en', 'ja'] as Locale[]).map((loc) => (
-                <button
-                  key={loc}
-                  onClick={() => setLocale(loc)}
-                  aria-current={locale === loc ? 'true' : undefined}
-                  className={`px-1.5 sm:px-2 py-1 uppercase transition-colors ${
-                    locale === loc
-                      ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold'
-                      : 'text-[rgb(var(--muted))] hover:text-white'
-                  }`}
-                >
-                  {loc}
-                </button>
-              ))}
-            </div>
-
-            {/* Display Currency Switcher (§6.10) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <label className="sr-only" htmlFor="nav-moneda">
+              {t('nav.currency')}
+            </label>
             <select
+              id="nav-moneda"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
-              className="bg-[rgb(var(--background))] border border-white/10 text-xs text-[rgb(var(--text))] px-1 sm:px-2 py-1 rounded-md font-mono focus:outline-none focus:border-[rgb(var(--primary))]"
-              aria-label="Select display currency"
+              className={`hidden sm:block ${campo}`}
             >
-              <option value="COP">COP ($)</option>
-              <option value="USD">USD ($)</option>
-              <option value="EUR">EUR (€)</option>
-              <option value="JPY">JPY (¥)</option>
+              {MONEDAS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
             </select>
 
-            {/* Cart Button */}
-            <button
-              onClick={onOpenCart}
-              className="relative p-2 rounded-full bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] hover:opacity-90 transition-opacity flex items-center justify-center"
-              aria-label="Open Cart"
+            <label className="sr-only" htmlFor="nav-idioma">
+              {t('nav.language')}
+            </label>
+            <select id="nav-idioma" value={locale} onChange={(e) => setLocale(e.target.value as Locale)} className={campo}>
+              {IDIOMAS.map((i) => (
+                <option key={i.value} value={i.value} lang={i.lang}>
+                  {i.label}
+                </option>
+              ))}
+            </select>
+
+            <Link
+              href={cuentaHref}
+              className="hidden lg:inline-flex items-center gap-2 min-h-toque px-4 rounded-pildora border border-borde text-nota font-bold foco-linterna hover:bg-superficie-alta"
             >
-              <ShoppingBag size={18} />
+              <User size={18} aria-hidden="true" />
+              <span className="max-w-[10rem] truncate">{session ? session.name : t('nav.signIn')}</span>
+            </Link>
+            {session && (
+              <button
+                type="button"
+                onClick={logout}
+                aria-label={t('auth.signOut')}
+                title={t('auth.signOut')}
+                className="hidden lg:inline-flex items-center justify-center min-h-toque min-w-toque rounded-pildora text-texto foco-linterna hover:bg-superficie-alta"
+              >
+                <LogOut size={18} aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onOpenCart}
+              aria-label={cartTotalCount > 0 ? t('nav.cartCount', { n: cartTotalCount }) : t('nav.cartOpen')}
+              className="inline-flex items-center justify-center gap-1.5 min-h-toque min-w-toque px-3 rounded-pildora border border-borde text-texto foco-linterna hover:bg-superficie-alta"
+            >
+              <ShoppingBag size={20} aria-hidden="true" />
               {cartTotalCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[rgb(var(--accent))] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                <span className="text-nota font-bold tabular-nums" aria-hidden="true">
                   {cartTotalCount}
                 </span>
               )}
             </button>
-
-            {/* User Session Profile / Login */}
-            {session ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  href={session.kind === 'staff' ? '/admin/dashboard' : '/account'}
-                  className="flex items-center gap-1.5 text-xs bg-[rgb(var(--background))] border border-white/10 px-2.5 py-1.5 rounded-md hover:border-white/20"
-                >
-                  <User size={13} className="text-[rgb(var(--primary))]" />
-                  <span className="hidden sm:inline max-w-[80px] truncate">{session.name}</span>
-                </Link>
-                <button
-                  onClick={logout}
-                  className="text-xs text-[rgb(var(--muted))] hover:text-white"
-                  title={t('auth.signOut')} aria-label={t('auth.signOut')}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            ) : (
-              <Link
-                href="/account/login"
-                className="text-xs text-[rgb(var(--muted))] hover:text-white flex items-center gap-1 border border-white/10 px-2 py-1 rounded-md"
-              >
-                <User size={13} />
-                <span className="hidden sm:inline">{t('nav.signIn')}</span>
-              </Link>
-            )}
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation (§6.1) */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[rgb(var(--surface))]/95 backdrop-blur-lg border-t border-white/10 px-2 py-1 flex items-center justify-around">
-        <Link
-          href="/"
-          className={`flex flex-col items-center gap-0.5 p-1.5 text-[10px] ${
-            location === '/' ? 'text-[rgb(var(--primary))] font-semibold' : 'text-[rgb(var(--muted))]'
-          }`}
-        >
-          <UtensilsCrossed size={18} />
-          <span>{t('nav.home')}</span>
-        </Link>
-        <Link
-          href="/menu"
-          className={`flex flex-col items-center gap-0.5 p-1.5 text-[10px] ${
-            location.startsWith('/menu') ? 'text-[rgb(var(--primary))] font-semibold' : 'text-[rgb(var(--muted))]'
-          }`}
-        >
-          <Sparkles size={18} />
-          <span>{t('nav.menu')}</span>
-        </Link>
-        <Link
-          href="/reservations"
-          className={`flex flex-col items-center gap-0.5 p-1.5 text-[10px] ${
-            location === '/reservations' ? 'text-[rgb(var(--primary))] font-semibold' : 'text-[rgb(var(--muted))]'
-          }`}
-        >
-          <Calendar size={18} />
-          <span>{t('nav.reserve')}</span>
-        </Link>
-        <Link
-          href="/rewards"
-          className={`flex flex-col items-center gap-0.5 p-1.5 text-[10px] ${
-            location === '/rewards' ? 'text-[rgb(var(--primary))] font-semibold' : 'text-[rgb(var(--muted))]'
-          }`}
-        >
-          <Award size={18} />
-          <span>{t('nav.rewards')}</span>
-        </Link>
-        <Link
-          href={session?.kind === 'staff' ? '/admin/dashboard' : '/account'}
-          className={`flex flex-col items-center gap-0.5 p-1.5 text-[10px] ${
-            location.startsWith('/account') || location.startsWith('/admin') ? 'text-[rgb(var(--primary))] font-semibold' : 'text-[rgb(var(--muted))]'
-          }`}
-        >
-          <Clock size={18} />
-          <span>{t('account.orders')}</span>
-        </Link>
+      {/* Phones: bottom navigation, thumb-reachable */}
+      <nav
+        aria-label={t('nav.mainLabel')}
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-superficie border-t border-divisor pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="grid grid-cols-4">
+          {enlacesMovil.map(({ href, label, icon: Icon }) => {
+            const destino = href === '/account' ? cuentaHref : href;
+            const actual = href === '/account' ? location.startsWith('/account') : activo(href);
+            return (
+              <li key={href}>
+                <Link
+                  href={destino}
+                  aria-current={actual ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-h-16 text-nota foco-linterna ${
+                    actual ? 'text-acento-texto font-bold' : 'text-texto'
+                  }`}
+                >
+                  <Icon size={22} aria-hidden="true" />
+                  <span>{label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
     </>
   );

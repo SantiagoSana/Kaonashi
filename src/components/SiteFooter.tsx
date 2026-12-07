@@ -2,32 +2,93 @@ import React from 'react';
 import { Link } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { MapPin, MessageCircle, Instagram, Clock } from 'lucide-react';
+import { DisplayCurrency } from '../lib/types';
+
+const enlace = 'inline-flex items-center gap-3 min-h-toque foco-linterna rounded-campo hover:underline underline-offset-4';
 
 export const SiteFooter: React.FC = () => {
-  const { t, activeBranch } = useApp();
+  const { t, activeBranch, currency, setCurrency } = useApp();
   const maps = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
+  const ig = activeBranch.instagram || 'kaonashi_co';
+
   return (
-    <footer className="mt-10 border-t border-[rgb(var(--primary))]/10 bg-[rgb(var(--surface))]/60">
-      <div className="h-1.5 noren-edge opacity-70" />
-      <div className="max-w-5xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-3 text-xs text-[rgb(var(--muted))]">
+    // Bottom padding leaves room for the phone navigation bar.
+    <footer className="mt-seccion border-t border-divisor bg-superficie pb-24 lg:pb-0">
+      <div className="max-w-6xl mx-auto px-margen py-seccion grid gap-bloque sm:grid-cols-3 text-nota">
         <div className="space-y-2">
-          <p className="font-display text-lg text-[rgb(var(--text))] tracking-widest">KAONASHI <span className="text-[rgb(var(--primary))] text-sm">カオナシ</span></p>
-          <p>{t('nav.tagline')}</p>
-          <p className="leading-relaxed">{t('footer.tagline')}</p>
+          <p className="font-titulo font-bold text-plato" translate="no">
+            Kaonashi{' '}
+            <span className="font-semibold text-nota" lang="ja">
+              カオナシ
+            </span>
+          </p>
+          <p className="font-bold">{t('nav.tagline')}</p>
+          <p className="max-w-[40ch]">{t('footer.tagline')}</p>
         </div>
-        <div className="space-y-2">
-          <a href={maps} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-[rgb(var(--primary))]"><MapPin size={14} className="shrink-0" /> {activeBranch.address}</a>
-          <a href={maps} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-[rgb(var(--primary))]"><Clock size={14} className="shrink-0" /> {t('home.rhythmCta')}</a>
-          <a href={`https://wa.me/${activeBranch.whatsapp || '573193978815'}`} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-[rgb(var(--primary))]"><MessageCircle size={14} className="shrink-0" /> {activeBranch.phone || '319 397 8815'}</a>
-          <a href={`https://instagram.com/${activeBranch.instagram || 'kaonashi_co'}`} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-[rgb(var(--primary))]"><Instagram size={14} className="shrink-0" /> @{activeBranch.instagram || 'kaonashi_co'}</a>
+
+        <div>
+          <h2 className="font-titulo font-semibold text-precio mb-2">{t('footer.findUs')}</h2>
+          <ul>
+            <li>
+              <a href={maps} target="_blank" rel="noopener noreferrer" className={enlace}>
+                <MapPin size={18} className="shrink-0" aria-hidden="true" /> {activeBranch.address}
+              </a>
+            </li>
+            <li>
+              <a href={maps} target="_blank" rel="noopener noreferrer" className={enlace}>
+                <Clock size={18} className="shrink-0" aria-hidden="true" /> {t('home.rhythmCta')}
+              </a>
+            </li>
+            <li>
+              <a href={`https://wa.me/${activeBranch.whatsapp || '573193978815'}`} target="_blank" rel="noopener noreferrer" className={enlace}>
+                <MessageCircle size={18} className="shrink-0" aria-hidden="true" /> WhatsApp {activeBranch.phone || '319 397 8815'}
+              </a>
+            </li>
+            <li>
+              <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" className={enlace}>
+                <Instagram size={18} className="shrink-0" aria-hidden="true" /> @{ig}
+              </a>
+            </li>
+          </ul>
         </div>
-        <div className="space-y-2">
-          <Link href="/menu" className="block hover:text-[rgb(var(--primary))]">{t('nav.menu')}</Link>
-          <Link href="/reservations" className="block hover:text-[rgb(var(--primary))]">{t('nav.reserve')}</Link>
-          <Link href="/rewards" className="block hover:text-[rgb(var(--primary))]">{t('nav.rewards')}</Link>
-          <Link href="/tiempos-humanos" className="block hover:text-[rgb(var(--primary))]">{t('order.policyLink')}</Link>
-          <Link href="/legal/privacy" className="block hover:text-[rgb(var(--primary))]">{t('auth.privacy')}</Link>
-          <Link href="/legal/terms" className="block hover:text-[rgb(var(--primary))]">{t('auth.terms')}</Link>
+
+        <div>
+          <h2 className="font-titulo font-semibold text-precio mb-2">{t('footer.explore')}</h2>
+          <ul>
+            {[
+              ['/menu', t('nav.menu')],
+              ['/reservations', t('nav.reserve')],
+              ['/rewards', t('nav.rewards')],
+              ['/tiempos-humanos', t('order.policyLink')],
+              ['/legal/privacy', t('auth.privacy')],
+              ['/legal/terms', t('auth.terms')],
+              ['/login', t('footer.staff')],
+            ].map(([href, label]) => (
+              <li key={href}>
+                <Link href={href} className={enlace}>
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {/* On phones the header has no room for the currency picker: it lives here. */}
+          <div className="sm:hidden mt-4">
+            <label htmlFor="pie-moneda" className="block font-bold mb-1">
+              {t('nav.currency')}
+            </label>
+            <select
+              id="pie-moneda"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
+              className="min-h-toque bg-superficie-alta border border-borde rounded-campo px-3 font-bold text-texto foco-linterna"
+            >
+              {(['COP', 'USD', 'EUR', 'JPY'] as DisplayCurrency[]).map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
     </footer>

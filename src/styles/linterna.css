@@ -144,6 +144,21 @@
   }
 }
 
+/* ---------- Customer site root (components/SitioCliente.tsx) ---------- */
+/* Native controls and scrollbars in dark; focused elements never hide under the sticky
+   header (64px) or the phone bottom bar (64px + safe area). */
+html:has(.sitio-cliente) {
+  color-scheme: dark;
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: 6rem;
+}
+@media (min-width: 64rem) {
+  html:has(.sitio-cliente) { scroll-padding-bottom: 1rem; }
+}
+.sitio-cliente {
+  -webkit-tap-highlight-color: rgb(226 162 74 / 0.18);
+}
+
 /* Keyboard focus, everywhere */
 @utility foco-linterna {
   &:focus-visible {

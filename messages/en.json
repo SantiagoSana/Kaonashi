@@ -13,7 +13,16 @@
     "cart": "Cart",
     "staffPortal": "Staff Portal",
     "visit": "Visit us",
-    "tagline": "You are what you eat"
+    "tagline": "You are what you eat",
+    "mainLabel": "Main navigation",
+    "skip": "Skip to content",
+    "cartOpen": "View your order",
+    "cartCount": "View your order ({n})",
+    "language": "Language",
+    "currency": "Currency",
+    "yourAccount": "Your account",
+    "cookieBlocked": "This browser blocks cookies inside the frame. Open the app in a new tab to keep your session.",
+    "openNewTab": "Open in a new tab"
   },
   "home": {
     "heroTitle": "You are what you eat",
@@ -45,7 +54,10 @@
     "deliveryTitle": "Deliveries",
     "deliveryBody": "Within 800 m we deliver ourselves for $2,000. Farther away, it travels with Uber Envíos (cashless). Always at the main entrance of your building.",
     "cardTitle": "Payments",
-    "cardBody": "Cash, QR transfer or card. Card payments carry a 4% adjustment to keep our experience in balance."
+    "cardBody": "Cash, QR transfer or card. Card payments carry a 4% adjustment to keep our experience in balance.",
+    "newDishLabel": "Fresh from the kitchen",
+    "ritualsLink": "See the rituals on the menu",
+    "featuredLabel": "From our kitchen"
   },
   "menu": {
     "title": "The menu",
@@ -579,7 +591,10 @@
     "error": "We could not save the booking. Check the details or message us on WhatsApp."
   },
   "footer": {
-    "tagline": "Family Japanese restaurant inspired by Studio Ghibli."
+    "tagline": "Family Japanese restaurant inspired by Studio Ghibli.",
+    "findUs": "Find us",
+    "explore": "Explore",
+    "staff": "Team access"
   },
   "rewards": {
     "title": "Rewards",
@@ -1497,5 +1512,9 @@
     "partsSaved": "Blocks saved.",
     "partsOverlap": "Two blocks overlap: adjust the hours.",
     "partsInvalid": "Check the blocks: each needs a name, start and end."
+  },
+  "cocina": {
+    "restingTitle": "The kitchen is resting",
+    "restingBody": "Every day has its own rhythm. Our kitchen is alive."
   }
 }

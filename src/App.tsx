@@ -5,6 +5,7 @@ import { Navigation } from './components/Navigation';
 import { SiteFooter } from './components/SiteFooter';
 import { CartDrawer } from './components/CartDrawer';
 import { AiConciergeDrawer } from './components/AiConciergeDrawer';
+import { SitioCliente } from './components/SitioCliente';
 
 // Customer Pages
 import { Home } from './pages/Home';
@@ -213,11 +214,12 @@ export function App() {
 
           {/* Public Routes with Global Shell Navigation */}
           <Route>
+            <SitioCliente>
             <Navigation onOpenCart={() => setIsCartOpen(true)} />
             <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
             <AiConciergeDrawer />
 
-            <div className="flex-1">
+            <main id="contenido" className="flex-1">
               <Switch>
                 <Route path="/" component={Home} />
                 <Route path="/menu" component={Menu} />
@@ -243,8 +245,9 @@ export function App() {
                   <Home />
                 </Route>
               </Switch>
-            </div>
+            </main>
             <SiteFooter />
+            </SitioCliente>
           </Route>
         </Switch>
       </div>
