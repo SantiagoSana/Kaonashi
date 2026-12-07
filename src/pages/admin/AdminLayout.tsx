@@ -13,7 +13,6 @@ import {
   QrCode,
   BarChart3,
   CheckSquare,
-  Palette,
   ShieldCheck,
   LogOut,
   RefreshCw,
@@ -53,7 +52,6 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     { href: '/admin/marketing/campaigns', label: t('admin.marketing'), icon: Megaphone, perms: ['campaigns:read'] },
     { href: '/admin/marketing/qr', label: t('admin.qr'), icon: QrCode, perms: ['qr:generate'] },
     { href: '/admin/redeem', label: t('admin.redeem'), icon: CheckSquare, perms: ['coupons:validate_in_person'] },
-    { href: '/admin/settings/branding', label: t('admin.branding'), icon: Palette, perms: ['branding:manage'] },
     { href: '/admin/audit', label: t('admin.audit'), icon: ShieldCheck, perms: ['audit:read'] },
   ];
   const visibleNav = navItems.filter((n) => n.perms.some(can));

@@ -518,7 +518,7 @@ export function getMenuItems(): MenuItem[] {
       descriptions: { es: '', en: '', ja: '' }, ingredients: [], allergens: ['gluten'], price: 15000,
     }),
   ];
-  return items.map((item, i) => ({ ...item, sortOrder: i, imageUrl: DISH_PHOTOS[item.id] }));
+  return items.map((item, i) => ({ ...item, sortOrder: i, imageUrl: DISH_PHOTOS[item.id], ...(DISH_PHOTOS[item.id] ? { fondoFoto: 'claro' as const } : {}) }));
 }
 
 export function getSeedData() {
@@ -540,7 +540,6 @@ export function getSeedData() {
       instagram: KAONASHI_CONTACT.instagram,
       mapsUrl: KAONASHI_CONTACT.mapsUrl,
       geo: KAONASHI_CONTACT.geo,
-      theme: 'aburaya',
       isPopUp: false,
       attributionConsentMode: 'implied',
       createdAt: '2026-01-01T00:00:00Z',

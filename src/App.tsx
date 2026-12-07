@@ -29,7 +29,6 @@ import { MenuAdmin } from './pages/admin/MenuAdmin';
 import { MarketingCampaigns } from './pages/admin/MarketingCampaigns';
 import { QrWizard } from './pages/admin/QrWizard';
 import { RedeemInPerson } from './pages/admin/RedeemInPerson';
-import { BrandingAdmin } from './pages/admin/BrandingAdmin';
 import { AuditViewer } from './pages/admin/AuditViewer';
 import { ReservationsAdmin } from './pages/admin/ReservationsAdmin';
 import { PromotionsAdmin } from './pages/admin/PromotionsAdmin';
@@ -182,11 +181,6 @@ export function App() {
           <Route path="/admin/redeem">
             <AdminLayout>
               <RedeemInPerson />
-            </AdminLayout>
-          </Route>
-          <Route path="/admin/settings/branding">
-            <AdminLayout>
-              <BrandingAdmin />
             </AdminLayout>
           </Route>
           <Route path="/admin/audit">

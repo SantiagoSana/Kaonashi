@@ -15,8 +15,6 @@ export interface AppContextType {
   setLocale: (loc: Locale) => void;
   currency: DisplayCurrency;
   setCurrency: (cur: DisplayCurrency) => void;
-  theme: string;
-  setTheme: (t: string) => void;
   activeBranch: Branch;
   setActiveBranch: (b: Branch) => void;
   branches: Branch[];
@@ -70,7 +68,6 @@ const DEFAULT_BRANCH: Branch = {
   whatsapp: '573193978815',
   instagram: 'kaonashi_co',
   mapsUrl: 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA',
-  theme: 'aburaya',
   isPopUp: false,
   attributionConsentMode: 'implied',
   createdAt: '2026-01-01T00:00:00Z',
@@ -80,7 +77,6 @@ const DEFAULT_BRANCH: Branch = {
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [locale, setLocaleState] = useState<Locale>('es');
   const [currency, setCurrencyState] = useState<DisplayCurrency>('COP');
-  const [theme, setThemeState] = useState<string>('aburaya');
   const [activeBranch, setActiveBranch] = useState<Branch>(DEFAULT_BRANCH);
   const [branches, setBranches] = useState<Branch[]>([DEFAULT_BRANCH]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -155,11 +151,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .catch(() => {});
   }, []);
 
-  // Update theme data-attribute on document
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
-
   // Update html lang attribute
   useEffect(() => {
     document.documentElement.setAttribute('lang', locale);
@@ -173,10 +164,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCurrency = (newCur: DisplayCurrency) => {
     setCurrencyState(newCur);
     document.cookie = `kns_currency=${newCur}; path=/; max-age=31536000; SameSite=Lax`;
-  };
-
-  const setTheme = (newTheme: string) => {
-    setThemeState(newTheme);
   };
 
   const addToCart = (item: MenuItem, qty: number = 1, selectedModifiers?: SelectedModifier[]) => {
@@ -270,8 +257,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setLocale,
         currency,
         setCurrency,
-        theme,
-        setTheme,
         activeBranch,
         setActiveBranch,
         branches,

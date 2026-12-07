@@ -1,8 +1,9 @@
 @import "tailwindcss";
+@import "./styles/linterna.css";
 
 @layer base {
-  /* Aburaya — the bathhouse at night: lacquered wood, paper lanterns, vermilion. Default theme. */
-  :root, [data-theme="aburaya"] {
+  /* Legacy theme (Aburaya). Screens move to the Linterna tokens in styles/linterna.css one by one; see docs/DISENO.md. */
+  :root {
     --background: 20 12 11; /* #140C0B night wood */
     --surface: 36 21 17; /* #241511 lacquer */
     --text: 245 232 210; /* #F5E8D2 washi paper */
@@ -12,20 +13,6 @@
     --secondary: 58 28 21; /* #3A1C15 dark red wood */
     --accent: 206 59 42; /* #CE3B2A vermilion */
     --jade: 110 170 150; /* #6EAA96 river spirit */
-    --radius: 14px;
-  }
-
-  /* Bosque — the same night, deep in the forest. */
-  [data-theme="bosque"] {
-    --background: 11 18 15; /* #0B120F */
-    --surface: 20 32 26; /* #14201A */
-    --text: 236 240 226; /* #ECF0E2 */
-    --muted: 160 178 160; /* #A0B2A0 */
-    --primary: 214 196 120; /* #D6C478 firefly */
-    --on-primary: 11 18 15;
-    --secondary: 30 48 38; /* #1E3026 */
-    --accent: 196 84 60; /* #C4543C */
-    --jade: 140 200 170;
     --radius: 14px;
   }
 

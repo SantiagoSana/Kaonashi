@@ -31,7 +31,6 @@ export interface Branch {
   instagram?: string;
   mapsUrl?: string;
   geo?: { lat: number; lng: number };
-  theme: string;
   isPopUp: boolean;
   popUpWindow?: { from: string; to: string };
   attributionConsentMode: 'implied' | 'opt_in';
@@ -132,6 +131,11 @@ export interface ModifierGroup {
   max: number;
 }
 
+export type FondoFoto = 'claro' | 'oscuro';
+
+/** Photo background of a dish; the photos we have today were all shot on a light backdrop. */
+export const fondoFotoDe = (item: Pick<MenuItem, 'fondoFoto'>): FondoFoto => item.fondoFoto ?? 'claro';
+
 export interface MenuItem {
   restaurantId?: string;
   id: string;
@@ -148,6 +152,8 @@ export interface MenuItem {
   price: number; // minor units in branch currency
   cost: number;
   imageUrl?: string;
+  /** Background the photo was shot on: 'claro' gets a warm frame, 'oscuro' floats unframed (docs/DISENO.md §8). Absent means 'claro'. */
+  fondoFoto?: FondoFoto;
   art: { hue: number; motif: string };
   available: boolean;
   is86?: boolean;

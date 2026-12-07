@@ -19,7 +19,7 @@ import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './
 import { exportToCsv, parseCsv } from '../lib/csv';
 import type { Permission } from '../lib/security/authorize';
 import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund, InventoryItem, InventoryMovement, RecipeLine } from '../lib/types';
-import { TILL_METHODS, WASTE_REASONS } from '../lib/types';
+import { TILL_METHODS, WASTE_REASONS, fondoFotoDe } from '../lib/types';
 import type { TenderInput } from '../lib/pos';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
@@ -426,6 +426,7 @@ export async function createApp() {
     // Photos are static assets: fill them in for menus seeded before the photos existed.
     const items = (await store.menuItems.find({ restaurantId: RID }, { orderBy: 'category' }))
       .map((i) => (i.imageUrl || !DISH_PHOTOS[i.id] ? i : { ...i, imageUrl: DISH_PHOTOS[i.id] }))
+      .map((i) => (i.imageUrl && !i.fondoFoto ? { ...i, fondoFoto: fondoFotoDe(i) } : i))
       .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
     const isStaff = req.auth?.kind === 'staff';
     // "Sold out today": computed from the counted stock, never stored, so a purchase or a count brings the dish back.
