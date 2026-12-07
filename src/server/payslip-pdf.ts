@@ -10,6 +10,8 @@ export interface PayslipInput {
   employee: { name: string; position: string; doc: string | null };
   result: PayResult;
   payment: { date: string; method: string } | null;
+  /** Paid in cash: leave a line for the person to sign that they received it. */
+  cashReceipt?: boolean;
   /** The parallel trial: the accountant's method is still the official one. */
   trial: boolean;
   /** Not approved yet. */
@@ -131,7 +133,8 @@ export async function payslipPdf(input: PayslipInput): Promise<Uint8Array> {
   right(cop(input.result.totals.netMinor), W - M - 14, y, 16, bold, GOLD);
   y -= 44;
   if (input.payment) {
-    text(`Pagado el ${input.payment.date} por ${input.payment.method === 'transfer' ? 'transferencia' : input.payment.method === 'cash' ? 'efectivo' : 'otro medio'}.`, M, y, 9, regular, MUTED);
+    const how: Record<string, string> = { nequi: 'Nequi', daviplata: 'Daviplata', transfer: 'transferencia', cash: 'efectivo', mixed: 'Nequi o efectivo' };
+    text(`Pagado el ${input.payment.date} por ${how[input.payment.method] || 'otro medio'}.`, M, y, 9, regular, MUTED);
     y -= 14;
   }
   text(`Base de cotización (IBC): ${cop(input.result.ibcMinor)}`, M, y, 9, regular, MUTED);
@@ -142,6 +145,12 @@ export async function payslipPdf(input: PayslipInput): Promise<Uint8Array> {
       text(l, M, y, 8, regular, MUTED);
       y -= 10;
     }
+  }
+  if (input.cashReceipt) {
+    page.drawLine({ start: { x: M, y: 92 }, end: { x: M + 220, y: 92 }, thickness: 0.6, color: MUTED });
+    page.drawLine({ start: { x: W - M - 160, y: 92 }, end: { x: W - M, y: 92 }, thickness: 0.6, color: MUTED });
+    page.drawText(pdfSafe('Recibí conforme, en efectivo'), { x: M, y: 80, size: 8, font: regular, color: MUTED });
+    page.drawText(pdfSafe('Fecha'), { x: W - M - 160, y: 80, size: 8, font: regular, color: MUTED });
   }
   page.drawText(pdfSafe(`${input.restaurantName} · Si algo no coincide, cuéntanoslo: lo revisamos juntos.`), { x: M, y: 40, size: 8, font: regular, color: MUTED });
   return doc.save();

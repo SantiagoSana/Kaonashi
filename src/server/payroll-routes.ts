@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { Store } from './store';
 import type { Permission } from '../lib/security/authorize';
 import type { Employee, EmployeeSensitive, PayrollParameterSet, PayrollPeriod, PayrollPeriodStatus, PayrollSettings } from '../lib/types';
+import { PAYMENT_METHODS } from '../lib/types';
 import { audit, clearCookie, ipHashOf, rateLimit, setCookie } from './security';
 import { getCookieName } from '../lib/cookies';
 import { getEnv } from '../lib/env';
@@ -362,7 +363,7 @@ export function registerPayrollRoutes(app: Express, api: Router, { S, perm, RID,
 
   api.post('/admin/payroll/periods/:id/pay', perm('payroll:approve'), h(async (req, res) => {
     const store = await S();
-    const p = z.object({ date: DATE, method: z.enum(['transfer', 'cash', 'other']), reference: z.string().trim().min(2).max(80) }).safeParse(req.body);
+    const p = z.object({ date: DATE, method: z.enum(PAYMENT_METHODS), reference: z.string().trim().min(2).max(80) }).safeParse(req.body);
     if (!p.success) return res.status(400).json({ error: 'INVALID_PAYMENT' });
     const r = await store.tx(async (q) => {
       const period = await store.payrollPeriods.getForUpdate(req.params.id, q);
@@ -424,8 +425,12 @@ export function registerPayrollRoutes(app: Express, api: Router, { S, perm, RID,
     return d ? `••••${d.slice(-4)}` : '';
   };
   const pesos = (minor: number) => String(Math.round(minor));
+  /** How each person gets paid, from their staff file: a Nequi/Daviplata/bank account, or cash when there is none. */
+  const methodOf = (s?: EmployeeSensitive | null): 'nequi' | 'daviplata' | 'transfer' | 'cash' =>
+    !String(s?.accountNumber || '').replace(/\D/g, '') ? 'cash' : s!.accountType === 'nequi' ? 'nequi' : s!.accountType === 'daviplata' ? 'daviplata' : 'transfer';
+  const METHOD_LABEL: Record<string, string> = { nequi: 'Nequi', daviplata: 'Daviplata', transfer: 'Cuenta bancaria', cash: 'Efectivo' };
 
-  /** For the transfers. Account numbers stay masked (Ley 1581): the beneficiaries are already registered in the bank. */
+  /** Who gets paid how: Nequi (or another account) or cash, with a blank to sign for cash. Accounts stay masked (Ley 1581). */
   api.get('/admin/payroll/periods/:id/bank.csv', perm('payroll:approve'), h(async (req, res) => {
     const store = await S();
     const period = await store.payrollPeriods.get(req.params.id);
@@ -440,11 +445,13 @@ export function registerPayrollRoutes(app: Express, api: Router, { S, perm, RID,
     }
     const rows = period.results.filter((r) => !r.excluded && r.totals.netMinor > 0).map((r) => {
       const s = sens.get(r.employeeId);
-      return { name: r.name, bank: s?.bank || '', accountType: s?.accountType || '', account: masked(s?.accountNumber), amount: pesos(r.totals.netMinor), reference: `Nomina ${period.start} a ${period.end}` };
+      const method = methodOf(s);
+      return { name: r.name, method: METHOD_LABEL[method], bank: method === 'transfer' ? s?.bank || '' : '', account: masked(s?.accountNumber), amount: pesos(r.totals.netMinor), reference: `Nomina ${period.start} a ${period.end}`, signature: '' };
     });
     const csv = exportToCsv(rows, [
-      { key: 'name', header: 'Beneficiario' }, { key: 'bank', header: 'Banco' }, { key: 'accountType', header: 'Tipo de cuenta' },
-      { key: 'account', header: 'Cuenta (últimos 4)' }, { key: 'amount', header: 'Valor (COP)' }, { key: 'reference', header: 'Referencia' },
+      { key: 'name', header: 'Persona' }, { key: 'method', header: 'Forma de pago' }, { key: 'bank', header: 'Banco' },
+      { key: 'account', header: 'Nequi / cuenta (últimos 4)' }, { key: 'amount', header: 'Valor (COP)' }, { key: 'reference', header: 'Referencia' },
+      { key: 'signature', header: 'Firma de recibido (efectivo)' },
     ]);
     await audit(store, { ...actor(req), action: 'payroll.export_bank', resource: period.id, outcome: 'success', details: { rows: rows.length } });
     res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', `attachment; filename="pagos-${period.start}.csv"`).set('Cache-Control', 'no-store').send('﻿' + csv);
@@ -488,10 +495,19 @@ export function registerPayrollRoutes(app: Express, api: Router, { S, perm, RID,
     const e = await store.employees.get(employeeId);
     const view = mine(e) ? staff.employeeView(e) : null;
     const settings = await settingsOf(store);
+    // The person's own way of being paid; without the encryption key we fall back to what the period says.
+    let own: ReturnType<typeof methodOf> | null = null;
+    try {
+      if (mine(e)) own = methodOf(await decryptJson<EmployeeSensitive>(store, e.sensitive));
+    } catch (err) {
+      if (!(err instanceof PiiKeyMissing)) throw err;
+    }
+    const method = period.payment && period.payment.method !== 'mixed' ? period.payment.method : own || period.payment?.method || null;
     const pdf = await payslipPdf({
       restaurantName: 'Kaonashi', period: { start: period.start, end: period.end, status: period.status },
       employee: { name: result.name, position: view?.position || '', doc: view?.doc || null }, result,
-      payment: period.payment ? { date: period.payment.date, method: period.payment.method } : null,
+      payment: period.payment ? { date: period.payment.date, method: method! } : null,
+      cashReceipt: method === 'cash',
       trial: settings.mode === 'parallel', draft: !CLOSED.includes(period.status),
     });
     res.set('Content-Type', 'application/pdf').set('Content-Disposition', `inline; filename="comprobante-${period.start}.pdf"`).set('Cache-Control', 'private, no-store').send(Buffer.from(pdf));

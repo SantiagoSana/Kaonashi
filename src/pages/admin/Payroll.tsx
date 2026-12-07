@@ -126,7 +126,7 @@ const PeriodDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack
   const [busy, setBusy] = useState(false);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const [payment, setPayment] = useState({ date: todayLocal(), method: 'transfer', reference: '' });
+  const [payment, setPayment] = useState({ date: todayLocal(), method: 'mixed', reference: '' });
   const canApprove = can('payroll:approve');
   const load = useCallback(async () => {
     const r = await fetch(`/api/admin/payroll/periods/${id}`);
@@ -182,7 +182,7 @@ const PeriodDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack
         <div className="card-lacquer rounded-xl p-3 grid sm:grid-cols-4 gap-2 items-end">
           <label className="text-[10px] text-[rgb(var(--muted))]">{t('pay.paidOn')}<input type="date" className={field} value={payment.date} onChange={(x) => setPayment({ ...payment, date: x.target.value })} /></label>
           <select className={field} value={payment.method} onChange={(x) => setPayment({ ...payment, method: x.target.value })}>
-            {['transfer', 'cash', 'other'].map((m) => <option key={m} value={m}>{t(`pay.m_${m}`)}</option>)}
+            {['mixed', 'nequi', 'cash', 'transfer', 'other'].map((m) => <option key={m} value={m}>{t(`pay.m_${m}`)}</option>)}
           </select>
           <input className={field} placeholder={t('pay.reference')} value={payment.reference} onChange={(x) => setPayment({ ...payment, reference: x.target.value })} />
           <button disabled={busy || payment.reference.trim().length < 2} onClick={() => act('pay', payment, t('pay.paidOk'))} className={primary}>{t('pay.registerPayment')}</button>

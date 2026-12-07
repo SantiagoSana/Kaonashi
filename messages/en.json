@@ -1200,11 +1200,11 @@
     "transmit": "Transmit ({p})",
     "sendAdjustment": "Send adjustment note",
     "transmitted": "Sent to the provider.",
-    "bankList": "Bank list",
+    "bankList": "Payment list",
     "pila": "PILA summary",
-    "exportsHint": "The bank list shows only the last 4 digits of each account. The PILA summary is not the official file: the operator builds it from this data.",
+    "exportsHint": "The payment list shows who is paid by Nequi and who in cash (from their staff file), with only the last 4 digits and a space to sign for cash. The PILA summary is not the official file: the operator builds it from this data.",
     "paidOn": "Payment date",
-    "m_transfer": "Transfer",
+    "m_transfer": "Bank transfer",
     "m_cash": "Cash",
     "m_other": "Other",
     "reference": "Reference (batch, receipt)",
@@ -1337,6 +1337,8 @@
     "p_indemnityNextYearsDays": "Indemnity following years (days)",
     "p_indemnityHighFirstYearDays": "Indemnity first year, high salary (days)",
     "p_indemnityHighNextYearsDays": "Indemnity following years, high salary (days)",
-    "p_indemnityHighFromMinWages": "High salary from (minimum wages)"
+    "p_indemnityHighFromMinWages": "High salary from (minimum wages)",
+    "m_mixed": "Nequi and cash (per person)",
+    "m_nequi": "Nequi"
   }
 }

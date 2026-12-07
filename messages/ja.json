@@ -1200,11 +1200,11 @@
     "transmit": "送信（{p}）",
     "sendAdjustment": "調整票を送信",
     "transmitted": "プロバイダーに送信しました。",
-    "bankList": "銀行用リスト",
+    "bankList": "支払いリスト",
     "pila": "PILA 要約",
-    "exportsHint": "銀行用リストには口座番号の下 4 桁のみ表示します。PILA 要約は正式ファイルではなく、運営会社がこのデータから作成します。",
+    "exportsHint": "支払いリストには、スタッフ情報に基づき Nequi 払いか現金払いかを表示します。番号は下 4 桁のみで、現金受け取りの署名欄があります。PILA 要約は正式ファイルではなく、運営会社がこのデータから作成します。",
     "paidOn": "支払日",
-    "m_transfer": "振込",
+    "m_transfer": "銀行振込",
     "m_cash": "現金",
     "m_other": "その他",
     "reference": "参照（バッチ、控え）",
@@ -1337,6 +1337,8 @@
     "p_indemnityNextYearsDays": "解雇補償 2 年目以降（日）",
     "p_indemnityHighFirstYearDays": "解雇補償 初年度・高給（日）",
     "p_indemnityHighNextYearsDays": "解雇補償 2 年目以降・高給（日）",
-    "p_indemnityHighFromMinWages": "高給の基準（最低賃金の倍数）"
+    "p_indemnityHighFromMinWages": "高給の基準（最低賃金の倍数）",
+    "m_mixed": "Nequi と現金（各自の設定どおり）",
+    "m_nequi": "Nequi"
   }
 }

@@ -1132,7 +1132,7 @@ export interface PayrollPeriod {
   calculatedBy: string | null;
   approvedAt: string | null;
   approvedBy: string | null;
-  payment: { date: string; method: 'transfer' | 'cash' | 'other'; reference: string; by: string; at: string } | null;
+  payment: { date: string; method: PayrollPaymentMethod; reference: string; by: string; at: string } | null;
   provider: { name: string; externalId: string | null; status: string; at: string; rejectReason?: string; adjustments: { at: string; externalId: string | null; status: string; reason: string }[] } | null;
   /** A transmitted period reopened for an adjustment note. */
   adjusting: boolean;
@@ -1171,3 +1171,7 @@ export interface TerminationDraft {
   createdBy: string;
   createdAt: string;
 }
+
+/** How a pay period was paid. "mixed" = each person by their own method (Nequi or cash, from the staff file). */
+export const PAYMENT_METHODS = ['mixed', 'nequi', 'cash', 'transfer', 'other'] as const;
+export type PayrollPaymentMethod = (typeof PAYMENT_METHODS)[number];

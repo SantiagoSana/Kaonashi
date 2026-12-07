@@ -58,14 +58,14 @@ test('phase 6: payroll', { timeout: 120000 }, async (t) => {
   const ops = await login('ops_lead', 'OpsLogistics2026!', '10.6.0.3');
   const kitchen = await login('itamae_lead', 'ItamaeKitchen2026!', '10.6.0.4');
 
-  const hire = async (name: string, salaryMinor: number, account: string) => {
+  const hire = async (name: string, salaryMinor: number, account: string, pay: 'nequi' | 'cash') => {
     const r = await sys.call('/api/admin/staff', { name, position: 'Cocina', contractType: 'informal', startDate: '2026-01-01' });
     const id = r.body.employee.id as string;
-    assert.equal((await sys.call(`/api/admin/staff/${id}/sensitive`, { docType: 'CC', docNumber: `10${account}`, payKind: 'monthly', salaryMinor, arlRiskLevel: 1, bank: 'Bancolombia', accountType: 'savings', accountNumber: account, eps: 'Sanitas' }, 'PUT')).status, 200);
+    assert.equal((await sys.call(`/api/admin/staff/${id}/sensitive`, { docType: 'CC', docNumber: `10${account}`, payKind: 'monthly', salaryMinor, arlRiskLevel: 1, ...(pay === 'nequi' ? { accountType: 'nequi', accountNumber: account } : {}), eps: 'Sanitas' }, 'PUT')).status, 200);
     return id;
   };
-  const ana = await hire('Ana María Gómez', 1_750_905, '1234567890');
-  const beto = await hire('Beto Ruiz', 2_000_000, '9876543210');
+  const ana = await hire('Ana María Gómez', 1_750_905, '1234567890', 'nequi');
+  const beto = await hire('Beto Ruiz', 2_000_000, '9876543210', 'cash');
   assert.equal((await sys.call(`/api/admin/staff/${ana}/pin`, { pin: '2468' })).status, 200);
   assert.equal((await sys.call(`/api/admin/staff/${beto}/pin`, { pin: '1357' })).status, 200);
 
@@ -129,12 +129,16 @@ test('phase 6: payroll', { timeout: 120000 }, async (t) => {
 
   await t.test('payment, bank list without full accounts, PILA summary, transmission and adjustment', async () => {
     assert.equal((await sys.call(`/api/admin/payroll/periods/${periodId}/transmit`, {})).body.error, 'NOT_PAID');
-    let r = await sys.call(`/api/admin/payroll/periods/${periodId}/pay`, { date: '2026-11-15', method: 'transfer', reference: 'Lote 15-nov' });
+    let r = await sys.call(`/api/admin/payroll/periods/${periodId}/pay`, { date: '2026-11-15', method: 'mixed', reference: 'Quincena 15-nov' });
     assert.equal(r.body.period.status, 'paid');
     r = await sys.call(`/api/admin/payroll/periods/${periodId}/bank.csv`);
     assert.equal(r.status, 200);
     assert.ok(r.body.includes('••••7890'));
     assert.ok(!r.body.includes('1234567890'), 'no full account number');
+    const lines = r.body.split(/\r?\n/);
+    assert.ok(lines[0].includes('Forma de pago') && lines[0].includes('Firma de recibido'));
+    assert.ok(lines.some((l: string) => l.startsWith('Ana María Gómez,Nequi,') && l.includes('••••7890')), 'Ana by Nequi');
+    assert.ok(lines.some((l: string) => l.startsWith('Beto Ruiz,Efectivo,')), 'Beto in cash');
     r = await sys.call(`/api/admin/payroll/periods/${periodId}/pila.csv`);
     assert.ok(r.body.includes('IBC') && !r.body.includes('101234567890'));
     r = await sys.call(`/api/admin/payroll/periods/${periodId}/transmit`, {});

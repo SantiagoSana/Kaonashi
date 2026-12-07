@@ -1200,11 +1200,11 @@
     "transmit": "Transmitir ({p})",
     "sendAdjustment": "Enviar nota de ajuste",
     "transmitted": "Enviada al proveedor.",
-    "bankList": "Lista para el banco",
+    "bankList": "Lista de pagos",
     "pila": "Resumen PILA",
-    "exportsHint": "La lista para el banco muestra solo los últimos 4 dígitos de cada cuenta. El resumen PILA no es el archivo oficial: el operador lo arma con estos datos.",
+    "exportsHint": "La lista de pagos dice quién cobra por Nequi y quién en efectivo (según su ficha), con solo los últimos 4 dígitos y un espacio para firmar el efectivo. El resumen PILA no es el archivo oficial: el operador lo arma con estos datos.",
     "paidOn": "Fecha de pago",
-    "m_transfer": "Transferencia",
+    "m_transfer": "Transferencia bancaria",
     "m_cash": "Efectivo",
     "m_other": "Otro",
     "reference": "Referencia (lote, comprobante)",
@@ -1337,6 +1337,8 @@
     "p_indemnityNextYearsDays": "Indemnización años siguientes (días)",
     "p_indemnityHighFirstYearDays": "Indemnización primer año, salario alto (días)",
     "p_indemnityHighNextYearsDays": "Indemnización años siguientes, salario alto (días)",
-    "p_indemnityHighFromMinWages": "Salario alto desde (salarios mínimos)"
+    "p_indemnityHighFromMinWages": "Salario alto desde (salarios mínimos)",
+    "m_mixed": "Nequi y efectivo (según cada persona)",
+    "m_nequi": "Nequi"
   }
 }
