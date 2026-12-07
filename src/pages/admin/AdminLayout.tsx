@@ -23,7 +23,7 @@ import {
   Database,
   Truck,
   PhoneCall,
-  Settings2, Wallet, FileText, Boxes, Users, CalendarClock, Clock, Landmark } from 'lucide-react';
+  Settings2, Wallet, FileText, Boxes, Users, CalendarClock, Clock, Landmark, Gauge } from 'lucide-react';
 
 export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [location, setLocation] = useLocation();
@@ -32,6 +32,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
   // Each entry lists the permissions that unlock it; the server enforces the same rules on every API call.
   const navItems: { href: string; label: string; icon: any; perms: string[] }[] = [
     { href: '/admin/dashboard', label: t('admin.dashboard'), icon: LayoutDashboard, perms: ['analytics:sales', 'analytics:btl', 'analytics:inventory'] },
+    { href: '/admin/panel', label: t('admin.panel'), icon: Gauge, perms: ['analytics:sales', 'payroll:manage', 'invoices:manage'] },
     { href: '/admin/analytics', label: t('admin.dataAnalytics'), icon: Database, perms: ['analytics:sales', 'analytics:btl', 'analytics:customers', 'analytics:inventory'] },
     { href: '/admin/kds', label: t('admin.kds'), icon: Utensils, perms: ['kds:full'] },
     { href: '/admin/pos', label: t('admin.pos'), icon: Wallet, perms: ['payments:confirm'] },

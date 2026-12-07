@@ -652,6 +652,8 @@ export interface RestaurantSettings {
   taxRate: number;
   /** Electronic document issued when a sale is charged without a buyer id. The accountant decides. */
   defaultInvoiceDocument?: 'pos_electronico' | 'factura_electronica';
+  /** Blocks of the day ("turnos") for the panel. Empty: the defaults in lib/panel.ts. */
+  dayparts?: { id: string; label: string; start: string; end: string }[];
   updatedAt: string;
   updatedBy: string;
 }
