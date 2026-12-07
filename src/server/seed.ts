@@ -32,7 +32,8 @@ type SeedProfile = 'kaonashi' | 'demo-academico';
 const TENANT_COLLECTIONS = ['orders', 'menuItems', 'branches', 'reservations', 'inventoryItems', 'recipeLines'];
 /** Real input that may arrive while a demo database is live; kept when switching to the real profile. */
 const REAL_INPUT_COLLECTIONS = ['orders', 'reservations', 'leads', 'customers', 'payments', 'invoices', 'cashSessions', 'cashMovements', 'paymentIntents', 'gatewayRefunds', 'inventoryItems', 'recipeLines', 'inventoryMovements',
-  'employees', 'shifts', 'shiftSwaps', 'timeEntries', 'kiosks', 'laborParams', 'holidays', 'holidayYears'];
+  'employees', 'shifts', 'shiftSwaps', 'timeEntries', 'kiosks', 'laborParams', 'holidays', 'holidayYears',
+  'payrollParams', 'payrollPeriods', 'payrollNovelties', 'payrollSettings', 'terminationDrafts'];
 
 export async function ensureSeeded(store: Store): Promise<void> {
   const env = getEnv();

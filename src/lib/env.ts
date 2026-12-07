@@ -37,6 +37,7 @@ const envSchema = z.object({
   // simulated = development/tests only; manual = documents issued in Vector POS, number typed at the till.
   // Default: manual in production, simulated elsewhere.
   INVOICING_PROVIDER: z.enum(['simulated', 'manual']).optional(),
+  PAYROLL_PROVIDER: z.enum(['simulated', 'none']).optional(),
   APP_BASE_URL: z.string().default('http://localhost:3000'),
   ALLOWED_ORIGINS: z.string().default('http://localhost:3000'),
   SESSION_SECRET: z.string().default('kaonashi_dev_session_secret_at_least_64_bytes_long_for_hs256_security_token_signing_key_321'),

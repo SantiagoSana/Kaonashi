@@ -23,7 +23,7 @@ import {
   Database,
   Truck,
   PhoneCall,
-  Settings2, Wallet, FileText, Boxes, Users, CalendarClock, Clock } from 'lucide-react';
+  Settings2, Wallet, FileText, Boxes, Users, CalendarClock, Clock, Landmark } from 'lucide-react';
 
 export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [location, setLocation] = useLocation();
@@ -46,6 +46,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     { href: '/admin/staff', label: t('admin.staff'), icon: Users, perms: ['staff:read'] },
     { href: '/admin/shifts', label: t('admin.shifts'), icon: CalendarClock, perms: ['staff:read', 'shifts:manage'] },
     { href: '/admin/attendance', label: t('admin.attendance'), icon: Clock, perms: ['attendance:manage', 'labor:params'] },
+    { href: '/admin/payroll', label: t('admin.payroll'), icon: Landmark, perms: ['payroll:manage'] },
     { href: '/admin/promotions', label: t('admin.promotions'), icon: Tag, perms: ['promotions:read'] },
     { href: '/admin/data-hub', label: t('admin.dataHub'), icon: FileSpreadsheet, perms: ['data_hub:export_all', 'data_hub:export_metrics', 'data_hub:import_all'] },
     { href: '/admin/marketing/campaigns', label: t('admin.marketing'), icon: Megaphone, perms: ['campaigns:read'] },

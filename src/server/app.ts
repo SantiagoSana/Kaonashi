@@ -24,6 +24,7 @@ import type { TenderInput } from '../lib/pos';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
 import { registerStaffRoutes } from './staff-routes';
+import { registerPayrollRoutes } from './payroll-routes';
 import { applySale, restoreSale, StockError, menuAvailability, recipesOf, inventoryOf, syncDishCosts, inventoryMovement } from './inventory';
 import { averageCost, dishCostOf, round3, stockState, starterInventory, starterRecipes, INVENTORY_UNITS } from '../lib/inventory';
 import {
@@ -2319,7 +2320,9 @@ export async function createApp() {
   }));
 
   // Phase 5: staff, shifts, attendance and the clock at the restaurant.
-  registerStaffRoutes(app, api, { S, perm, RID });
+  const staffHelpers = registerStaffRoutes(app, api, { S, perm, RID });
+  // Phase 6: payroll and each employee's own payslips.
+  registerPayrollRoutes(app, api, { S, perm, RID, staff: staffHelpers });
 
   app.use('/api', api);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'NOT_FOUND' }));

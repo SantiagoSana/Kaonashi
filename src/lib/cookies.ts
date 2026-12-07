@@ -12,7 +12,9 @@ export type CookieKind =
   | 'challenge'
   | 'pre_mfa'
   // A registered clock-in device at the restaurant (phase 5).
-  | 'kiosk';
+  | 'kiosk'
+  // An employee signed in to see their own payslips (phase 6).
+  | 'employee';
 
 export interface CookieOptions {
   httpOnly: boolean;
@@ -49,6 +51,8 @@ export function getCookieName(kind: CookieKind): string {
       return 'kns_romaji';
     case 'kiosk':
       return `${prefix}kns_kiosk`;
+    case 'employee':
+      return `${prefix}kns_employee`;
   }
 }
 
@@ -64,13 +68,15 @@ export function cookieOptions(kind: CookieKind): CookieOptions {
     maxAgeMs = 30 * 60 * 1000; // 30 mins
   } else if (kind === 'challenge' || kind === 'pre_mfa') {
     maxAgeMs = 10 * 60 * 1000; // 10 mins
+  } else if (kind === 'employee') {
+    maxAgeMs = 2 * 60 * 60 * 1000; // 2 hours
   } else if (kind === 'kiosk') {
     maxAgeMs = 400 * 24 * 60 * 60 * 1000; // as long as browsers keep a cookie
   } else if (kind === 'locale' || kind === 'currency' || kind === 'romaji') {
     maxAgeMs = 365 * 24 * 60 * 60 * 1000; // 1 year
   }
 
-  const isHttpOnly = ['session', 'challenge', 'pre_mfa', 'kiosk'].includes(kind);
+  const isHttpOnly = ['session', 'challenge', 'pre_mfa', 'kiosk', 'employee'].includes(kind);
 
   if (isEmbedded) {
     // Inside AI Studio Preview iframe across origins: SameSite=None, Secure, Partitioned

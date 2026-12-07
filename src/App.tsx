@@ -44,6 +44,8 @@ import { Staff } from './pages/admin/Staff';
 import { Shifts } from './pages/admin/Shifts';
 import { Attendance } from './pages/admin/Attendance';
 import { ClockKiosk, ClockPhone } from './pages/Clock';
+import { Payroll } from './pages/admin/Payroll';
+import { MyPayroll } from './pages/MyPayroll';
 import { Operation } from './pages/admin/Operation';
 import { HumanTimes } from './pages/HumanTimes';
 import { SimulatedCheckout } from './pages/SimulatedCheckout';
@@ -153,6 +155,11 @@ export function App() {
               <Attendance />
             </AdminLayout>
           </Route>
+          <Route path="/admin/payroll">
+            <AdminLayout>
+              <Payroll />
+            </AdminLayout>
+          </Route>
           <Route path="/admin/marketing/campaigns">
             <AdminLayout>
               <MarketingCampaigns />
@@ -188,6 +195,9 @@ export function App() {
           </Route>
           <Route path="/fichar">
             <ClockKiosk />
+          </Route>
+          <Route path="/mi-nomina">
+            <MyPayroll />
           </Route>
 
           {/* Standalone Login Route */}
