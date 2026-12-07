@@ -13,7 +13,15 @@
     "cart": "カート",
     "staffPortal": "スタッフ専用",
     "visit": "アクセス",
-    "tagline": "食べるものが、あなたになる"
+    "tagline": "食べるものが、あなたになる",
+    "mainLabel": "メインナビゲーション",
+    "skip": "本文へ移動",
+    "cartOpen": "ご注文を見る",
+    "cartCount": "ご注文を見る（{n}）",
+    "language": "言語",
+    "yourAccount": "アカウント",
+    "cookieBlocked": "このブラウザは枠内のCookieをブロックしています。セッションを保つには新しいタブで開いてください。",
+    "openNewTab": "新しいタブで開く"
   },
   "home": {
     "heroTitle": "食べるものが、あなたになる",
@@ -45,12 +53,15 @@
     "deliveryTitle": "お届け",
     "deliveryBody": "800m以内は当店が2,000ペソでお届け。それ以上はUber Envíos（現金不可）で。建物の正面入口でお渡しします。",
     "cardTitle": "お支払い",
-    "cardBody": "現金、QR振込、カード。カード払いには4%の調整がかかります。"
+    "cardBody": "現金、QR振込、カード。カード払いには4%の調整がかかります。",
+    "newDishLabel": "厨房からの新作",
+    "ritualsLink": "お品書きで共の儀を見る",
+    "featuredLabel": "厨房から"
   },
   "menu": {
     "title": "お品書き",
     "subtitle": "名前には物語が、料理には時間が宿ります。",
-    "searchPlaceholder": "料理・キャラクター・食材で検索…",
+    "searchPlaceholder": "ラーメン、千尋、海老…",
     "all": "すべて",
     "drinks": "飲み物",
     "filters": "絞り込み",
@@ -92,11 +103,21 @@
     "addAnyway": "このまま追加",
     "priceAsc": "価格の安い順",
     "priceDesc": "価格の高い順",
-    "soldOutToday": "本日品切れ"
+    "soldOutToday": "本日品切れ",
+    "close": "閉じる",
+    "added": "ご注文に追加しました",
+    "searchLabel": "お品書きを検索",
+    "sectionsLabel": "お品書きの区分",
+    "spicy": "辛口",
+    "addNamed": "{name}を追加",
+    "chooseNamed": "{name}のオプションを選ぶ",
+    "noResults": "該当する料理が見つかりません。別の言葉でお試しください。",
+    "clearFilters": "絞り込みを解除",
+    "choicesTitle": "お選びください"
   },
   "cart": {
     "title": "ご注文",
-    "empty": "ご注文はまだありません",
+    "empty": "ご注文はまだありません。お品書きがお待ちしています。",
     "emptyCta": "お品書きを見る",
     "subtotal": "小計",
     "discount": "割引額",
@@ -109,11 +130,16 @@
     "deliveryFee": "近隣配達（800m以内）",
     "serviceCharge": "サービス料",
     "total": "お支払い総額",
-    "checkout": "次へ",
+    "checkout": "お会計へ",
     "savings": "割引総額",
     "pointsEarned": "{points}ポイント獲得",
     "giftItem": "サービス",
-    "remove": "削除"
+    "remove": "削除",
+    "less": "{name}を1つ減らす",
+    "more": "{name}を1つ増やす",
+    "removeNamed": "{name}を注文から外す",
+    "couponLabel": "特典コード",
+    "quantity": "数量"
   },
   "checkout": {
     "title": "ご注文",
@@ -225,13 +251,23 @@
     "st_delivered": "お届け済み",
     "st_completed": "完了",
     "st_cancelled": "キャンセル",
-    "st_refunded": "返金済み"
+    "st_refunded": "返金済み",
+    "loading": "ご注文を確認しています…",
+    "notFound": "ご注文が見つかりません",
+    "notFoundBody": "お送りしたリンクをご確認いただくか、WhatsAppでご連絡ください。",
+    "backToMenu": "お品書きに戻る",
+    "stageReady": "お受け取りの準備ができました",
+    "now": "ただいま",
+    "detail": "ご注文内容",
+    "discountApplied": "特典適用",
+    "stepsLabel": "ご注文の進み具合",
+    "done": "完了"
   },
   "landing": {
     "welcomeTitle": "カオナシへようこそ",
     "claimOffer": "贈り物を受け取る",
     "copyCode": "コードをコピー",
-    "codeCopied": "コピー完了！",
+    "codeCopied": "コピーしました",
     "howItWorks": "ご利用方法",
     "step1": "1. スキャン",
     "step1Desc": "私たちの印刷物でこのコードを見つけました。",
@@ -248,7 +284,18 @@
     "marketingConsent": "ときどき台所からのお便りを受け取る",
     "claimCta": "受け取る",
     "orderNowCta": "お品書きを見る",
-    "offerEndsIn": "有効期限："
+    "offerEndsIn": "有効期限：",
+    "badge": "お店からのささやかな贈り物",
+    "heroBody": "ここまで来てくださってありがとうございます。次のご来店やご注文にお使いください。",
+    "offerPercent": "ご注文から{n}%引き",
+    "offerFree": "{dish}をサービス",
+    "offerGeneric": "お店からのささやかな贈り物",
+    "linked": "ウォレットに保存しました",
+    "namePlaceholder": "お名前…",
+    "contactPlaceholder": "ana@mail.com または 300 123 4567…",
+    "sending": "保存中…",
+    "omikujiCta": "運に任せますか？おみくじを引く",
+    "codeLabel": "あなたのコード"
   },
   "kds": {
     "title": "厨房（KDS）",
@@ -281,7 +328,6 @@
     "qr": "QRコード生成",
     "analytics": "ファネル分析",
     "redeem": "店頭での利用",
-    "branding": "外観",
     "audit": "暗号監査ログ",
     "dataHub": "データハブ",
     "promotions": "プロモーション",
@@ -316,16 +362,17 @@
   "omikuji": {
     "title": "おみくじ",
     "subtitle": "筒を振って、台所からの小さなおみくじを",
-    "shakeCta": "筒を振る",
-    "drawing": "おみくじを引いています...",
-    "claimPrize": "特典を財布に保存",
-    "claimed": "注文に特典が適用されました！",
+    "shakeCta": "おみくじを振る",
+    "drawing": "運勢を読んでいます…",
+    "claimPrize": "特典を受け取る",
+    "claimed": "ウォレットに保存しました",
     "tryAgainTomorrow": "おみくじは1日1回までです",
     "blessingDaikichi": "大吉",
     "blessingChukichi": "中吉",
     "blessingShokichi": "小吉",
     "blessingKichi": "吉",
-    "blessingSuekichi": "末吉"
+    "blessingSuekichi": "末吉",
+    "again": "もう一度振る（デモ）"
   },
   "concierge": {
     "title": "台所にたずねる",
@@ -336,7 +383,15 @@
     "quickGlutenFree": "魚介なしの料理",
     "quickOmakase": "初めてのラーメン",
     "quickSpicy": "辛いもの",
-    "addToCart": "注文に追加"
+    "addToCart": "注文に追加",
+    "suggested": "おすすめの料理",
+    "thinking": "台所にたずねています…",
+    "close": "会話を閉じる",
+    "added": "{dish}をご注文に追加しました",
+    "addNamed": "{dish}をご注文に追加",
+    "messageLabel": "ご質問",
+    "you": "あなた",
+    "kitchen": "台所"
   },
   "errors": {
     "required": "この項目は必須です",
@@ -566,9 +621,9 @@
     "noDeposit": "予約金は不要です。7名以上の場合は席の準備のためご連絡します。",
     "hoursNote": "当日の営業時間（Googleマップ）内でお選びください。",
     "celebration": "お祝いですか？お聞かせください",
-    "confirm": "予約をリクエスト",
-    "done": "リクエストを受け付けました",
-    "doneBody": "WhatsAppで確認のご連絡をします。ありがとうございます。",
+    "confirm": "送信してWhatsAppを開く",
+    "done": "ご予約は確認待ちです",
+    "doneBody": "WhatsAppでメッセージをお送りください。家族がお席を確認します。",
     "date": "日付",
     "time": "時間",
     "party": "人数",
@@ -577,10 +632,23 @@
     "phone": "WhatsApp",
     "requests": "お知らせ（アレルギー・お祝いなど）",
     "another": "別の予約",
-    "error": "予約を保存できませんでした。内容をご確認いただくか、WhatsAppでご連絡ください。"
+    "error": "予約を保存できませんでした。内容をご確認いただくか、WhatsAppでご連絡ください。",
+    "waTitle": "WhatsAppでご連絡ください",
+    "waBody": "いちばん身近な方法です。ゆっくりお返事し、お祝いのご相談もお受けします。",
+    "waCta": "WhatsAppで連絡する",
+    "formTitle": "またはリクエストを残す",
+    "formBody": "「確認待ち」として保存し、メッセージを入力済みのWhatsAppを開きます。",
+    "timeApprox": "おおよその時間",
+    "timePlaceholder": "19時ごろ…",
+    "sending": "送信中…",
+    "openWa": "メッセージ入りでWhatsAppを開く",
+    "waMessage": "こんにちは、カオナシ 🌙 予約をお願いします：{date}、{time}、{n}名、{name}の名前で。"
   },
   "footer": {
-    "tagline": "スタジオジブリに想いを寄せた家族の日本料理店。"
+    "tagline": "スタジオジブリに想いを寄せた家族の日本料理店。",
+    "findUs": "アクセス",
+    "explore": "ご案内",
+    "staff": "スタッフ用"
   },
   "rewards": {
     "title": "特典",
@@ -1498,5 +1566,36 @@
     "partsSaved": "時間帯を保存しました。",
     "partsOverlap": "時間帯が重なっています。時刻を調整してください。",
     "partsInvalid": "各時間帯に名前・開始・終了が必要です。"
+  },
+  "cocina": {
+    "restingTitle": "厨房はひと休み中です",
+    "restingBody": "一日ごとに、それぞれのリズムがあります。私たちの厨房は生きています。"
+  },
+  "redeem": {
+    "title": "特典を受け取る",
+    "body": "コースター、チラシ、招待状に書かれたコードを入力してください。",
+    "label": "コード",
+    "placeholder": "ABRAZO-15…",
+    "checking": "確認中…",
+    "cta": "特典を保存する",
+    "doneTitle": "特典を保存しました",
+    "doneBody": "ご注文の際に適用されます。",
+    "goMenu": "メニューを見る"
+  },
+  "unsub": {
+    "title": "メッセージと個人データ",
+    "body": "受け取る内容はあなたが決められます。",
+    "explain": "ワンタップでお知らせの配信を停止できます。",
+    "cta": "配信を停止する",
+    "doneTitle": "配信を停止しました",
+    "doneBody": "今後、お知らせは届きません。",
+    "eraseAsk": "連絡先データも削除しますか？",
+    "eraseCta": "データを削除する",
+    "erasedTitle": "連絡先データを削除しました",
+    "erasedBody": "配信リストから削除しました。",
+    "back": "ホームに戻る"
+  },
+  "legal": {
+    "other": "あわせて読む"
   }
 }

@@ -43,8 +43,6 @@ export type Permission =
   | 'data_hub:import_sales'
   | 'data_hub:export_all'
   | 'data_hub:export_metrics'
-  | 'branding:read'
-  | 'branding:manage'
   | 'users:manage'
   | 'audit:read'
   | 'audit:verify'
@@ -106,8 +104,6 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'data_hub:import_sales',
     'data_hub:export_all',
     'data_hub:export_metrics',
-    'branding:read',
-    'branding:manage',
     'users:manage',
     'audit:read',
     'audit:verify',
@@ -160,7 +156,6 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'distribution:log',
     'costs:manage',
     'data_hub:export_metrics',
-    'branding:read',
     'analytics:btl',
     'analytics:customers',
     'leads:read',

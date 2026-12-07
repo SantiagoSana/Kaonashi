@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Route, Switch, useLocation } from 'wouter';
 import { AppProvider } from './context/AppContext';
 import { Navigation } from './components/Navigation';
 import { SiteFooter } from './components/SiteFooter';
-import { CartDrawer } from './components/CartDrawer';
 import { AiConciergeDrawer } from './components/AiConciergeDrawer';
+import { SitioCliente } from './components/SitioCliente';
 
 // Customer Pages
 import { Home } from './pages/Home';
@@ -29,7 +29,6 @@ import { MenuAdmin } from './pages/admin/MenuAdmin';
 import { MarketingCampaigns } from './pages/admin/MarketingCampaigns';
 import { QrWizard } from './pages/admin/QrWizard';
 import { RedeemInPerson } from './pages/admin/RedeemInPerson';
-import { BrandingAdmin } from './pages/admin/BrandingAdmin';
 import { AuditViewer } from './pages/admin/AuditViewer';
 import { ReservationsAdmin } from './pages/admin/ReservationsAdmin';
 import { PromotionsAdmin } from './pages/admin/PromotionsAdmin';
@@ -64,8 +63,6 @@ function BtlAnalyticsRedirect() {
 }
 
 export function App() {
-  const [isCartOpen, setIsCartOpen] = useState(false);
-
   return (
     <AppProvider>
       <div className="min-h-screen bg-[rgb(var(--background))] text-[rgb(var(--text))] flex flex-col font-sans">
@@ -184,11 +181,6 @@ export function App() {
               <RedeemInPerson />
             </AdminLayout>
           </Route>
-          <Route path="/admin/settings/branding">
-            <AdminLayout>
-              <BrandingAdmin />
-            </AdminLayout>
-          </Route>
           <Route path="/admin/audit">
             <AdminLayout>
               <AuditViewer />
@@ -211,19 +203,23 @@ export function App() {
             <StaffLogin />
           </Route>
           <Route path="/account/login">
-            <CustomerLogin step="login" />
+            <SitioCliente>
+              <CustomerLogin step="login" />
+            </SitioCliente>
           </Route>
           <Route path="/account/verify">
-            <CustomerLogin step="verify" />
+            <SitioCliente>
+              <CustomerLogin step="verify" />
+            </SitioCliente>
           </Route>
 
           {/* Public Routes with Global Shell Navigation */}
           <Route>
-            <Navigation onOpenCart={() => setIsCartOpen(true)} />
-            <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+            <SitioCliente>
+            <Navigation />
             <AiConciergeDrawer />
 
-            <div className="flex-1">
+            <main id="contenido" className="flex-1">
               <Switch>
                 <Route path="/" component={Home} />
                 <Route path="/menu" component={Menu} />
@@ -249,8 +245,9 @@ export function App() {
                   <Home />
                 </Route>
               </Switch>
-            </div>
+            </main>
             <SiteFooter />
+            </SitioCliente>
           </Route>
         </Switch>
       </div>

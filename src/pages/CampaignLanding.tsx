@@ -3,24 +3,15 @@ import { useRoute, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
 import { Campaign, Coupon, MenuItem } from '../lib/types';
-import {
-  Sparkles,
-  Check,
-  Copy,
-  ArrowRight,
-  ShieldCheck,
-  QrCode,
-  Flame,
-  Award,
-  Gift,
-} from 'lucide-react';
+import { Check, Copy, ArrowRight, Gift } from 'lucide-react';
+import { botonPrincipal, botonSecundario, campo, etiqueta, hoja, Kanji, Mensaje } from '../components/linterna';
 import { OmikujiModal } from '../components/OmikujiModal';
 
 export const CampaignLanding: React.FC = () => {
   const [, params] = useRoute('/c/:slug');
   const slug = params?.slug || 'abrazo';
   const [, setLocation] = useLocation();
-  const { t, setActiveCoupon, addToCart } = useApp();
+  const { t, locale, setActiveCoupon } = useApp();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [coupon, setCoupon] = useState<Coupon | null>(null);
@@ -33,6 +24,7 @@ export const CampaignLanding: React.FC = () => {
   const [claimed, setClaimed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [omikujiOpen, setOmikujiOpen] = useState(false);
+  const [leadError, setLeadError] = useState(false);
 
   useEffect(() => {
     fetch('/api/campaigns')
@@ -49,7 +41,7 @@ export const CampaignLanding: React.FC = () => {
 
     fetch('/api/menu')
       .then((r) => r.json())
-      .then((d) => setDishes((d.items || []).slice(0, 3)))
+      .then((d) => setDishes(d.items || []))
       .catch(() => {});
 
     // Ingestion funnel event: landing_view (§5.10)
@@ -70,6 +62,7 @@ export const CampaignLanding: React.FC = () => {
     if (!contact.trim() || !privacyAgreed) return;
 
     setIsSubmitting(true);
+    setLeadError(false);
     try {
       const res = await fetch('/api/leads', {
         method: 'POST',
@@ -88,8 +81,9 @@ export const CampaignLanding: React.FC = () => {
           setCoupon(data.coupon);
         }
         setClaimed(true);
-      }
+      } else setLeadError(true);
     } catch {
+      setLeadError(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -97,180 +91,128 @@ export const CampaignLanding: React.FC = () => {
 
   const handleCopyCode = () => {
     if (!coupon) return;
-    navigator.clipboard.writeText(coupon.code);
+    navigator.clipboard.writeText(coupon.code).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const regalo = coupon?.freeItemId ? dishes.find((d) => d.id === coupon.freeItemId) : undefined;
+  const oferta = !coupon
+    ? t('landing.offerGeneric')
+    : coupon.type === 'percent'
+      ? t('landing.offerPercent', { n: coupon.value / 100 })
+      : regalo
+        ? t('landing.offerFree', { dish: regalo.names[locale] || regalo.names.es })
+        : t('landing.offerGeneric');
+
   return (
-    <div className="min-h-screen pb-24 bg-gradient-to-b from-[rgb(var(--surface))] via-[rgb(var(--background))] to-[rgb(var(--background))]">
-      {/* Hero */}
-      <section className="relative overflow-hidden py-16 px-4 text-center border-b border-white/5">
-        <div className="absolute inset-0 bg-seigaiha opacity-30 pointer-events-none" />
-        <div className="max-w-2xl mx-auto space-y-4 relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-[rgb(var(--primary))]/15 text-[rgb(var(--primary))] font-mono font-bold tracking-wider uppercase">
-            <Sparkles size={14} /> Activación Exclusiva
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[rgb(var(--text))] leading-tight">
-            {campaign?.name || t('landing.welcomeTitle')}
-          </h1>
-          <p className="text-sm sm:text-base text-[rgb(var(--muted))] max-w-xl mx-auto">
-            Disfruta la alta cocina de Kaonashi con una cortesía especial en tu primera visita o pedido online.
-          </p>
-        </div>
+    <div className="px-margen pt-seccion pb-seccion">
+      <section className="max-w-2xl mx-auto text-center space-y-4">
+        <Kanji>贈り物</Kanji>
+        <p className="text-nota font-bold">{t('landing.badge')}</p>
+        <h1 className="font-titulo font-semibold text-titulo lg:text-[3.5rem] text-balance">{campaign?.name || t('landing.welcomeTitle')}</h1>
+        <p className="max-w-[50ch] mx-auto text-pretty">{t('landing.heroBody')}</p>
       </section>
 
-      {/* Perforated Offer Coupon Ticket (§5.6) */}
-      <section className="max-w-lg mx-auto px-4 -mt-6">
-        <div className="bg-gradient-to-r from-[rgb(var(--secondary))] to-[rgb(var(--surface))] border-2 border-[rgb(var(--primary))]/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden">
-          {/* Perforated edge notches */}
-          <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[rgb(var(--background))] border border-white/10" />
-          <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[rgb(var(--background))] border border-white/10" />
-
-          <div className="text-center space-y-4">
-            <span className="text-[10px] uppercase font-bold tracking-widest text-[rgb(var(--primary))]">
-              {t('landing.claimOffer')}
-            </span>
-
-            <div className="py-2">
-              <div className="text-3xl font-display font-black text-white tracking-wider">
-                {coupon ? coupon.code : 'WELCOME-GYOZA'}
-              </div>
-              <p className="text-xs text-[rgb(var(--muted))] mt-1">
-                {coupon?.type === 'percent'
-                  ? `${coupon.value / 100}% OFF en tu orden`
-                  : 'Gyozas de Pato y Trufa de Cortesía'}
-              </p>
+      <section aria-labelledby="detalle-titulo" className="max-w-lg mx-auto mt-seccion">
+        <div className="relative">
+          <div className="absolute inset-6 rounded-hoja shadow-linterna motion-safe:animate-respirar" aria-hidden="true" />
+          <div className={`relative ${hoja} shadow-hoja p-6 sm:p-8 space-y-5`}>
+            <div className="text-center space-y-2">
+              <h2 id="detalle-titulo" className="font-titulo font-semibold text-seccion text-balance">
+                {oferta}
+              </h2>
+              {coupon && (
+                <p className="text-nota">
+                  {t('landing.codeLabel')}:{' '}
+                  <span className="font-bold tracking-wider text-precio" translate="no">
+                    {coupon.code}
+                  </span>
+                </p>
+              )}
             </div>
 
             {claimed ? (
-              <div className="space-y-3 pt-2">
-                <div className="p-3 bg-emerald-950/60 border border-emerald-500/40 rounded-xl text-xs text-emerald-300 font-medium flex items-center justify-center gap-2">
-                  <Check size={16} /> ¡Cupón vinculado a tu billetera!
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleCopyCode}
-                    className="flex-1 py-2.5 bg-[rgb(var(--surface))] border border-white/10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
-                  >
-                    {copied ? <Check size={14} /> : <Copy size={14} />}
-                    <span>{copied ? t('landing.codeCopied') : t('landing.copyCode')}</span>
+              <div className="space-y-4">
+                <Mensaje tipo="exito" className="text-center inline-flex w-full items-center justify-center gap-2">
+                  <Check size={20} aria-hidden="true" /> {t('landing.linked')}
+                </Mensaje>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button type="button" onClick={handleCopyCode} className={`${botonSecundario} flex-1`}>
+                    {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+                    <span aria-live="polite">{copied ? t('landing.codeCopied') : t('landing.copyCode')}</span>
                   </button>
-                  <button
-                    onClick={() => setLocation('/menu')}
-                    className="flex-1 py-2.5 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
-                  >
-                    <span>{t('landing.orderNowCta')}</span>
-                    <ArrowRight size={14} />
+                  <button type="button" onClick={() => setLocation('/menu')} className={`${botonPrincipal} flex-1`}>
+                    {t('landing.orderNowCta')} <ArrowRight size={20} aria-hidden="true" />
                   </button>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleLeadSubmit} className="space-y-3 pt-2 text-left">
+              <form onSubmit={handleLeadSubmit} className="space-y-4">
+                <p className="text-center">{t('landing.leadSubtitle')}</p>
                 <div>
-                  <label className="text-[11px] text-[rgb(var(--muted))]">{t('landing.nameLabel')}</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Tu nombre"
-                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl px-3 py-2 text-xs focus:border-[rgb(var(--primary))] focus:outline-none"
-                  />
+                  <label htmlFor="lead-nombre" className={etiqueta}>
+                    {t('landing.nameLabel')}
+                  </label>
+                  <input id="lead-nombre" name="name" type="text" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('landing.namePlaceholder')} className={campo} />
                 </div>
-
                 <div>
-                  <label className="text-[11px] text-[rgb(var(--muted))]">{t('landing.emailPhoneLabel')} *</label>
+                  <label htmlFor="lead-contacto" className={etiqueta}>
+                    {t('landing.emailPhoneLabel')}
+                  </label>
                   <input
+                    id="lead-contacto"
+                    name="contacto"
                     type="text"
                     required
+                    autoComplete="email"
+                    spellCheck={false}
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
-                    placeholder="ejemplo@correo.com o +57 300 123 4567"
-                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl px-3 py-2 text-xs focus:border-[rgb(var(--primary))] focus:outline-none"
+                    placeholder={t('landing.contactPlaceholder')}
+                    className={campo}
                   />
                 </div>
-
-                <div className="space-y-1.5 pt-1">
-                  <label className="flex items-start gap-2 text-[10px] text-[rgb(var(--muted))] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      required
-                      checked={privacyAgreed}
-                      onChange={(e) => setPrivacyAgreed(e.target.checked)}
-                      className="mt-0.5"
-                    />
-                    <span>{t('landing.privacyNotice')}</span>
+                <div className="space-y-2">
+                  <label className="flex items-start gap-3 cursor-pointer min-h-toque">
+                    <input type="checkbox" name="privacidad" required checked={privacyAgreed} onChange={(e) => setPrivacyAgreed(e.target.checked)} className="mt-1 size-5 shrink-0 accent-acento foco-linterna" />
+                    <span className="text-nota">{t('landing.privacyNotice')}</span>
                   </label>
-
-                  <label className="flex items-start gap-2 text-[10px] text-[rgb(var(--muted))] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={marketingAgreed}
-                      onChange={(e) => setMarketingAgreed(e.target.checked)}
-                      className="mt-0.5"
-                    />
-                    <span>{t('landing.marketingConsent')}</span>
+                  <label className="flex items-start gap-3 cursor-pointer min-h-toque">
+                    <input type="checkbox" name="noticias" checked={marketingAgreed} onChange={(e) => setMarketingAgreed(e.target.checked)} className="mt-1 size-5 shrink-0 accent-acento foco-linterna" />
+                    <span className="text-nota">{t('landing.marketingConsent')}</span>
                   </label>
                 </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !privacyAgreed || !contact.trim()}
-                  className="w-full py-3 bg-[rgb(var(--primary))] hover:bg-opacity-90 text-[rgb(var(--on-primary))] font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg disabled:opacity-50"
-                >
-                  <Sparkles size={14} />
-                  <span>{isSubmitting ? 'Procesando...' : t('landing.claimCta')}</span>
+                {leadError && <Mensaje tipo="error">{t('errors.generic')}</Mensaje>}
+                <button type="submit" disabled={isSubmitting || !privacyAgreed || !contact.trim()} className={`${botonPrincipal} w-full`}>
+                  {isSubmitting ? t('landing.sending') : t('landing.claimCta')}
                 </button>
               </form>
             )}
           </div>
         </div>
 
-        {/* Secondary Omikuji Instant-Win Trigger */}
-        <div className="mt-4 text-center">
-          <button
-            onClick={() => setOmikujiOpen(true)}
-            className="inline-flex items-center gap-2 py-2 px-4 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 text-xs font-semibold hover:bg-[#D4AF37]/20 active:scale-95 transition-all shadow"
-          >
-            <Gift size={14} />
-            <span>¿Prefieres tentar a la fortuna? Tirar Omikuji Sagrado (おみくじ)</span>
+        <div className="mt-bloque text-center">
+          <button type="button" onClick={() => setOmikujiOpen(true)} className={botonSecundario}>
+            <Gift size={18} aria-hidden="true" /> {t('landing.omikujiCta')}
           </button>
         </div>
 
         <OmikujiModal isOpen={omikujiOpen} onClose={() => setOmikujiOpen(false)} />
       </section>
 
-      {/* How it Works (§5.6) */}
-      <section className="max-w-3xl mx-auto px-4 py-16 space-y-8">
-        <h3 className="font-display text-xl font-bold text-center text-[rgb(var(--text))]">
+      <section aria-labelledby="como-titulo" className="max-w-3xl mx-auto mt-seccion lg:mt-24 space-y-bloque">
+        <h2 id="como-titulo" className="font-titulo font-semibold text-seccion text-center">
           {t('landing.howItWorks')}
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-xl p-5 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-[rgb(var(--primary))]/20 text-[rgb(var(--primary))] mx-auto flex items-center justify-center font-bold">
-              1
-            </div>
-            <h4 className="font-display text-sm font-bold">{t('landing.step1')}</h4>
-            <p className="text-xs text-[rgb(var(--muted))]">{t('landing.step1Desc')}</p>
-          </div>
-
-          <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-xl p-5 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-[rgb(var(--primary))]/20 text-[rgb(var(--primary))] mx-auto flex items-center justify-center font-bold">
-              2
-            </div>
-            <h4 className="font-display text-sm font-bold">{t('landing.step2')}</h4>
-            <p className="text-xs text-[rgb(var(--muted))]">{t('landing.step2Desc')}</p>
-          </div>
-
-          <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-xl p-5 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-[rgb(var(--primary))]/20 text-[rgb(var(--primary))] mx-auto flex items-center justify-center font-bold">
-              3
-            </div>
-            <h4 className="font-display text-sm font-bold">{t('landing.step3')}</h4>
-            <p className="text-xs text-[rgb(var(--muted))]">{t('landing.step3Desc')}</p>
-          </div>
-        </div>
+        </h2>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {[1, 2, 3].map((n) => (
+            <li key={n} className={`${hoja} p-5 space-y-2`}>
+              <h3 className="font-titulo font-semibold text-plato">{t(`landing.step${n}`)}</h3>
+              <p>{t(`landing.step${n}Desc`)}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );

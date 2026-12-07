@@ -4,18 +4,8 @@ import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
 import { Order, OrderStatus } from '../lib/types';
 import { deliveryStage, waitSecondsLeft } from '../lib/delivery';
-import {
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  ChefHat,
-  Search,
-  Truck,
-  PackageCheck,
-  MapPin,
-  ShieldCheck,
-  RefreshCw,
-} from 'lucide-react';
+import { Clock, ChefHat, Search, Truck, PackageCheck, Check, ShoppingBag } from 'lucide-react';
+import { botonPrincipal, botonSecundario, hoja, chip, EncabezadoPagina, Mensaje } from '../components/linterna';
 
 export const OrderTracking: React.FC = () => {
   const [, params] = useRoute('/order/:id');
@@ -54,25 +44,25 @@ export const OrderTracking: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-md mx-auto py-24 px-4 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full border-2 border-[rgb(var(--primary))] border-t-transparent animate-spin mx-auto" />
-        <p className="text-sm text-[rgb(var(--muted))]">Cargando seguimiento de comanda...</p>
+      <div className="max-w-md mx-auto py-seccion px-margen text-center" role="status" aria-busy="true">
+        <p className="font-bold">{t('order.loading')}</p>
       </div>
     );
   }
 
   if (!order) {
     return (
-      <div className="max-w-md mx-auto py-24 px-4 text-center space-y-4">
-        <h2 className="font-display text-xl font-bold text-[rgb(var(--text))]">Pedido no encontrado</h2>
-        <Link href="/menu" className="text-xs text-[rgb(var(--primary))] underline">
-          Volver al menú
+      <div className="max-w-md mx-auto py-seccion px-margen text-center space-y-4">
+        <h1 className="font-titulo font-semibold text-seccion text-balance">{t('order.notFound')}</h1>
+        <p>{t('order.notFoundBody')}</p>
+        <Link href="/menu" className={botonSecundario}>
+          {t('order.backToMenu')}
         </Link>
       </div>
     );
   }
 
-  // 5-Stage Stepper calculation (§6.7)
+  // 5-stage stepper (§6.7)
   const stages: { key: string; label: string; icon: any; done: boolean; active: boolean }[] = [
     {
       key: 'received',
@@ -97,8 +87,8 @@ export const OrderTracking: React.FC = () => {
     },
     {
       key: 'out_for_delivery',
-      label: order.type === 'delivery' ? t('order.stageTransit') : 'Listo en Barra',
-      icon: Truck,
+      label: order.type === 'delivery' ? t('order.stageTransit') : t('order.stageReady'),
+      icon: order.type === 'delivery' ? Truck : ShoppingBag,
       done: ['served', 'delivered', 'completed'].includes(order.status),
       active: order.status === 'out_for_delivery' || order.status === 'ready_for_pickup',
     },
@@ -112,152 +102,81 @@ export const OrderTracking: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 pb-24 space-y-8">
-      {/* Header Banner */}
-      <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-6 text-center space-y-2 relative overflow-hidden">
-        <div className="absolute inset-0 bg-seigaiha opacity-20 pointer-events-none" />
-        <span className="text-xs font-mono font-bold text-[rgb(var(--primary))] tracking-wider uppercase">
+    <div className="max-w-2xl mx-auto px-margen pt-bloque lg:pt-seccion pb-seccion space-y-bloque">
+      <EncabezadoPagina kanji="ゆっくり" titulo={t('order.title')}>
+        <p className="font-bold tabular-nums" translate="no">
           {order.orderNumber}
+        </p>
+      </EncabezadoPagina>
+
+      {/* Current state, announced when it changes */}
+      <p aria-live="polite" className={`${hoja} p-5 flex items-center gap-3 text-precio font-bold`}>
+        <span className="relative flex size-3 shrink-0" aria-hidden="true">
+          <span className="absolute inset-0 rounded-full bg-acento shadow-linterna motion-safe:animate-respirar" />
         </span>
-        <h1 className="font-display text-2xl font-bold text-[rgb(var(--text))]">
-          {t('order.title')}
-        </h1>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[rgb(var(--primary))]/15 text-[rgb(var(--primary))]">
-          <span className="w-2 h-2 rounded-full bg-[rgb(var(--primary))] animate-pulse" />
-          <span>{t(`order.st_${order.status}`)}</span>
-        </div>
-      </div>
+        {t(`order.st_${order.status}`)}
+      </p>
 
       {order.status === 'awaiting_payment' && <OnlinePaymentNotice order={order} />}
       {order.type === 'delivery' && order.delivery && <DeliveryNotices order={order} />}
 
-      {/* 5-Stage Stepper Stepper Component (§6.7) */}
-      <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-6 space-y-6" aria-live="polite">
-        <div className="relative">
+      <section aria-label={t('order.stepsLabel')} className={`${hoja} p-5 sm:p-6`}>
+        <ol>
           {stages.map((stg, idx) => {
-            const Icon = stg.icon;
+            const Icon = stg.done ? Check : stg.icon;
             return (
-              <div key={stg.key} className="flex items-start gap-4 pb-6 last:pb-0 relative">
+              <li key={stg.key} aria-current={stg.active ? 'step' : undefined} className="relative flex items-start gap-4 pb-6 last:pb-0">
                 {idx < stages.length - 1 && (
-                  <div
-                    className={`absolute left-4 top-8 bottom-0 w-0.5 ${
-                      stg.done ? 'bg-[rgb(var(--primary))]' : 'bg-white/10'
-                    }`}
-                  />
+                  <span aria-hidden="true" className={`absolute left-[1.4375rem] top-12 bottom-0 w-0.5 ${stg.done ? 'bg-borde' : 'bg-divisor'}`} />
                 )}
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center relative z-10 transition-colors ${
-                    stg.done
-                      ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))]'
-                      : stg.active
-                      ? 'bg-[rgb(var(--primary))]/20 border-2 border-[rgb(var(--primary))] text-[rgb(var(--primary))] animate-pulse'
-                      : 'bg-[rgb(var(--background))] border border-white/10 text-[rgb(var(--muted))]'
+                <span
+                  aria-hidden="true"
+                  className={`relative z-10 flex items-center justify-center size-12 shrink-0 rounded-pildora ${
+                    stg.active ? 'border-2 border-indicador bg-superficie-alta' : stg.done ? 'border border-borde bg-superficie-alta' : 'border border-divisor'
                   }`}
                 >
-                  <Icon size={16} />
+                  <Icon size={20} />
+                </span>
+                <div className="pt-3">
+                  <p className={stg.active ? 'font-bold' : stg.done ? '' : 'text-nota'}>{stg.label}</p>
+                  {stg.active && <p className="text-nota font-bold">{t('order.now')}</p>}
+                  {stg.done && <span className="sr-only">· {t('order.done')}</span>}
                 </div>
-                <div className="flex-1 pt-1">
-                  <h4
-                    className={`text-sm font-bold ${
-                      stg.done || stg.active ? 'text-[rgb(var(--text))]' : 'text-[rgb(var(--muted))]'
-                    }`}
-                  >
-                    {stg.label}
-                  </h4>
-                  {stg.active && (
-                    <p className="text-xs text-[rgb(var(--primary))] mt-0.5">En progreso...</p>
-                  )}
-                </div>
-              </div>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ol>
+      </section>
 
-      {/* Simulated Courier Map & Delivery PIN for delivery orders (§6.7) */}
-      {order.type === 'delivery' && (
-        <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[rgb(var(--text))] flex items-center gap-2">
-              <Truck size={16} className="text-[rgb(var(--primary))]" />
-              {t('order.courierLocation')}
-            </span>
-            {order.deliveryPin && (
-              <span className="text-xs font-mono bg-[rgb(var(--secondary))] border border-white/10 px-2.5 py-1 rounded-md text-[rgb(var(--primary))] font-bold">
-                {t('order.courierPin', { pin: order.deliveryPin })}
-              </span>
-            )}
-          </div>
-
-          {/* Stylized SVG Map (no external tile dependencies) */}
-          <div className="h-44 rounded-xl bg-[rgb(var(--background))] border border-white/5 relative overflow-hidden flex items-center justify-center">
-            {/* Stylized grid street lines */}
-            <svg className="w-full h-full opacity-30" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#grid)" />
-              {/* Route Polyline */}
-              <path
-                d="M 50 140 Q 150 60 280 90 T 450 40"
-                fill="none"
-                stroke="rgb(212, 175, 55)"
-                strokeWidth="3"
-                strokeDasharray="6"
-              />
-            </svg>
-
-            {/* Restaurant Marker */}
-            <div className="absolute left-10 bottom-8 flex flex-col items-center">
-              <div className="w-6 h-6 rounded-full bg-[rgb(var(--secondary))] border border-[rgb(var(--primary))] flex items-center justify-center text-[10px] font-bold text-[rgb(var(--primary))]">
-                K
-              </div>
-              <span className="text-[9px] text-[rgb(var(--muted))] mt-1">Kaonashi</span>
-            </div>
-
-            {/* Animated Courier Marker */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center animate-bounce">
-              <div className="w-8 h-8 rounded-full bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] flex items-center justify-center shadow-lg">
-                <Truck size={16} />
-              </div>
-              <span className="text-[10px] bg-black/80 px-1.5 py-0.5 rounded text-white mt-1">
-                En camino
-              </span>
-            </div>
-          </div>
-        </div>
+      {order.type === 'delivery' && order.deliveryPin && (
+        <p className={`${hoja} p-5 flex items-center gap-3`}>
+          <Truck size={22} aria-hidden="true" />
+          <span className="font-bold">{t('order.courierPin', { pin: order.deliveryPin })}</span>
+        </p>
       )}
 
-      {/* Order Item Details */}
-      <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-5 space-y-3">
-        <h4 className="text-xs font-bold text-[rgb(var(--text))] uppercase tracking-wider">
-          Detalle de la Comanda
-        </h4>
-        <div className="divide-y divide-white/5 text-xs">
+      <section aria-labelledby="detalle-titulo" className={`${hoja} p-5 sm:p-6`}>
+        <h2 id="detalle-titulo" className="font-titulo font-semibold text-plato">
+          {t('order.detail')}
+        </h2>
+        <ul className="mt-3 divide-y divide-divisor">
           {order.items.map((item, idx) => (
-            <div key={idx} className="py-2.5 flex justify-between items-center">
-              <div>
-                <span className="font-medium text-[rgb(var(--text))]">
-                  {item.qty}x {item.name}
+            <li key={idx} className="py-3 flex justify-between items-start gap-3">
+              <div className="min-w-0">
+                <span className="font-bold break-words">
+                  <span className="tabular-nums">{item.qty}</span> × {item.name}
                 </span>
-                {item.discountMinor > 0 && (
-                  <span className="block text-[10px] text-[rgb(var(--primary))]">
-                    Descuento aplicado
-                  </span>
-                )}
+                {item.discountMinor > 0 && <span className="block text-nota font-bold text-exito">{t('order.discountApplied')}</span>}
               </div>
-              <Price amountMinor={item.priceMinor * item.qty - item.discountMinor} />
-            </div>
+              <Price linterna amountMinor={item.priceMinor * item.qty - item.discountMinor} className="shrink-0" />
+            </li>
           ))}
-        </div>
-
-        <div className="pt-3 border-t border-white/10 flex justify-between text-sm font-bold text-[rgb(var(--text))]">
+        </ul>
+        <div className="pt-3 border-t border-divisor flex justify-between text-precio font-bold">
           <span>{t('cart.total')}</span>
-          <Price amountMinor={order.totalMinor} />
+          <Price linterna amountMinor={order.totalMinor} className="text-acento-texto" />
         </div>
-      </div>
+      </section>
     </div>
   );
 };
@@ -284,29 +203,29 @@ const DeliveryNotices: React.FC<{ order: Order }> = ({ order }) => {
     return n ? new Date(n.at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '';
   };
   return (
-    <div className="card-lacquer rounded-2xl p-5 space-y-4" aria-live="polite">
-      {d.mode === 'uber' && <p className="text-xs text-[rgb(var(--muted))]">{t('order.dUber')}</p>}
-      <ol className="grid grid-cols-3 gap-2">
+    <section aria-live="polite" className={`${hoja} p-5 sm:p-6 space-y-4`}>
+      {d.mode === 'uber' && <p className="font-bold">{t('order.dUber')}</p>}
+      <ol className="grid gap-2 sm:grid-cols-3">
         {steps.map((st) => (
-          <li key={st.key} className={`rounded-xl p-3 text-center border text-xs space-y-1 ${reached(st.key) ? 'border-[rgb(var(--primary))]/50 bg-[rgb(var(--primary))]/10' : 'border-white/5 opacity-50'}`}>
-            <p className="font-semibold leading-snug">{st.label}</p>
-            <p className="text-[10px] text-[rgb(var(--muted))] font-mono">{time(st.key)}</p>
+          <li key={st.key} className={`rounded-hoja p-3 flex sm:flex-col sm:text-center items-center justify-between gap-2 ${reached(st.key) ? 'border-2 border-indicador bg-superficie-alta' : 'border border-divisor'}`}>
+            <p className={reached(st.key) ? 'font-bold' : 'text-nota'}>{st.label}</p>
+            <p className="text-nota tabular-nums">{time(st.key)}</p>
           </li>
         ))}
       </ol>
       {stage === 'arrived' && left !== null && (
-        <p className="text-sm text-center text-[rgb(var(--primary))]">
+        <p className="text-center font-bold">
           {left > 0 ? t('order.dWait', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }) : t('order.dWaitOver')}
         </p>
       )}
-      {d.outcome && (
-        <p className="text-sm text-center">{d.outcome.kind === 'no_response' ? t('order.dNoResponse') : t('order.dDelivered')}</p>
-      )}
-      <div className="flex justify-between items-center text-[11px] text-[rgb(var(--muted))]">
-        <span className={order.paymentStatus === 'paid' ? 'text-[rgb(var(--jade))]' : ''}>{order.paymentStatus === 'paid' ? t('order.payPaid') : t('order.payPending')}</span>
-        <Link href="/tiempos-humanos" className="underline">{t('order.policyLink')}</Link>
+      {d.outcome && <p className="text-center font-bold">{d.outcome.kind === 'no_response' ? t('order.dNoResponse') : t('order.dDelivered')}</p>}
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <span className={chip}>{order.paymentStatus === 'paid' ? t('order.payPaid') : t('order.payPending')}</span>
+        <Link href="/tiempos-humanos" className="min-h-toque inline-flex items-center font-bold underline underline-offset-4 foco-linterna">
+          {t('order.policyLink')}
+        </Link>
       </div>
-    </div>
+    </section>
   );
 };
 
@@ -341,15 +260,15 @@ const OnlinePaymentNotice: React.FC<{ order: Order }> = ({ order }) => {
     else setError(t('order.payRetryError'));
   };
   return (
-    <div className="card-lacquer rounded-2xl p-5 space-y-3 text-center">
-      <p className="font-display text-base font-bold">{failed ? t('order.payFailedTitle') : t('order.payWaitingTitle')}</p>
-      <p className="text-xs text-[rgb(var(--muted))]">{failed ? t('order.payFailed') : t('order.payWaiting')}</p>
+    <section className={`${hoja} p-5 sm:p-6 space-y-3 text-center`}>
+      <h2 className="font-titulo font-semibold text-plato">{failed ? t('order.payFailedTitle') : t('order.payWaitingTitle')}</h2>
+      <p>{failed ? t('order.payFailed') : t('order.payWaiting')}</p>
       {(failed || !intent || intent.status === 'created') && (
-        <button onClick={retry} disabled={busy} className="px-5 py-2.5 rounded-xl bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] text-xs font-bold disabled:opacity-50">
+        <button type="button" onClick={retry} disabled={busy} className={botonPrincipal}>
           {failed ? t('order.payRetry') : t('order.payNow')}
         </button>
       )}
-      {error && <p className="text-xs text-[rgb(var(--accent))]">{error}</p>}
-    </div>
+      {error && <Mensaje tipo="error">{error}</Mensaje>}
+    </section>
   );
 };

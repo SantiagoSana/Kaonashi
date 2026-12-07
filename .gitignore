@@ -9,3 +9,8 @@ coverage/
 .data/
 .vercel/
 dist/
+
+# Local agent tooling and internal business documents (repo is public)
+.agents/
+.claude/settings.local.json
+docs/contexto/

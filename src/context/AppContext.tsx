@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Locale, DisplayCurrency, MenuItem, Coupon, Order, Branch, StaffRole } from '../lib/types';
+
+/** The currency picker is hidden: customers always see COP. */
+const DISPLAY_CURRENCY_ENABLED = false;
 import { getTranslation } from '../lib/i18n';
 import { computePricing, PricingResult } from '../lib/pricing';
 import { cartLineKey, SelectedModifier } from '../lib/modifiers';
@@ -15,8 +18,6 @@ export interface AppContextType {
   setLocale: (loc: Locale) => void;
   currency: DisplayCurrency;
   setCurrency: (cur: DisplayCurrency) => void;
-  theme: string;
-  setTheme: (t: string) => void;
   activeBranch: Branch;
   setActiveBranch: (b: Branch) => void;
   branches: Branch[];
@@ -70,7 +71,6 @@ const DEFAULT_BRANCH: Branch = {
   whatsapp: '573193978815',
   instagram: 'kaonashi_co',
   mapsUrl: 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA',
-  theme: 'aburaya',
   isPopUp: false,
   attributionConsentMode: 'implied',
   createdAt: '2026-01-01T00:00:00Z',
@@ -80,7 +80,6 @@ const DEFAULT_BRANCH: Branch = {
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [locale, setLocaleState] = useState<Locale>('es');
   const [currency, setCurrencyState] = useState<DisplayCurrency>('COP');
-  const [theme, setThemeState] = useState<string>('aburaya');
   const [activeBranch, setActiveBranch] = useState<Branch>(DEFAULT_BRANCH);
   const [branches, setBranches] = useState<Branch[]>([DEFAULT_BRANCH]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -137,7 +136,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (cookies.kns_locale && ['es', 'en', 'ja'].includes(cookies.kns_locale)) {
       setLocaleState(cookies.kns_locale as Locale);
     }
-    if (cookies.kns_currency && ['COP', 'USD', 'EUR', 'JPY'].includes(cookies.kns_currency)) {
+    // Prices are always shown in COP, in every language. The conversion logic stays (setCurrency,
+    // lib/money.ts) in case it is needed again; while the picker is hidden an old cookie is ignored.
+    if (DISPLAY_CURRENCY_ENABLED && cookies.kns_currency && ['COP', 'USD', 'EUR', 'JPY'].includes(cookies.kns_currency)) {
       setCurrencyState(cookies.kns_currency as DisplayCurrency);
     }
 
@@ -155,11 +156,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .catch(() => {});
   }, []);
 
-  // Update theme data-attribute on document
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
-
   // Update html lang attribute
   useEffect(() => {
     document.documentElement.setAttribute('lang', locale);
@@ -173,10 +169,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCurrency = (newCur: DisplayCurrency) => {
     setCurrencyState(newCur);
     document.cookie = `kns_currency=${newCur}; path=/; max-age=31536000; SameSite=Lax`;
-  };
-
-  const setTheme = (newTheme: string) => {
-    setThemeState(newTheme);
   };
 
   const addToCart = (item: MenuItem, qty: number = 1, selectedModifiers?: SelectedModifier[]) => {
@@ -270,8 +262,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setLocale,
         currency,
         setCurrency,
-        theme,
-        setTheme,
         activeBranch,
         setActiveBranch,
         branches,

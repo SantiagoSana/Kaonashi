@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
-import { X, Plus, Minus, Trash2, Tag, Sparkles, ArrowRight } from 'lucide-react';
+import { X, Plus, Minus, Trash2, Ticket, ArrowRight } from 'lucide-react';
+import { botonPrincipal, botonSecundario, botonIcono, campo, etiqueta, chip, Mensaje, useDialogo } from './linterna';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState('');
   const [isApplying, setIsApplying] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  useDialogo(isOpen, panel, onClose);
 
   if (!isOpen) return null;
 
@@ -60,173 +63,184 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
     setLocation('/checkout');
   };
 
+  const count = cart.reduce((acc, i) => acc + i.qty, 0);
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 bg-fondo/80 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
 
-      {/* Drawer Panel */}
-      <div className="relative w-full max-w-md bg-[rgb(var(--surface))] border-l border-white/10 h-full flex flex-col z-10 shadow-2xl">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-[rgb(var(--text))]">{t('cart.title')}</h2>
-            <span className="text-xs bg-[rgb(var(--primary))]/20 text-[rgb(var(--primary))] font-mono px-2 py-0.5 rounded-full font-bold">
-              {cart.reduce((acc, i) => acc + i.qty, 0)}
-            </span>
-          </div>
-          <button onClick={onClose} className="p-1 rounded-full text-[rgb(var(--muted))] hover:text-white">
-            <X size={20} />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pedido-titulo"
+        className="relative z-10 w-full max-w-md h-full bg-superficie shadow-hoja flex flex-col overscroll-contain"
+      >
+        <div className="px-margen py-3 border-b border-divisor flex items-center justify-between gap-3">
+          <h2 id="pedido-titulo" className="font-titulo font-semibold text-seccion">
+            {t('cart.title')} {count > 0 && <span className="font-texto text-precio tabular-nums">({count})</span>}
+          </h2>
+          <button type="button" onClick={onClose} aria-label={t('menu.close')} className={botonIcono}>
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-margen py-bloque space-y-bloque">
           {cart.length === 0 ? (
-            <div className="py-16 text-center space-y-3">
-              <p className="text-[rgb(var(--muted))] text-sm">{t('cart.empty')}</p>
+            <div className="py-seccion text-center space-y-4">
+              <p className="max-w-[30ch] mx-auto">{t('cart.empty')}</p>
               <button
-                onClick={onClose}
-                className="text-xs text-[rgb(var(--primary))] underline underline-offset-4"
+                type="button"
+                data-autofoco
+                onClick={() => {
+                  onClose();
+                  setLocation('/menu');
+                }}
+                className={botonSecundario}
               >
                 {t('cart.emptyCta')}
               </button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <ul className="divide-y divide-divisor">
               {pricing.lines.map((line, idx) => (
-                <div
-                  key={`${line.lineKey}_${idx}`}
-                  className="bg-[rgb(var(--background))] border border-white/5 p-3 rounded-lg flex items-center justify-between gap-3"
-                >
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-medium text-[rgb(var(--text))] truncate">{line.name}</h4>
-                    {line.selectedModifiers && line.selectedModifiers.length > 0 && (
-                      <p className="text-[11px] text-[rgb(var(--primary))]/80 truncate">{line.selectedModifiers.map((m) => m.name).join(' · ')}</p>
-                    )}
-                    <div className="text-xs text-[rgb(var(--muted))] flex items-center gap-2 mt-0.5">
-                      <Price amountMinor={line.unitPriceMinor} />
+                <li key={`${line.lineKey}_${idx}`} className="py-4 first:pt-0 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="font-titulo font-semibold text-plato break-words">{line.name}</h3>
+                      {line.selectedModifiers && line.selectedModifiers.length > 0 && (
+                        <p className="text-nota mt-1 break-words">{line.selectedModifiers.map((m) => m.name).join(' · ')}</p>
+                      )}
+                    </div>
+                    <div className="text-right shrink-0">
+                      <Price linterna amountMinor={line.grossSubtotalMinor} className="text-precio font-bold text-acento-texto" />
                       {line.totalDiscountMinor > 0 && (
-                        <span className="text-[rgb(var(--primary))] font-semibold">
-                          (-<Price amountMinor={line.totalDiscountMinor} />)
-                        </span>
+                        <p className="text-nota font-bold text-exito">
+                          −<Price linterna amountMinor={line.totalDiscountMinor} />
+                        </p>
                       )}
                     </div>
                   </div>
 
                   {line.isGift ? (
-                    <span className="text-xs bg-[rgb(var(--primary))]/20 text-[rgb(var(--primary))] px-2 py-1 rounded font-semibold">
-                      {t('cart.giftItem')}
-                    </span>
+                    <span className={chip}>{t('cart.giftItem')}</span>
                   ) : (
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center border border-white/10 rounded-md overflow-hidden bg-[rgb(var(--surface))]">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-1" role="group" aria-label={`${t('cart.quantity')}: ${line.name}`}>
                         <button
+                          type="button"
                           onClick={() => updateCartQty(line.lineKey, line.qty - 1)}
-                          className="p-1 text-[rgb(var(--muted))] hover:text-white"
+                          aria-label={t('cart.less', { name: line.name })}
+                          className={botonIcono}
                         >
-                          <Minus size={14} />
+                          <Minus size={18} aria-hidden="true" />
                         </button>
-                        <span className="px-2 text-xs font-mono font-bold">{line.qty}</span>
+                        <span className="min-w-10 text-center font-bold tabular-nums" aria-live="polite">
+                          {line.qty}
+                        </span>
                         <button
+                          type="button"
                           onClick={() => updateCartQty(line.lineKey, line.qty + 1)}
-                          className="p-1 text-[rgb(var(--muted))] hover:text-white"
+                          aria-label={t('cart.more', { name: line.name })}
+                          className={botonIcono}
                         >
-                          <Plus size={14} />
+                          <Plus size={18} aria-hidden="true" />
                         </button>
                       </div>
                       <button
+                        type="button"
                         onClick={() => removeFromCart(line.lineKey)}
-                        className="text-[rgb(var(--muted))] hover:text-[rgb(var(--accent))] p-1"
+                        aria-label={t('cart.removeNamed', { name: line.name })}
+                        className={`${botonSecundario} text-nota`}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={18} aria-hidden="true" /> {t('cart.remove')}
                       </button>
                     </div>
                   )}
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
 
-          {/* Coupon Form */}
           {cart.length > 0 && (
-            <div className="pt-2 border-t border-white/5 space-y-2">
-              <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                <div className="relative flex-1">
-                  <Tag size={14} className="absolute left-3 top-3 text-[rgb(var(--muted))]" />
-                  <input
-                    type="text"
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder={t('cart.couponPlaceholder')}
-                    className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-lg pl-9 pr-3 py-2 text-xs uppercase tracking-wider font-mono focus:border-[rgb(var(--primary))] focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={isApplying || !couponInput.trim()}
-                  className="px-4 py-2 bg-[rgb(var(--secondary))] hover:bg-[rgb(var(--primary))] hover:text-[rgb(var(--on-primary))] text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
-                >
-                  {isApplying ? '...' : t('cart.apply')}
-                </button>
-              </form>
-
-              {couponError && (
-                <p className="text-[11px] text-[rgb(var(--accent))] font-medium">
-                  {t(`errors.${couponError}`) || couponError}
-                </p>
-              )}
-
-              {activeCoupon && (
-                <div className="flex items-center justify-between text-xs bg-[rgb(var(--primary))]/10 border border-[rgb(var(--primary))]/30 px-3 py-2 rounded-lg text-[rgb(var(--primary))]">
-                  <span className="flex items-center gap-1 font-mono font-bold">
-                    <Sparkles size={14} /> {activeCoupon.code}
+            <div className="border-t border-divisor pt-bloque space-y-3">
+              {activeCoupon ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2 font-bold">
+                    <Ticket size={18} aria-hidden="true" /> {activeCoupon.code} · {t('cart.applied')}
                   </span>
-                  <button
-                    onClick={() => setActiveCoupon(null)}
-                    className="text-[rgb(var(--muted))] hover:text-white text-xs underline"
-                  >
+                  <button type="button" onClick={() => setActiveCoupon(null)} className={`${botonSecundario} text-nota`}>
                     {t('cart.remove')}
                   </button>
                 </div>
+              ) : (
+                <form onSubmit={handleApplyCoupon}>
+                  <label htmlFor="pedido-cupon" className={etiqueta}>
+                    {t('cart.couponLabel')}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="pedido-cupon"
+                      name="cupon"
+                      type="text"
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder="ABRAZO…"
+                      aria-invalid={couponError ? true : undefined}
+                      aria-describedby={couponError ? 'pedido-cupon-error' : undefined}
+                      className={`${campo} uppercase tracking-wide`}
+                    />
+                    <button type="submit" disabled={isApplying || !couponInput.trim()} className={`${botonSecundario} shrink-0`}>
+                      {isApplying ? '…' : t('cart.apply')}
+                    </button>
+                  </div>
+                </form>
+              )}
+              {couponError && (
+                <Mensaje tipo="error" className="text-nota">
+                  <span id="pedido-cupon-error">{t(`errors.${couponError}`) || couponError}</span>
+                </Mensaje>
               )}
             </div>
           )}
         </div>
 
-        {/* Footer Summary */}
         {cart.length > 0 && (
-          <div className="p-6 border-t border-white/10 bg-[rgb(var(--background))] space-y-3">
-            <div className="space-y-1.5 text-xs">
-              <div className="flex justify-between text-[rgb(var(--muted))]">
-                <span>{t('cart.subtotal')}</span>
-                <Price amountMinor={pricing.grossSubtotalMinor} />
+          <div className="px-margen pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-divisor space-y-4">
+            <dl className="space-y-1.5">
+              <div className="flex justify-between">
+                <dt>{t('cart.subtotal')}</dt>
+                <dd>
+                  <Price linterna amountMinor={pricing.grossSubtotalMinor} />
+                </dd>
               </div>
-
               {pricing.totalDiscountMinor > 0 && (
-                <div className="flex justify-between text-[rgb(var(--primary))] font-semibold">
-                  <span>{t('cart.discount')}</span>
-                  <span>-<Price amountMinor={pricing.totalDiscountMinor} /></span>
+                <div className="flex justify-between font-bold text-exito">
+                  <dt>{t('cart.discount')}</dt>
+                  <dd>
+                    −<Price linterna amountMinor={pricing.totalDiscountMinor} />
+                  </dd>
                 </div>
               )}
-
-              <div className="flex justify-between text-[rgb(var(--muted))] text-[11px]">
-                <span>{t('cart.tax')}</span>
-                <Price amountMinor={pricing.taxMinor} />
+              <div className="flex justify-between text-nota">
+                <dt>{t('cart.tax')}</dt>
+                <dd>
+                  <Price linterna amountMinor={pricing.taxMinor} />
+                </dd>
               </div>
-
-              <div className="border-t border-white/10 pt-2 flex justify-between text-base font-bold text-[rgb(var(--text))]">
-                <span>{t('cart.total')}</span>
-                <Price amountMinor={pricing.totalMinor} />
+              <div className="flex justify-between pt-2 border-t border-divisor text-precio font-bold">
+                <dt>{t('cart.total')}</dt>
+                <dd className="text-acento-texto">
+                  <Price linterna amountMinor={pricing.totalMinor} />
+                </dd>
               </div>
-            </div>
+            </dl>
 
-            <button
-              onClick={handleCheckoutClick}
-              className="w-full py-3 bg-[rgb(var(--primary))] hover:bg-opacity-90 text-[rgb(var(--on-primary))] font-bold text-sm rounded-xl transition-all shadow-lg flex items-center justify-center gap-2"
-            >
-              <span>{t('cart.checkout')}</span>
-              <ArrowRight size={16} />
+            <button type="button" onClick={handleCheckoutClick} className={`${botonPrincipal} w-full`}>
+              {t('cart.checkout')} <ArrowRight size={20} aria-hidden="true" />
             </button>
           </div>
         )}

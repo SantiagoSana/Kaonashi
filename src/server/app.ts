@@ -19,7 +19,7 @@ import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './
 import { exportToCsv, parseCsv } from '../lib/csv';
 import type { Permission } from '../lib/security/authorize';
 import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund, InventoryItem, InventoryMovement, RecipeLine } from '../lib/types';
-import { TILL_METHODS, WASTE_REASONS } from '../lib/types';
+import { TILL_METHODS, WASTE_REASONS, fondoFotoDe } from '../lib/types';
 import type { TenderInput } from '../lib/pos';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
@@ -426,6 +426,7 @@ export async function createApp() {
     // Photos are static assets: fill them in for menus seeded before the photos existed.
     const items = (await store.menuItems.find({ restaurantId: RID }, { orderBy: 'category' }))
       .map((i) => (i.imageUrl || !DISH_PHOTOS[i.id] ? i : { ...i, imageUrl: DISH_PHOTOS[i.id] }))
+      .map((i) => (i.imageUrl && !i.fondoFoto ? { ...i, fondoFoto: fondoFotoDe(i) } : i))
       .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
     const isStaff = req.auth?.kind === 'staff';
     // "Sold out today": computed from the counted stock, never stored, so a purchase or a count brings the dish back.
@@ -2027,7 +2028,9 @@ export async function createApp() {
     const rl = await rateLimit(store, `resv:${ipHashOf(req)}`, 5, 60 * 60000);
     if (!rl.allowed) return tooMany(res, rl);
     const b = z.object({
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), timeSlot: z.string().regex(/^\d{2}:\d{2}$/), partySize: z.number().int().min(1).max(12),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      // Approximate time in the guest's words ("hacia las 7"): the family confirms it by WhatsApp.
+      timeSlot: z.string().trim().min(1).max(40), partySize: z.number().int().min(1).max(12),
       tableId: z.string().max(30).optional(),
       guestInfo: z.object({ name: z.string().min(1).max(80), email: z.string().max(200), phone: z.string().max(30).optional().default(''), specialRequests: z.string().max(300).optional() }),
       branchId: z.string().max(40).optional(),
@@ -2039,8 +2042,8 @@ export async function createApp() {
     const r = await store.reservations.create({
       id: `res_${crypto.randomUUID()}`, restaurantId: RID, token: crypto.randomBytes(16).toString('base64url'), branchId: b.data.branchId || 'branch_central', date: b.data.date, timeSlot: b.data.timeSlot,
       partySize: b.data.partySize, area: 'main_room', tableId: b.data.tableId || 'por_asignar', guestInfo: { ...b.data.guestInfo, email },
-      // No deposit: the family confirms by WhatsApp. Large groups wait for that confirmation.
-      depositAmountMinor: 0, depositStatus: 'waived', status: b.data.partySize > 6 ? 'held' : 'confirmed', createdAt: nowIso, updatedAt: nowIso,
+      // No deposit and no automatic confirmation: every request waits until the family confirms it by WhatsApp.
+      depositAmountMinor: 0, depositStatus: 'waived', status: 'held', createdAt: nowIso, updatedAt: nowIso,
     } as any);
     res.json({ ok: true, reservation: r });
   }));
