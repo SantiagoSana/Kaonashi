@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { useRestaurantStatus, formatCop } from '../lib/useRestaurantStatus';
 import { DELIVERY_POLICY_VERSION } from '../lib/delivery';
+import { hoja, Kanji } from '../components/linterna';
 
 // "Tiempos humanos": the delivery policy, told in the brand's order: values → why → rules → consequences → human close.
 // The numbers come from the live settings, so the page always says what the server enforces.
@@ -11,16 +12,16 @@ export const HumanTimes: React.FC = () => {
   const m = (s?.nearRadiusM ?? 800).toLocaleString('es-CO');
   const fee = formatCop(s?.nearFeeMinor ?? 2000);
   const min = s?.waitMinutes ?? 10;
-  const section = 'card-lacquer rounded-2xl p-6 space-y-3';
-  const h2 = 'font-display text-lg font-bold';
-  const p = 'text-sm leading-relaxed text-[rgb(var(--muted))]';
+  const section = `${hoja} p-5 sm:p-6 space-y-3`;
+  const h2 = 'font-titulo font-semibold text-plato';
+  const p = 'text-pretty';
 
   return (
-    <article className="max-w-2xl mx-auto px-4 py-12 pb-24 space-y-6">
+    <article className="max-w-2xl mx-auto px-margen pt-bloque lg:pt-seccion pb-seccion space-y-bloque">
       <header className="space-y-3 text-center">
-        <p className="text-xs tracking-[0.3em] uppercase text-[rgb(var(--primary))] font-display">{t('policy.kicker')}</p>
-        <h1 className="font-display text-3xl font-bold">{t('policy.title')}</h1>
-        <p className="text-sm text-[rgb(var(--muted))] max-w-md mx-auto">{t('policy.lead')}</p>
+        <Kanji>時間</Kanji>
+        <h1 className="font-titulo font-semibold text-titulo lg:text-[3.5rem] text-balance">{t('policy.title')}</h1>
+        <p className="max-w-[45ch] mx-auto text-pretty">{t('policy.lead')}</p>
       </header>
 
       <section className={section}>
@@ -54,8 +55,8 @@ export const HumanTimes: React.FC = () => {
         </ol>
       </section>
 
-      <p className="text-center font-display text-base leading-relaxed px-4">{t('policy.closing')}</p>
-      <p className="text-center text-[10px] text-[rgb(var(--muted))]">{t('policy.version', { v: s?.policyVersion ?? DELIVERY_POLICY_VERSION })}</p>
+      <p className="text-center font-titulo font-semibold text-plato text-balance">{t('policy.closing')}</p>
+      <p className="text-center text-nota">{t('policy.version', { v: s?.policyVersion ?? DELIVERY_POLICY_VERSION })}</p>
     </article>
   );
 };

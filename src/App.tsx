@@ -203,10 +203,14 @@ export function App() {
             <StaffLogin />
           </Route>
           <Route path="/account/login">
-            <CustomerLogin step="login" />
+            <SitioCliente>
+              <CustomerLogin step="login" />
+            </SitioCliente>
           </Route>
           <Route path="/account/verify">
-            <CustomerLogin step="verify" />
+            <SitioCliente>
+              <CustomerLogin step="verify" />
+            </SitioCliente>
           </Route>
 
           {/* Public Routes with Global Shell Navigation */}

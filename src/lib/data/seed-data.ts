@@ -109,7 +109,7 @@ function dish(d: DishSpec): MenuItem {
   };
 }
 
-// Real dish photos (public/images/menu). Dishes without one fall back to DishArt.
+// Real dish photos (public/images/menu). Dishes without one show a plain sheet with their name (FotoPlato).
 export const DISH_PHOTOS: Record<string, string> = {
   dish_gyozas_nausicaa: '/images/menu/gyozas-nausicaa.webp',
   dish_alitas_howl: '/images/menu/alitas-howl.webp',

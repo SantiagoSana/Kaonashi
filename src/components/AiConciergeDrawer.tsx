@@ -3,7 +3,8 @@ import { useApp } from '../context/AppContext';
 import { Price } from './Price';
 import { useSitio } from './SitioCliente';
 import { MenuItem } from '../lib/types';
-import { Sparkles, MessageCircle, Send, X, Plus, Check, Bot } from 'lucide-react';
+import { Sparkles, Send, X, Plus, Check } from 'lucide-react';
+import { botonIcono, campo, hoja, opcion, useDialogo } from './linterna';
 
 interface ChatMessage {
   id: string;
@@ -14,13 +15,16 @@ interface ChatMessage {
 }
 
 export const AiConciergeDrawer: React.FC = () => {
-  const { locale, t, addToCart, showNotification } = useApp();
+  const { locale, t, addToCart } = useApp();
   const { barraPedido } = useSitio();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [addedDishIds, setAddedDishIds] = useState<Set<string>>(new Set());
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLLIElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [aviso, setAviso] = useState('');
+  useDialogo(isOpen, panel, () => setIsOpen(false));
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -44,7 +48,8 @@ export const AiConciergeDrawer: React.FC = () => {
 
   useEffect(() => {
     if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      messagesEndRef.current?.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'end' });
     }
   }, [messages, isOpen]);
 
@@ -105,7 +110,7 @@ export const AiConciergeDrawer: React.FC = () => {
   const handleAddDish = (dish: MenuItem) => {
     addToCart(dish);
     setAddedDishIds((prev) => new Set(prev).add(dish.id));
-    showNotification(`${dish.names[locale] || dish.names.es} añadido al carrito`);
+    setAviso(t('concierge.added', { dish: dish.names[locale] || dish.names.es }));
     setTimeout(() => {
       setAddedDishIds((prev) => {
         const next = new Set(prev);
@@ -117,166 +122,135 @@ export const AiConciergeDrawer: React.FC = () => {
 
   return (
     <>
-      {/* Floating Launcher Button */}
       {/* Phones: above the bottom navigation bar, and above the order bar when a screen shows it. */}
       <div
         className={`fixed right-4 lg:right-6 z-40 ${
-          barraPedido
-            ? 'bottom-[calc(10rem+env(safe-area-inset-bottom))] lg:bottom-28'
-            : 'bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6'
+          barraPedido ? 'bottom-[calc(10rem+env(safe-area-inset-bottom))] lg:bottom-28' : 'bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6'
         }`}
       >
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
           aria-label={t('concierge.title')}
-          className="foco-linterna group relative flex items-center gap-2.5 py-3 px-4 rounded-full bg-gradient-to-r from-[#1A1A1D] via-[#2B2B30] to-[#121214] text-[#D4AF37] border border-[#D4AF37]/50 shadow-2xl hover:scale-105 active:scale-95 transition-all"
+          aria-haspopup="dialog"
+          className="foco-linterna flex items-center gap-2 min-h-toque min-w-toque px-3 rounded-pildora bg-superficie-alta border border-borde text-texto shadow-hoja hover:bg-superficie motion-safe:transition-colors duration-(--duracion-rapida)"
         >
-          {/* Pulsing ring */}
-          <span className="absolute -inset-1 rounded-full bg-[#D4AF37]/20 blur-sm group-hover:bg-[#D4AF37]/35 transition-all" />
-          <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-[#D4AF37]/20 text-[#D4AF37]">
-            <Sparkles size={16} />
-          </div>
+          <Sparkles size={20} aria-hidden="true" />
           {/* Over the order bar on phones it shrinks to its icon, so it covers less of the menu. */}
-          <span className={`relative text-xs font-bold tracking-wider text-white ${barraPedido ? 'hidden lg:inline' : ''}`} aria-hidden="true">
+          <span className={`font-bold text-nota ${barraPedido ? 'hidden lg:inline' : ''}`} aria-hidden="true">
             {t('concierge.title')}
           </span>
         </button>
       </div>
 
-      {/* Slide-in Luxury Drawer */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm animate-fadeIn">
-          <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-md bg-[rgb(var(--surface))] border-l border-[#D4AF37]/30 flex flex-col shadow-2xl">
-              {/* Header */}
-              <div className="p-4 sm:p-5 border-b border-white/10 bg-[rgb(var(--background))]/80 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40 flex items-center justify-center shadow">
-                    <Bot size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-[rgb(var(--text))] flex items-center gap-1.5">
-                      <span>{t('concierge.title')}</span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    </h3>
-                    <p className="text-[11px] text-[rgb(var(--muted))] line-clamp-1">
-                      {t('concierge.subtitle')}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-full text-[rgb(var(--muted))] hover:text-white bg-white/5"
-                >
-                  <X size={18} />
-                </button>
+        <div className="fixed inset-0 z-50 bg-fondo/80 backdrop-blur-sm" onClick={() => setIsOpen(false)}>
+          <div
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="concierge-titulo"
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-y-0 right-0 w-full max-w-md bg-superficie border-l border-divisor flex flex-col shadow-hoja overscroll-contain"
+          >
+            <div className="p-4 sm:p-5 border-b border-divisor flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="concierge-titulo" className="font-titulo font-semibold text-plato">
+                  {t('concierge.title')}
+                </h2>
+                <p className="text-nota">{t('concierge.subtitle')}</p>
               </div>
-
-              {/* Chat Messages Body */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                {messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
-                  >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
-                        m.sender === 'user'
-                          ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-medium rounded-br-none shadow-md'
-                          : 'bg-[rgb(var(--background))] border border-white/10 text-[rgb(var(--text))] rounded-bl-none shadow-sm'
-                      }`}
-                    >
-                      <p className="whitespace-pre-wrap">{m.text}</p>
-
-                      {/* Interactive Dish Cards attached by Sommelier */}
-                      {m.attachedDishes && m.attachedDishes.length > 0 && (
-                        <div className="mt-3 pt-3 border-t border-white/10 space-y-2">
-                          <span className="text-[10px] uppercase font-bold text-[#D4AF37] tracking-wider block">
-                            Platos Sugeridos por el Maestro:
-                          </span>
-                          {m.attachedDishes.map((dish) => (
-                            <div
-                              key={dish.id}
-                              className="bg-[rgb(var(--surface))] border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2"
-                            >
-                              <div className="flex-1 min-w-0 text-left">
-                                <h5 className="font-bold text-[11px] text-white truncate">
-                                  {dish.names[locale] || dish.names.es}
-                                </h5>
-                                <div className="text-[10px] text-[#D4AF37] font-semibold">
-                                  <Price amountMinor={dish.price} />
-                                </div>
-                              </div>
-                              <button
-                                onClick={() => handleAddDish(dish)}
-                                className={`p-1.5 rounded-lg text-xs font-bold transition-all shrink-0 ${
-                                  addedDishIds.has(dish.id)
-                                    ? 'bg-emerald-600 text-white'
-                                    : 'bg-[#D4AF37] text-black hover:brightness-110 active:scale-95'
-                                }`}
-                                title="Agregar al carrito"
-                              >
-                                {addedDishIds.has(dish.id) ? <Check size={14} /> : <Plus size={14} />}
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <span className="text-[9px] text-[rgb(var(--muted))] mt-1 px-1">
-                      {m.timestamp}
-                    </span>
-                  </div>
-                ))}
-
-                {isLoading && (
-                  <div className="flex items-center gap-2 text-xs text-[rgb(var(--muted))] italic bg-white/5 py-2 px-3 rounded-xl w-fit">
-                    <Sparkles size={13} className="text-[#D4AF37] animate-spin" />
-                    <span>Preguntando en la cocina…</span>
-                  </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Quick Prompt Chips */}
-              <div className="px-4 py-2 border-t border-white/5 bg-[rgb(var(--background))]/50 flex items-center gap-2 overflow-x-auto scrollbar-none">
-                {quickChips.map((chip, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => handleSend(chip)}
-                    className="text-[11px] whitespace-nowrap bg-[rgb(var(--surface))] border border-white/10 text-[rgb(var(--muted))] hover:text-white hover:border-[#D4AF37]/50 py-1 px-2.5 rounded-full transition-colors shrink-0"
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-
-              {/* Input Area */}
-              <div className="p-4 border-t border-white/10 bg-[rgb(var(--background))]">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSend();
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder={t('concierge.inputPlaceholder')}
-                    className="flex-1 bg-[rgb(var(--surface))] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[rgb(var(--muted))] focus:outline-none focus:border-[#D4AF37]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!input.trim() || isLoading}
-                    className="p-2.5 rounded-xl bg-[#D4AF37] text-black font-bold disabled:opacity-40 hover:brightness-110 active:scale-95 transition-all"
-                  >
-                    <Send size={15} />
-                  </button>
-                </form>
-              </div>
+              <button type="button" onClick={() => setIsOpen(false)} aria-label={t('concierge.close')} className={botonIcono}>
+                <X size={20} aria-hidden="true" />
+              </button>
             </div>
+
+            <ol className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite" aria-relevant="additions">
+              {messages.map((m) => (
+                <li key={m.id} className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                  <span className="sr-only">{m.sender === 'user' ? t('concierge.you') : t('concierge.kitchen')}:</span>
+                  <div
+                    className={`max-w-[88%] rounded-hoja px-4 py-3 ${
+                      m.sender === 'user' ? 'bg-superficie-alta border border-borde rounded-br-campo' : `${hoja} border border-divisor bg-fondo rounded-bl-campo`
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap break-words">{m.text}</p>
+
+                    {m.attachedDishes && m.attachedDishes.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-divisor space-y-2">
+                        <p className="text-nota font-bold">{t('concierge.suggested')}</p>
+                        <ul className="space-y-2">
+                          {m.attachedDishes.map((dish) => {
+                            const nombre = dish.names[locale] || dish.names.es;
+                            const listo = addedDishIds.has(dish.id);
+                            return (
+                              <li key={dish.id} className="rounded-campo border border-divisor p-2 pl-3 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="font-bold truncate">{nombre}</p>
+                                  <Price linterna amountMinor={dish.price} className="text-nota font-bold text-acento-texto" />
+                                </div>
+                                <button type="button" onClick={() => handleAddDish(dish)} aria-label={t('concierge.addNamed', { dish: nombre })} className={botonIcono}>
+                                  {listo ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                  <span className="text-nota mt-1 px-1 tabular-nums">{m.timestamp}</span>
+                </li>
+              ))}
+
+              {isLoading && (
+                <li className="text-nota font-bold flex items-center gap-2" role="status">
+                  <span className="size-2 rounded-full bg-acento motion-safe:animate-respirar" aria-hidden="true" />
+                  {t('concierge.thinking')}
+                </li>
+              )}
+              <li ref={messagesEndRef} aria-hidden="true" />
+            </ol>
+
+            <p className="sr-only" aria-live="polite">
+              {aviso}
+            </p>
+
+            <div className="px-4 py-2 border-t border-divisor flex items-center gap-2 overflow-x-auto">
+              {quickChips.map((chip, idx) => (
+                <button key={idx} type="button" onClick={() => handleSend(chip)} disabled={isLoading} className={`${opcion(false)} whitespace-nowrap shrink-0`}>
+                  {chip}
+                </button>
+              ))}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSend();
+              }}
+              className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-divisor flex items-end gap-2"
+            >
+              <div className="flex-1">
+                <label htmlFor="concierge-pregunta" className="sr-only">
+                  {t('concierge.messageLabel')}
+                </label>
+                <input
+                  id="concierge-pregunta"
+                  name="pregunta"
+                  type="text"
+                  autoComplete="off"
+                  data-autofoco
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={t('concierge.inputPlaceholder')}
+                  className={campo}
+                />
+              </div>
+              <button type="submit" disabled={!input.trim() || isLoading} aria-label={t('concierge.send')} className={botonIcono}>
+                <Send size={18} aria-hidden="true" />
+              </button>
+            </form>
           </div>
         </div>
       )}

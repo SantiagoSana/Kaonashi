@@ -267,7 +267,7 @@
     "welcomeTitle": "カオナシへようこそ",
     "claimOffer": "贈り物を受け取る",
     "copyCode": "コードをコピー",
-    "codeCopied": "コピー完了！",
+    "codeCopied": "コピーしました",
     "howItWorks": "ご利用方法",
     "step1": "1. スキャン",
     "step1Desc": "私たちの印刷物でこのコードを見つけました。",
@@ -284,7 +284,18 @@
     "marketingConsent": "ときどき台所からのお便りを受け取る",
     "claimCta": "受け取る",
     "orderNowCta": "お品書きを見る",
-    "offerEndsIn": "有効期限："
+    "offerEndsIn": "有効期限：",
+    "badge": "お店からのささやかな贈り物",
+    "heroBody": "ここまで来てくださってありがとうございます。次のご来店やご注文にお使いください。",
+    "offerPercent": "ご注文から{n}%引き",
+    "offerFree": "{dish}をサービス",
+    "offerGeneric": "お店からのささやかな贈り物",
+    "linked": "ウォレットに保存しました",
+    "namePlaceholder": "お名前…",
+    "contactPlaceholder": "ana@mail.com または 300 123 4567…",
+    "sending": "保存中…",
+    "omikujiCta": "運に任せますか？おみくじを引く",
+    "codeLabel": "あなたのコード"
   },
   "kds": {
     "title": "厨房（KDS）",
@@ -351,16 +362,17 @@
   "omikuji": {
     "title": "おみくじ",
     "subtitle": "筒を振って、台所からの小さなおみくじを",
-    "shakeCta": "筒を振る",
-    "drawing": "おみくじを引いています...",
-    "claimPrize": "特典を財布に保存",
-    "claimed": "注文に特典が適用されました！",
+    "shakeCta": "おみくじを振る",
+    "drawing": "運勢を読んでいます…",
+    "claimPrize": "特典を受け取る",
+    "claimed": "ウォレットに保存しました",
     "tryAgainTomorrow": "おみくじは1日1回までです",
     "blessingDaikichi": "大吉",
     "blessingChukichi": "中吉",
     "blessingShokichi": "小吉",
     "blessingKichi": "吉",
-    "blessingSuekichi": "末吉"
+    "blessingSuekichi": "末吉",
+    "again": "もう一度振る（デモ）"
   },
   "concierge": {
     "title": "台所にたずねる",
@@ -371,7 +383,15 @@
     "quickGlutenFree": "魚介なしの料理",
     "quickOmakase": "初めてのラーメン",
     "quickSpicy": "辛いもの",
-    "addToCart": "注文に追加"
+    "addToCart": "注文に追加",
+    "suggested": "おすすめの料理",
+    "thinking": "台所にたずねています…",
+    "close": "会話を閉じる",
+    "added": "{dish}をご注文に追加しました",
+    "addNamed": "{dish}をご注文に追加",
+    "messageLabel": "ご質問",
+    "you": "あなた",
+    "kitchen": "台所"
   },
   "errors": {
     "required": "この項目は必須です",
@@ -1550,5 +1570,32 @@
   "cocina": {
     "restingTitle": "厨房はひと休み中です",
     "restingBody": "一日ごとに、それぞれのリズムがあります。私たちの厨房は生きています。"
+  },
+  "redeem": {
+    "title": "特典を受け取る",
+    "body": "コースター、チラシ、招待状に書かれたコードを入力してください。",
+    "label": "コード",
+    "placeholder": "ABRAZO-15…",
+    "checking": "確認中…",
+    "cta": "特典を保存する",
+    "doneTitle": "特典を保存しました",
+    "doneBody": "ご注文の際に適用されます。",
+    "goMenu": "メニューを見る"
+  },
+  "unsub": {
+    "title": "メッセージと個人データ",
+    "body": "受け取る内容はあなたが決められます。",
+    "explain": "ワンタップでお知らせの配信を停止できます。",
+    "cta": "配信を停止する",
+    "doneTitle": "配信を停止しました",
+    "doneBody": "今後、お知らせは届きません。",
+    "eraseAsk": "連絡先データも削除しますか？",
+    "eraseCta": "データを削除する",
+    "erasedTitle": "連絡先データを削除しました",
+    "erasedBody": "配信リストから削除しました。",
+    "back": "ホームに戻る"
+  },
+  "legal": {
+    "other": "あわせて読む"
   }
 }

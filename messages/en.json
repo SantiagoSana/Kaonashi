@@ -266,8 +266,8 @@
   "landing": {
     "welcomeTitle": "Welcome to Kaonashi",
     "claimOffer": "Receive the gift",
-    "copyCode": "Copy Code",
-    "codeCopied": "Code Copied!",
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied",
     "howItWorks": "How it works",
     "step1": "1. Scan",
     "step1Desc": "You found this code on one of our pieces.",
@@ -284,7 +284,18 @@
     "marketingConsent": "I’d like to hear from the kitchen now and then",
     "claimCta": "Save my gift",
     "orderNowCta": "See the menu",
-    "offerEndsIn": "Available until:"
+    "offerEndsIn": "Available until:",
+    "badge": "A small gift from the house",
+    "heroBody": "Thank you for finding us. Keep it for your next visit or your next order.",
+    "offerPercent": "{n} % off your order",
+    "offerFree": "{dish} on the house",
+    "offerGeneric": "A small gift from the house",
+    "linked": "Saved in your wallet",
+    "namePlaceholder": "Your name…",
+    "contactPlaceholder": "ana@mail.com or 300 123 4567…",
+    "sending": "Saving…",
+    "omikujiCta": "Rather leave it to luck? Draw an omikuji",
+    "codeLabel": "Your code"
   },
   "kds": {
     "title": "Kitchen (KDS)",
@@ -349,18 +360,19 @@
     "panel": "Single panel"
   },
   "omikuji": {
-    "title": "Lucky Omikuji",
+    "title": "Lucky omikuji",
     "subtitle": "Shake the cylinder and receive a small omen from the kitchen",
-    "shakeCta": "Shake Cylinder",
-    "drawing": "Consulting the oracles...",
-    "claimPrize": "Claim Reward to Wallet",
-    "claimed": "Reward added to your order!",
+    "shakeCta": "Shake the cylinder",
+    "drawing": "Reading your fortune…",
+    "claimPrize": "Keep the benefit",
+    "claimed": "Benefit saved in your wallet",
     "tryAgainTomorrow": "Only one draw allowed per day",
     "blessingDaikichi": "Great Blessing (Daikichi)",
     "blessingChukichi": "Medium Blessing (Chukichi)",
     "blessingShokichi": "Small Blessing (Shokichi)",
     "blessingKichi": "Blessing (Kichi)",
-    "blessingSuekichi": "Future Blessing (Suekichi)"
+    "blessingSuekichi": "Future Blessing (Suekichi)",
+    "again": "Shake again (demo)"
   },
   "concierge": {
     "title": "Ask the kitchen",
@@ -371,7 +383,15 @@
     "quickGlutenFree": "Options without seafood",
     "quickOmakase": "My first ramen here",
     "quickSpicy": "Something spicy",
-    "addToCart": "Add to order"
+    "addToCart": "Add to order",
+    "suggested": "Suggested dishes",
+    "thinking": "Asking the kitchen…",
+    "close": "Close the conversation",
+    "added": "{dish} was added to your order",
+    "addNamed": "Add {dish} to your order",
+    "messageLabel": "Your question",
+    "you": "You",
+    "kitchen": "The kitchen"
   },
   "errors": {
     "required": "This field is required",
@@ -1550,5 +1570,32 @@
   "cocina": {
     "restingTitle": "The kitchen is resting",
     "restingBody": "Every day has its own rhythm. Our kitchen is alive."
+  },
+  "redeem": {
+    "title": "Redeem a gift",
+    "body": "Type the code you found on your coaster, flyer or invitation.",
+    "label": "Code",
+    "placeholder": "ABRAZO-15…",
+    "checking": "Checking…",
+    "cta": "Keep my gift",
+    "doneTitle": "Your gift is saved",
+    "doneBody": "It applies only when you place your order.",
+    "goMenu": "See the menu"
+  },
+  "unsub": {
+    "title": "Your messages and your data",
+    "body": "You decide what you receive from us.",
+    "explain": "One tap and you stop receiving our news.",
+    "cta": "Stop receiving messages",
+    "doneTitle": "Done, we won’t write again",
+    "doneBody": "You will no longer receive news from the kitchen.",
+    "eraseAsk": "Would you like us to erase your contact details too?",
+    "eraseCta": "Erase my data",
+    "erasedTitle": "Your contact details were erased",
+    "erasedBody": "We removed them from our message list.",
+    "back": "Back to home"
+  },
+  "legal": {
+    "other": "Also read"
   }
 }

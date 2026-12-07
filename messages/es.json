@@ -7,7 +7,7 @@
     "orders": "Pedidos",
     "account": "Mi Cuenta",
     "admin": "Administración",
-    "signIn": "Iniciar Sesión",
+    "signIn": "Iniciar sesión",
     "signOut": "Cerrar Sesión",
     "branch": "Sede",
     "cart": "Carrito",
@@ -266,8 +266,8 @@
   "landing": {
     "welcomeTitle": "Bienvenido a Kaonashi",
     "claimOffer": "Recibir el detalle",
-    "copyCode": "Copiar Código",
-    "codeCopied": "¡Código Copiado!",
+    "copyCode": "Copiar código",
+    "codeCopied": "Código copiado",
     "howItWorks": "Así funciona",
     "step1": "1. Escanea",
     "step1Desc": "Encontraste este código en una de nuestras piezas.",
@@ -284,7 +284,18 @@
     "marketingConsent": "Quiero recibir, de vez en cuando, noticias de la cocina",
     "claimCta": "Guardar mi detalle",
     "orderNowCta": "Ver la carta",
-    "offerEndsIn": "Disponible hasta:"
+    "offerEndsIn": "Disponible hasta:",
+    "badge": "Un detalle de la casa",
+    "heroBody": "Gracias por llegar hasta aquí. Guárdalo para tu próxima visita o tu próximo pedido.",
+    "offerPercent": "{n} % en tu pedido",
+    "offerFree": "{dish} de cortesía",
+    "offerGeneric": "Un detalle de la casa",
+    "linked": "Guardado en tu billetera",
+    "namePlaceholder": "Tu nombre…",
+    "contactPlaceholder": "ana@correo.com o 300 123 4567…",
+    "sending": "Guardando…",
+    "omikujiCta": "¿Prefieres dejarlo a la suerte? Saca un omikuji",
+    "codeLabel": "Tu código"
   },
   "kds": {
     "title": "Cocina (KDS)",
@@ -349,18 +360,19 @@
     "panel": "Panel único"
   },
   "omikuji": {
-    "title": "Omikuji de la Suerte",
+    "title": "Omikuji de la suerte",
     "subtitle": "Agita el cilindro y recibe un pequeño augurio de la cocina",
-    "shakeCta": "Agitar Cilindro",
-    "drawing": "Consultando los oráculos...",
-    "claimPrize": "Guardar Beneficio en Billetera",
-    "claimed": "¡Beneficio añadido a tu pedido!",
+    "shakeCta": "Agitar el cilindro",
+    "drawing": "Leyendo tu augurio…",
+    "claimPrize": "Guardar el beneficio",
+    "claimed": "Beneficio guardado en tu billetera",
     "tryAgainTomorrow": "Solo se permite una tirada por día",
     "blessingDaikichi": "Gran Bendición (大吉)",
     "blessingChukichi": "Bendición Media (中吉)",
     "blessingShokichi": "Pequeña Bendición (小吉)",
     "blessingKichi": "Bendición (吉)",
-    "blessingSuekichi": "Bendición Futura (末吉)"
+    "blessingSuekichi": "Bendición Futura (末吉)",
+    "again": "Agitar otra vez (demostración)"
   },
   "concierge": {
     "title": "Pregúntale a la cocina",
@@ -371,7 +383,15 @@
     "quickGlutenFree": "Opciones sin mariscos",
     "quickOmakase": "Mi primer ramen aquí",
     "quickSpicy": "Algo con picante",
-    "addToCart": "Agregar al pedido"
+    "addToCart": "Agregar al pedido",
+    "suggested": "Platos sugeridos",
+    "thinking": "Preguntando en la cocina…",
+    "close": "Cerrar la conversación",
+    "added": "{dish} se agregó a tu pedido",
+    "addNamed": "Agregar {dish} a tu pedido",
+    "messageLabel": "Tu pregunta",
+    "you": "Tú",
+    "kitchen": "La cocina"
   },
   "errors": {
     "required": "Este campo es requerido",
@@ -448,8 +468,8 @@
     "points": "Puntos",
     "tier": "Nivel",
     "orders": "Mis pedidos",
-    "noOrders": "Aún no tienes pedidos. Explora el menú para empezar.",
-    "goToMenu": "Ver el menú",
+    "noOrders": "Aún no tienes pedidos. La carta te espera.",
+    "goToMenu": "Ver la carta",
     "track": "Seguir",
     "profile": "Perfil",
     "name": "Nombre",
@@ -1550,5 +1570,32 @@
   "cocina": {
     "restingTitle": "La cocina está descansando",
     "restingBody": "Cada día tiene su propio ritmo. Nuestra cocina está viva."
+  },
+  "redeem": {
+    "title": "Canjear un detalle",
+    "body": "Escribe el código que encontraste en tu portavasos, volante o invitación.",
+    "label": "Código",
+    "placeholder": "ABRAZO-15…",
+    "checking": "Revisando…",
+    "cta": "Guardar mi detalle",
+    "doneTitle": "Tu detalle está guardado",
+    "doneBody": "Se aplica solo cuando hagas tu pedido.",
+    "goMenu": "Ver la carta"
+  },
+  "unsub": {
+    "title": "Tus mensajes y tus datos",
+    "body": "Tú decides qué recibes de nosotros.",
+    "explain": "Con un solo toque dejas de recibir nuestros mensajes de noticias.",
+    "cta": "Dejar de recibir mensajes",
+    "doneTitle": "Listo, no te escribiremos más",
+    "doneBody": "Ya no recibirás noticias de la cocina.",
+    "eraseAsk": "¿Quieres que borremos también tus datos de contacto?",
+    "eraseCta": "Borrar mis datos",
+    "erasedTitle": "Tus datos de contacto fueron borrados",
+    "erasedBody": "Los quitamos de nuestra lista de mensajes.",
+    "back": "Volver al inicio"
+  },
+  "legal": {
+    "other": "Lee también"
   }
 }
