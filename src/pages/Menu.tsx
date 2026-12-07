@@ -4,7 +4,8 @@ import { Price } from '../components/Price';
 import { DishArt } from '../components/DishArt';
 import { MenuItem, Locale } from '../lib/types';
 import { resolveModifiers, SelectedModifier } from '../lib/modifiers';
-import { Search, Flame, AlertTriangle, X, Plus, Users, Sparkles, Film } from 'lucide-react';
+import { Search, Flame, AlertTriangle, X, Plus, Users, Sparkles, Film, PauseCircle } from 'lucide-react';
+import { useRestaurantStatus } from '../lib/useRestaurantStatus';
 
 const CATEGORIES = ['sharing', 'ramen', 'sushi', 'starters', 'specials', 'desserts', 'drinks'] as const;
 
@@ -18,6 +19,7 @@ export const Menu: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<'menu' | 'price_asc' | 'price_desc'>('menu');
+  const status = useRestaurantStatus();
   const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
   const [allergenWarning, setAllergenWarning] = useState<{ dish: MenuItem; mods: SelectedModifier[] } | null>(null);
@@ -99,6 +101,13 @@ export const Menu: React.FC = () => {
         <h1 className="font-display text-3xl sm:text-4xl font-bold">{t('menu.title')}</h1>
         <p className="text-sm text-[rgb(var(--muted))] max-w-xl">{t('menu.subtitle')}</p>
       </header>
+
+      {status && !status.kitchenOpen && (
+        <div className="card-lacquer rounded-2xl p-4 flex items-start gap-3 border border-[rgb(var(--accent))]/30">
+          <PauseCircle size={18} className="text-[rgb(var(--accent))] shrink-0 mt-0.5" />
+          <p className="text-xs leading-relaxed">{status.kitchenNote || t('checkout.kitchenClosed')}</p>
+        </div>
+      )}
 
       {/* Search & sort */}
       <div className="flex flex-col sm:flex-row gap-3">

@@ -53,6 +53,11 @@ export type Permission =
   | 'analytics:customers'
   | 'analytics:inventory'
   | 'leads:read'
+  | 'deliveries:manage'
+  | 'orders:create_manual'
+  | 'payments:confirm'
+  | 'kitchen:toggle'
+  | 'settings:manage'
   | 'demo:reset';
 
 export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
@@ -99,6 +104,11 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'analytics:customers',
     'analytics:inventory',
     'leads:read',
+    'deliveries:manage',
+    'orders:create_manual',
+    'payments:confirm',
+    'kitchen:toggle',
+    'settings:manage',
     'demo:reset',
   ],
   kitchen_manager: [
@@ -108,6 +118,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'inventory:adjust',
     'orders:read',
     'kds:full',
+    'kitchen:toggle',
     'reservations:read',
     'analytics:inventory',
   ],
@@ -149,6 +160,11 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'data_hub:import_sales',
     'analytics:sales',
     'analytics:inventory',
+    'deliveries:manage',
+    'orders:create_manual',
+    'payments:confirm',
+    'kitchen:toggle',
+    'settings:manage',
   ],
   reception: [
     'menu:read',
@@ -157,6 +173,9 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'reservations:read',
     'reservations:manage',
     'coupons:validate_in_person',
+    'deliveries:manage',
+    'orders:create_manual',
+    'payments:confirm',
   ],
   customer: ['menu:read'],
 };

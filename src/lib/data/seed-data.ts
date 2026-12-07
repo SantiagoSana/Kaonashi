@@ -19,7 +19,9 @@ import {
   CostEntry,
   Reservation,
   DishCategory,
+  RestaurantSettings,
 } from '../types';
+import { DELIVERY_POLICY_VERSION } from '../delivery';
 import { hashPassword } from '../security/password';
 import { computeQrSignature } from '../qr';
 
@@ -107,8 +109,30 @@ function dish(d: DishSpec): MenuItem {
   };
 }
 
+// Real dish photos (public/images/menu). Dishes without one fall back to DishArt.
+export const DISH_PHOTOS: Record<string, string> = {
+  dish_gyozas_nausicaa: '/images/menu/gyozas-nausicaa.webp',
+  dish_alitas_howl: '/images/menu/alitas-howl.webp',
+  dish_calcifer_maki: '/images/menu/calcifer-maki.webp',
+  dish_nabo_maki: '/images/menu/nabo-maki.webp',
+  ramen_mononoke: '/images/menu/ramen-mononoke.webp',
+  ramen_chihiro: '/images/menu/ramen-chihiro.webp',
+  dish_arroz_porco_rosso: '/images/menu/arroz-porco-rosso.webp',
+  dish_totoro_bao: '/images/menu/totoro-bao.webp',
+  retail_cafe_kaonashi: '/images/menu/cafe-kaonashi.webp',
+};
+
 const RAMEN_BASE = ['Caldo tonkotsu-miso', 'Fideos artesanales', 'Shiitake', 'Naruto', 'Alga nori', 'Nitamago', 'Vegetales'];
 const RAMEN_ALLERGENS = ['gluten', 'soy', 'egg', 'fish'];
+
+/** Default operating settings ("Tiempos humanos" policy). Editable afterwards from the panel. */
+export function defaultRestaurantSettings(restaurantId: string): RestaurantSettings {
+  return {
+    id: restaurantId, restaurantId, kitchenOpen: true, origin: KAONASHI_CONTACT.geo,
+    nearRadiusM: 800, nearFeeMinor: 2000, waitMinutes: 10, maxDistanceM: null,
+    deliveryPolicyVersion: DELIVERY_POLICY_VERSION, taxRate: 0, updatedAt: new Date().toISOString(), updatedBy: 'seed',
+  };
+}
 
 export function getMenuItems(): MenuItem[] {
   const items: MenuItem[] = [
@@ -494,7 +518,7 @@ export function getMenuItems(): MenuItem[] {
       descriptions: { es: '', en: '', ja: '' }, ingredients: [], allergens: ['gluten'], price: 15000,
     }),
   ];
-  return items.map((item, i) => ({ ...item, sortOrder: i }));
+  return items.map((item, i) => ({ ...item, sortOrder: i, imageUrl: DISH_PHOTOS[item.id] }));
 }
 
 export function getSeedData() {
@@ -507,7 +531,7 @@ export function getSeedData() {
       timezone: 'America/Bogota',
       country: 'Colombia',
       currency: 'COP',
-      taxRate: 0.08, // impoconsumo for restaurants, included in menu prices
+      taxRate: 0, // menu prices are final (confirmed by the owner); RestaurantSettings.taxRate is the live value
       taxMode: 'inclusive',
       // Snapshot of the Maps listing (4 Dec 2026). The app links to Maps for the live schedule.
       hours: 'Lun–Vie 17:00–21:00 · Sáb 13:00–21:00 · Dom 13:00–20:00',

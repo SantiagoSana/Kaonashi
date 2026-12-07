@@ -29,6 +29,11 @@ const envSchema = z.object({
   PRIVACY_CONTACT_EMAIL: z.string().optional(),
   // Size of the generated demo history (days). Larger = more "big data", slower first seed.
   SEED_DAYS: z.coerce.number().int().min(7).max(365).default(120),
+  // What the database starts with. 'kaonashi' (default): the real menu, branch and settings, no invented orders.
+  // 'demo-academico': the generated history used for the academic presentation and the verification scripts.
+  SEED_PROFILE: z.enum(['kaonashi', 'demo-academico']).default('kaonashi'),
+  // Tenant of this deployment. Taken from the server configuration, never from the browser.
+  RESTAURANT_ID: z.string().regex(/^[a-z0-9-]{2,40}$/).default('kaonashi'),
   APP_BASE_URL: z.string().default('http://localhost:3000'),
   ALLOWED_ORIGINS: z.string().default('http://localhost:3000'),
   SESSION_SECRET: z.string().default('kaonashi_dev_session_secret_at_least_64_bytes_long_for_hs256_security_token_signing_key_321'),

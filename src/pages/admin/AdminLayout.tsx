@@ -21,6 +21,9 @@ import {
   Tag,
   FileSpreadsheet,
   Database,
+  Truck,
+  PhoneCall,
+  Settings2,
 } from 'lucide-react';
 
 export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -32,6 +35,9 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     { href: '/admin/dashboard', label: t('admin.dashboard'), icon: LayoutDashboard, perms: ['analytics:sales', 'analytics:btl', 'analytics:inventory'] },
     { href: '/admin/analytics', label: t('admin.dataAnalytics'), icon: Database, perms: ['analytics:sales', 'analytics:btl', 'analytics:customers', 'analytics:inventory'] },
     { href: '/admin/kds', label: t('admin.kds'), icon: Utensils, perms: ['kds:full'] },
+    { href: '/admin/deliveries', label: t('admin.deliveries'), icon: Truck, perms: ['deliveries:manage'] },
+    { href: '/admin/orders/new', label: t('admin.manualOrder'), icon: PhoneCall, perms: ['orders:create_manual'] },
+    { href: '/admin/operation', label: t('admin.operation'), icon: Settings2, perms: ['settings:manage', 'kitchen:toggle'] },
     { href: '/admin/orders', label: t('admin.orders'), icon: ClipboardList, perms: ['orders:read'] },
     { href: '/admin/reservations', label: t('admin.reservations'), icon: Calendar, perms: ['reservations:read'] },
     { href: '/admin/menu', label: t('admin.menu'), icon: Layers, perms: ['menu:toggle_86', 'menu:edit_price', 'menu:create'] },
@@ -44,7 +50,9 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     { href: '/admin/audit', label: t('admin.audit'), icon: ShieldCheck, perms: ['audit:read'] },
   ];
   const visibleNav = navItems.filter((n) => n.perms.some(can));
-  const current = navItems.find((n) => location === n.href || location.startsWith(`${n.href}/`));
+  // Exact match first, so /admin/orders/new lights up "Pedido manual" and not also "Gestión de Pedidos".
+  const isOn = (href: string) => location === href || (location.startsWith(`${href}/`) && !navItems.some((n) => n.href !== href && n.href.startsWith(href) && (location === n.href || location.startsWith(`${n.href}/`))));
+  const current = navItems.find((n) => isOn(n.href));
   const allowedHere = !current || current.perms.some(can);
 
   useEffect(() => {
@@ -109,7 +117,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           <nav className="space-y-1">
             {visibleNav.map((item) => {
               const Icon = item.icon;
-              const isActive = location === item.href || location.startsWith(`${item.href}/`);
+              const isActive = isOn(item.href);
               return (
                 <Link
                   key={item.href}

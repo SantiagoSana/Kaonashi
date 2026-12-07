@@ -4,7 +4,7 @@
 // an attributed order, so funnel counts, revenue and ROAS are internally consistent.
 import crypto from 'crypto';
 import { getEnv } from '../lib/env';
-import { getSeedData } from '../lib/data/seed-data';
+import { getSeedData, defaultRestaurantSettings } from '../lib/data/seed-data';
 import { hashPassword } from '../lib/security/password';
 import { computeQrSignature } from '../lib/qr';
 import type { Store } from './store';
@@ -27,19 +27,46 @@ function mulberry32(seed: number) {
   };
 }
 
+type SeedProfile = 'kaonashi' | 'demo-academico';
+/** Collections whose documents carry restaurantId. Older documents get it on boot. */
+const TENANT_COLLECTIONS = ['orders', 'menuItems', 'branches', 'reservations'];
+/** Real input that may arrive while a demo database is live; kept when switching to the real profile. */
+const REAL_INPUT_COLLECTIONS = ['orders', 'reservations', 'leads', 'customers'];
+
 export async function ensureSeeded(store: Store): Promise<void> {
   const env = getEnv();
+  const profile: SeedProfile = env.SEED_PROFILE;
   const db = await store.db();
   const meta = await db.query(`SELECT value FROM system_meta WHERE key = 'seed_version'`);
   if (meta.rows[0]) {
-    // Demo databases seeded with an older catalogue (the pre-2026-I demo menu) are regenerated once.
-    const v = meta.rows[0].value;
-    const version = typeof v === 'string' ? JSON.parse(v).version : v?.version;
-    if (version === SEED_VERSION || !env.DEMO_MODE) return;
-    console.log(`[seed] demo data ${version} is outdated → regenerating as ${SEED_VERSION}`);
+    const raw = meta.rows[0].value;
+    const v = typeof raw === 'string' ? JSON.parse(raw) : raw || {};
+    const stored: SeedProfile = v.profile || (v.demo === false ? 'kaonashi' : 'demo-academico');
+
+    if (stored === 'kaonashi') {
+      // Real data is never wiped automatically, whatever the configuration says.
+      if (profile !== 'kaonashi') console.warn('[seed] SEED_PROFILE=demo-academico ignored: this database holds real data');
+      await ensureBase(store, env.RESTAURANT_ID);
+      if (v.version !== SEED_VERSION) await writeMeta(db, 'kaonashi', v.at);
+      return;
+    }
+    if (profile === 'demo-academico' && v.version === SEED_VERSION) {
+      await ensureBase(store, env.RESTAURANT_ID);
+      return;
+    }
+    const seededAt: string | undefined = v.at;
+    console.log(`[seed] replacing demo data (${v.version}) with profile ${profile}`);
     await db.tx(async (q) => {
       await q(`SELECT pg_advisory_xact_lock(4242)`);
-      await q(`DELETE FROM docs`);
+      if (profile === 'kaonashi' && seededAt) {
+        // Anything a real person created after the demo was generated stays (orders, reservations, leads, sign-ups).
+        await q(
+          `DELETE FROM docs WHERE NOT (collection = ANY($1::text[]) AND data->>'createdAt' > $2 AND coalesce(data->>'isDemo', 'false') <> 'true')`,
+          [REAL_INPUT_COLLECTIONS, seededAt]
+        );
+      } else {
+        await q(`DELETE FROM docs`);
+      }
       await q(`DELETE FROM system_meta WHERE key = 'seed_version'`);
       await q(`DELETE FROM sessions WHERE kind = 'customer'`);
     });
@@ -51,13 +78,31 @@ export async function ensureSeeded(store: Store): Promise<void> {
     const again = await q(`SELECT value FROM system_meta WHERE key = 'seed_version'`);
     if (again.rows[0]) return;
     const started = Date.now();
-    console.log(`[seed] generating ${env.DEMO_MODE ? `${env.SEED_DAYS}-day demo history` : 'production base data'}...`);
-    await writeSeed(store, q, env.DEMO_MODE, env.SEED_DAYS);
-    await q(`INSERT INTO system_meta (key, value) VALUES ('seed_version', $1::jsonb)`, [
-      JSON.stringify({ version: SEED_VERSION, at: new Date().toISOString(), demo: env.DEMO_MODE }),
-    ]);
+    console.log(`[seed] generating ${profile === 'demo-academico' ? `${env.SEED_DAYS}-day demo history` : 'Kaonashi base data (menu, branch, settings)'}...`);
+    await writeSeed(store, q, profile === 'demo-academico', env.SEED_DAYS);
+    await writeMeta({ query: q } as any, profile);
     console.log(`[seed] done in ${((Date.now() - started) / 1000).toFixed(1)}s`);
   });
+  await ensureBase(store, env.RESTAURANT_ID);
+}
+
+async function writeMeta(db: { query: (sql: string, p?: unknown[]) => Promise<any> }, profile: SeedProfile, at?: string) {
+  await db.query(
+    `INSERT INTO system_meta (key, value) VALUES ('seed_version', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [JSON.stringify({ version: SEED_VERSION, at: at || new Date().toISOString(), demo: profile === 'demo-academico', profile })]
+  );
+}
+
+/** Idempotent: the settings document exists and every tenant document carries restaurantId. */
+export async function ensureBase(store: Store, restaurantId: string): Promise<void> {
+  if (!(await store.restaurantSettings.get(restaurantId))) {
+    await store.restaurantSettings.insertMany([defaultRestaurantSettings(restaurantId)]);
+  }
+  await store.sql(
+    `UPDATE docs SET data = data || jsonb_build_object('restaurantId', $1::text)
+     WHERE collection = ANY($2::text[]) AND NOT (data ? 'restaurantId')`,
+    [restaurantId, TENANT_COLLECTIONS]
+  );
 }
 
 export async function resetDemoData(store: Store): Promise<void> {
@@ -103,23 +148,22 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
   let staff: StaffUser[] = base.staffUsers.map((u: any) => ({
     mfaRequired: false, googleLoginEnabled: false, createdAt: iso(now), updatedAt: iso(now), ...u,
   }));
-  // Public deployments: replace the README demo passwords before the first boot.
-  if (demo && (process.env.ENV_MASTER_SEED || process.env.DEMO_STAFF_PASSWORD)) {
-    staff = staff.map((u) => {
-      const pw = u.role === 'sysmaster' ? process.env.ENV_MASTER_SEED : process.env.DEMO_STAFF_PASSWORD;
+  // Passwords: the README demo passwords are replaced by ENV_MASTER_SEED (sysmaster) and DEMO_STAFF_PASSWORD
+  // (other roles) when set. With the real profile those accounts must change their password on first login.
+  const realProfile = !demo;
+  const master = process.env.ENV_MASTER_SEED;
+  const others = process.env.DEMO_STAFF_PASSWORD;
+  // A hosted deployment never keeps the passwords published in the README.
+  const hosted = env.APP_ENV === 'production' || !!process.env.VERCEL;
+  if (realProfile && hosted && !master) throw new Error('ENV_MASTER_SEED is required for the real profile on a hosted deployment');
+  staff = staff
+    .filter((u) => !realProfile || !hosted || u.role === 'sysmaster' || others)
+    .map((u) => {
+      const pw = u.role === 'sysmaster' ? master : others;
       if (!pw) return u;
       const h = hashPassword(pw);
-      return { ...u, passwordHash: h.hash, salt: h.salt };
+      return { ...u, passwordHash: h.hash, salt: h.salt, ...(realProfile ? { mustChangePassword: true } : {}) };
     });
-  }
-  if (!demo) {
-    const pw = process.env.ENV_MASTER_SEED;
-    if (!pw) throw new Error('ENV_MASTER_SEED is required when DEMO_MODE=false');
-    const h = hashPassword(pw);
-    staff = staff
-      .filter((u) => u.role === 'sysmaster')
-      .map((u) => ({ ...u, passwordHash: h.hash, salt: h.salt, mustChangePassword: true }));
-  }
   await store.staffUsers.insertMany(staff, q);
   await store.branches.insertMany(base.branches as any, q);
   await store.menuItems.insertMany(base.menuItems as MenuItem[], q);
@@ -368,7 +412,7 @@ async function writeSeed(store: Store, q: any, demo: boolean, days: number) {
   const weekdayHours: [number, number][] = [[17, 6], [18, 11], [19, 14], [20, 9]];
   const satHours: [number, number][] = [[13, 8], [14, 9], [15, 5], [16, 4], [17, 6], [18, 10], [19, 12], [20, 8]];
   const sunHours: [number, number][] = [[13, 10], [14, 11], [15, 7], [16, 5], [17, 6], [18, 8], [19, 6]];
-  const taxRate = (base.branches[0] as any).taxRate ?? 0.08;
+  const taxRate = (base.branches[0] as any).taxRate ?? 0;
   for (let d = days; d >= 0; d--) {
     const dayStart = localDayStartUtc(d);
     const dow = new Date(dayStart - TZ_OFFSET_HOURS * 3600000).getUTCDay();

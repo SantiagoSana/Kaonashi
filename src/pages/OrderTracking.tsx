@@ -3,6 +3,7 @@ import { useRoute, Link } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
 import { Order, OrderStatus } from '../lib/types';
+import { deliveryStage, waitSecondsLeft } from '../lib/delivery';
 import {
   CheckCircle2,
   Clock,
@@ -126,6 +127,8 @@ export const OrderTracking: React.FC = () => {
           <span className="capitalize">{order.status.replace(/_/g, ' ')}</span>
         </div>
       </div>
+
+      {order.type === 'delivery' && order.delivery && <DeliveryNotices order={order} />}
 
       {/* 5-Stage Stepper Stepper Component (§6.7) */}
       <div className="bg-[rgb(var(--surface))] border border-white/5 rounded-2xl p-6 space-y-6" aria-live="polite">
@@ -253,6 +256,54 @@ export const OrderTracking: React.FC = () => {
           <span>{t('cart.total')}</span>
           <Price amountMinor={order.totalMinor} />
         </div>
+      </div>
+    </div>
+  );
+};
+
+/** The three notices of the "Tiempos humanos" policy, as the customer sees them. */
+const DeliveryNotices: React.FC<{ order: Order }> = ({ order }) => {
+  const { t } = useApp();
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((x) => x + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const d = order.delivery!;
+  const stage = deliveryStage(order);
+  const left = waitSecondsLeft(d);
+  const steps = [
+    { key: 'kitchen', label: t('order.dStageKitchen') },
+    { key: 'left', label: t('order.dStageLeft') },
+    { key: 'arrived', label: t('order.dStageArrived') },
+  ];
+  const reached = (k: string) => d.notices.some((n) => n.stage === k);
+  const time = (k: string) => {
+    const n = d.notices.find((x) => x.stage === k);
+    return n ? new Date(n.at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '';
+  };
+  return (
+    <div className="card-lacquer rounded-2xl p-5 space-y-4" aria-live="polite">
+      {d.mode === 'uber' && <p className="text-xs text-[rgb(var(--muted))]">{t('order.dUber')}</p>}
+      <ol className="grid grid-cols-3 gap-2">
+        {steps.map((st) => (
+          <li key={st.key} className={`rounded-xl p-3 text-center border text-xs space-y-1 ${reached(st.key) ? 'border-[rgb(var(--primary))]/50 bg-[rgb(var(--primary))]/10' : 'border-white/5 opacity-50'}`}>
+            <p className="font-semibold leading-snug">{st.label}</p>
+            <p className="text-[10px] text-[rgb(var(--muted))] font-mono">{time(st.key)}</p>
+          </li>
+        ))}
+      </ol>
+      {stage === 'arrived' && left !== null && (
+        <p className="text-sm text-center text-[rgb(var(--primary))]">
+          {left > 0 ? t('order.dWait', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }) : t('order.dWaitOver')}
+        </p>
+      )}
+      {d.outcome && (
+        <p className="text-sm text-center">{d.outcome.kind === 'no_response' ? t('order.dNoResponse') : t('order.dDelivered')}</p>
+      )}
+      <div className="flex justify-between items-center text-[11px] text-[rgb(var(--muted))]">
+        <span className={order.paymentStatus === 'paid' ? 'text-[rgb(var(--jade))]' : ''}>{order.paymentStatus === 'paid' ? t('order.payPaid') : t('order.payPending')}</span>
+        <Link href="/tiempos-humanos" className="underline">{t('order.policyLink')}</Link>
       </div>
     </div>
   );

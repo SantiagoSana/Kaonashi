@@ -16,6 +16,7 @@ export type StaffRole =
 // Branches
 export interface Branch {
   id: string;
+  restaurantId?: string;
   name: string;
   slug: string;
   address: string;
@@ -132,6 +133,7 @@ export interface ModifierGroup {
 }
 
 export interface MenuItem {
+  restaurantId?: string;
   id: string;
   slug: string;
   category: DishCategory;
@@ -538,6 +540,60 @@ export type OrderStatus =
 
 export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
 export type OrderType = 'dine_in' | 'takeaway' | 'delivery';
+/** One order queue for every channel: the kitchen sees a single line. */
+export type OrderChannel = 'web' | 'local' | 'whatsapp' | 'telefono';
+/**
+ * cash / card (card terminal, +4 %) / qr (Nequi, Daviplata, Bre-B) / transfer: confirmed by staff.
+ * 'stripe' and 'pay_at_venue' remain only in demo history and the demo verification scripts.
+ */
+export type PaymentMethod = 'cash' | 'card' | 'qr' | 'transfer' | 'stripe' | 'pay_at_venue';
+
+/** Delivery under the "Tiempos humanos" policy. Coordinates are never stored, only the distance. */
+export interface DeliveryInfo {
+  mode: 'own' | 'uber';
+  distanceM: number;
+  /** 'customer' = computed from the location the customer shared; 'staff' = typed by staff for a phone/WhatsApp order. */
+  distanceSource: 'customer' | 'staff';
+  feeMinor: number;
+  point: 'main_entrance';
+  policyVersion: string;
+  /** 'checkbox' = accepted on the web; 'informed_by_staff' = told by phone or WhatsApp. */
+  policyAcceptance: 'checkbox' | 'informed_by_staff';
+  policyAcceptedAt: string;
+  waitMinutes: number;
+  /** The three notices: kitchen, left the restaurant, courier at the door. */
+  notices: { stage: 'kitchen' | 'left' | 'arrived'; at: string; by: string; whatsappAt?: string }[];
+  arrivedAt?: string;
+  attempt: number;
+  contactAttempts: { at: string; kind: 'message' | 'call'; by: string; note?: string }[];
+  extraChargeMinor: number;
+  outcome?: {
+    kind: 'delivered' | 'delivered_late' | 'no_response';
+    at: string;
+    by: string;
+    reason?: string;
+    resolution?: 'resend_paid' | 'pickup_refund_fee' | 'refund_50';
+    refundMinor?: number;
+  };
+}
+
+/** Per-restaurant operating settings, edited from the panel. Operational values only, nothing legal. */
+export interface RestaurantSettings {
+  id: string; // = restaurantId
+  restaurantId: string;
+  kitchenOpen: boolean;
+  kitchenNote?: string;
+  origin: { lat: number; lng: number };
+  nearRadiusM: number;
+  nearFeeMinor: number;
+  waitMinutes: number;
+  maxDistanceM: number | null;
+  deliveryPolicyVersion: string;
+  /** Menu prices are final: 0 until the accountant says otherwise. */
+  taxRate: number;
+  updatedAt: string;
+  updatedBy: string;
+}
 
 export interface OrderItem {
   menuItemId: string;
@@ -563,6 +619,10 @@ export interface StationTicket {
 
 export interface Order {
   id: string;
+  restaurantId?: string;
+  channel?: OrderChannel;
+  /** Staff user who typed a manual order (WhatsApp, phone, counter). */
+  createdBy?: string;
   orderNumber: string;
   token: string; // unguessable security token for tracking
   branchId: string;
@@ -570,7 +630,7 @@ export interface Order {
   source: 'online' | 'in_person';
   type: OrderType;
   tableNumber?: string;
-  tableSource: 'signed_qr' | 'manual' | 'none';
+  tableSource: 'signed_qr' | 'manual' | 'staff' | 'none';
   guestInfo: {
     name: string;
     phone: string;
@@ -592,7 +652,11 @@ export interface Order {
   pointsEarned: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
-  paymentMethod: 'stripe' | 'pay_at_venue';
+  paymentMethod: PaymentMethod;
+  paymentConfirmedBy?: string;
+  paymentConfirmedAt?: string;
+  paymentReference?: string;
+  delivery?: DeliveryInfo;
   attribution: AttributionSnapshot;
   statusHistory: { status: OrderStatus; timestamp: string; note?: string }[];
   stationTickets: StationTicket[];
@@ -608,6 +672,7 @@ export type ReservationStatus = 'held' | 'confirmed' | 'seated' | 'completed' | 
 
 export interface Reservation {
   id: string;
+  restaurantId?: string;
   token: string;
   branchId: string;
   date: string; // YYYY-MM-DD

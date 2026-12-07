@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.PGLITE_DIR = 'memory';
+process.env.SEED_PROFILE = 'demo-academico';
 process.env.SEED_DAYS = '14';
 delete process.env.DATABASE_URL;
 

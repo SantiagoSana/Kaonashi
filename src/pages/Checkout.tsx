@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
 import { OrderType } from '../lib/types';
 import { computePricing } from '../lib/pricing';
-import { NEAR_DELIVERY_FEE_MINOR, cardAdjustmentMinor } from '../lib/business';
+import { cardAdjustmentMinor } from '../lib/business';
+import { useRestaurantStatus } from '../lib/useRestaurantStatus';
 import {
   Utensils,
   ShoppingBag,
@@ -15,7 +16,18 @@ import {
   Clock,
   MapPin,
   Sparkles,
+  QrCode,
+  Landmark,
+  LocateFixed,
+  PauseCircle,
 } from 'lucide-react';
+
+type WebPayment = 'cash' | 'card' | 'qr' | 'transfer';
+interface Quote { mode: 'own' | 'uber'; distanceM: number; feeMinor: number; cashAllowed: boolean }
+const KNOWN_ERRORS = [
+  'PHONE_REQUIRED', 'ADDRESS_REQUIRED', 'ITEM_SOLD_OUT', 'TOO_MANY_OPEN_ORDERS', 'POLICY_NOT_ACCEPTED', 'POLICY_OUTDATED',
+  'LOCATION_REQUIRED', 'CASH_NOT_ALLOWED_FAR', 'KITCHEN_CLOSED', 'OUT_OF_RANGE', 'PAYMENT_METHOD_UNAVAILABLE',
+];
 
 export const Checkout: React.FC = () => {
   const [, setLocation] = useLocation();
@@ -30,19 +42,26 @@ export const Checkout: React.FC = () => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'pay_at_venue' | 'stripe'>('pay_at_venue');
+  const [paymentMethod, setPaymentMethod] = useState<WebPayment>('cash');
+  const [location, setLocationPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const status = useRestaurantStatus();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState<any>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Same rules as the server (which recalculates everything): delivery fee, tip only at the table, card adjustment.
+  // Same rules as the server (which recalculates everything): fee from the server quote, no tip on the web, card adjustment.
+  const isUber = orderType === 'delivery' && quote?.mode === 'uber';
   const pricingOpts = {
     branchId: activeBranch.id, currency: activeBranch.currency, lines: cart, coupon: activeCoupon, orderType,
-    tipPercentOrCustom: orderType === 'dine_in' ? 10 : 0, taxRate: activeBranch.taxRate, taxMode: activeBranch.taxMode,
-    deliveryFeeMinor: orderType === 'delivery' ? NEAR_DELIVERY_FEE_MINOR : 0,
+    tipPercentOrCustom: 0, taxRate: 0, taxMode: 'inclusive' as const,
+    deliveryFeeMinor: orderType === 'delivery' ? quote?.feeMinor ?? 0 : 0,
   };
   const basePricing = computePricing(pricingOpts);
-  const pricing = paymentMethod === 'stripe'
+  const pricing = paymentMethod === 'card'
     ? computePricing({ ...pricingOpts, serviceChargeMinor: cardAdjustmentMinor(basePricing.totalMinor - basePricing.tipMinor) })
     : basePricing;
 
@@ -61,10 +80,47 @@ export const Checkout: React.FC = () => {
     );
   }
 
+  const askLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError(t('checkout.locationDenied'));
+      return;
+    }
+    setLocating(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        try {
+          const res = await fetch('/api/delivery/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(point) });
+          const data = await res.json();
+          if (!res.ok) {
+            setQuote(null);
+            setLocationError(t(`checkout.err_${data.error === 'OUT_OF_RANGE' ? 'OUT_OF_RANGE' : 'LOCATION_REQUIRED'}`));
+          } else {
+            setLocationPoint(point);
+            setQuote(data.quote);
+            if (!data.quote.cashAllowed && paymentMethod === 'cash') setPaymentMethod('qr');
+          }
+        } catch {
+          setLocationError(t('errors.generic'));
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => {
+        setLocating(false);
+        setLocationError(t('checkout.locationDenied'));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  };
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSubmitError(null);
+    if (orderType === 'delivery' && !location) return setSubmitError('LOCATION_REQUIRED');
+    if (orderType === 'delivery' && !policyAccepted) return setSubmitError('POLICY_NOT_ACCEPTED');
+    setIsSubmitting(true);
 
     try {
       const res = await fetch('/api/orders', {
@@ -74,7 +130,10 @@ export const Checkout: React.FC = () => {
           branchId: activeBranch.id,
           type: orderType,
           tableNumber: orderType === 'dine_in' ? tableNumber : undefined,
-          tableSource: isTableFromQr ? 'signed_qr' : 'manual',
+          paymentMethod,
+          location: orderType === 'delivery' ? location : undefined,
+          policyAccepted: orderType === 'delivery' ? policyAccepted : undefined,
+          policyVersion: orderType === 'delivery' ? status?.policyVersion : undefined,
           guestInfo: {
             name,
             phone,
@@ -89,7 +148,6 @@ export const Checkout: React.FC = () => {
             selectedModifiers: (ci.selectedModifiers || []).map((m) => ({ id: m.id })),
           })),
           appliedCouponCode: activeCoupon?.code,
-          tipPercent: 10,
         }),
       });
 
@@ -133,6 +191,13 @@ export const Checkout: React.FC = () => {
         <h1 className="font-display text-2xl font-bold text-[rgb(var(--text))]">{t('checkout.title')}</h1>
         <p className="text-xs text-[rgb(var(--muted))]">{t('checkout.subtitle')}</p>
       </div>
+
+      {status && !status.kitchenOpen && (
+        <div className="card-lacquer rounded-2xl p-4 flex items-start gap-3 border border-[rgb(var(--accent))]/30">
+          <PauseCircle size={18} className="text-[rgb(var(--accent))] shrink-0 mt-0.5" />
+          <p className="text-xs leading-relaxed">{status.kitchenNote || t('checkout.kitchenClosed')}</p>
+        </div>
+      )}
 
       <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Left Form Columns */}
@@ -197,10 +262,25 @@ export const Checkout: React.FC = () => {
 
             {orderType === 'delivery' && (
               <div className="pt-2 border-t border-white/5 space-y-3">
-                <p className="text-[11px] leading-relaxed text-[rgb(var(--muted))] bg-[rgb(var(--background))] border border-[rgb(var(--primary))]/15 rounded-lg p-3">
-                  {t('checkout.deliveryPolicy')}
-                </p>
-                <p className="text-[11px] leading-relaxed text-[rgb(var(--primary))]/90">{t('checkout.farDelivery')}</p>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={askLocation}
+                    disabled={locating}
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[rgb(var(--primary))]/40 text-[rgb(var(--primary))] text-xs font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <LocateFixed size={14} /> {locating ? t('checkout.locating') : t('checkout.shareLocation')}
+                  </button>
+                  {quote && (
+                    <p className="text-[11px] leading-relaxed text-[rgb(var(--text))] bg-[rgb(var(--background))] border border-[rgb(var(--primary))]/20 rounded-lg p-3">
+                      {quote.mode === 'own'
+                        ? t('checkout.quoteOwn', { m: quote.distanceM.toLocaleString('es-CO') })
+                        : t('checkout.quoteUber', { km: (quote.distanceM / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 }) })}
+                    </p>
+                  )}
+                  {locationError && <p className="text-[11px] text-[rgb(var(--accent))]">{locationError}</p>}
+                  <p className="text-[10px] text-[rgb(var(--muted))]">{t('checkout.locationPrivacy')}</p>
+                </div>
                 <div>
                   <label className="text-xs text-[rgb(var(--muted))]">{t('checkout.deliveryAddress')}</label>
                   <input
@@ -220,6 +300,18 @@ export const Checkout: React.FC = () => {
                     className="w-full bg-[rgb(var(--background))] border border-white/10 rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
+                <p className="text-[11px] leading-relaxed text-[rgb(var(--muted))] bg-[rgb(var(--background))] border border-[rgb(var(--primary))]/15 rounded-lg p-3">
+                  {t('checkout.deliveryPolicy')} {t('checkout.pointNote')}
+                </p>
+                <label className="flex items-start gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" checked={policyAccepted} onChange={(e) => setPolicyAccepted(e.target.checked)} className="mt-0.5 accent-[rgb(var(--primary))]" />
+                  <span>
+                    {t('checkout.policyAccept')}{' '}
+                    <Link href="/tiempos-humanos" className="text-[rgb(var(--primary))] underline" target="_blank">
+                      {t('checkout.policyLink')}
+                    </Link>
+                  </span>
+                </label>
               </div>
             )}
           </div>
@@ -278,38 +370,37 @@ export const Checkout: React.FC = () => {
             </h3>
 
             <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('pay_at_venue')}
-                className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                  paymentMethod === 'pay_at_venue'
-                    ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))]/10 text-[rgb(var(--primary))]'
-                    : 'border-white/5 bg-[rgb(var(--background))] text-[rgb(var(--muted))]'
-                }`}
-              >
-                <Banknote size={20} className="mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold text-[rgb(var(--text))]">{t('checkout.payAtVenue')}</div>
-                  <div className="text-[10px] text-[rgb(var(--muted))]">{t('checkout.payAtVenueHint')}</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('stripe')}
-                className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                  paymentMethod === 'stripe'
-                    ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))]/10 text-[rgb(var(--primary))]'
-                    : 'border-white/5 bg-[rgb(var(--background))] text-[rgb(var(--muted))]'
-                }`}
-              >
-                <CreditCard size={20} className="mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold text-[rgb(var(--text))]">{t('checkout.creditCard')}</div>
-                  <div className="text-[10px] text-[rgb(var(--muted))]">{t('checkout.cardHint')}</div>
-                </div>
-              </button>
+              {([
+                { id: 'cash', icon: Banknote },
+                { id: 'card', icon: CreditCard },
+                { id: 'qr', icon: QrCode },
+                { id: 'transfer', icon: Landmark },
+              ] as const).map(({ id, icon: Icon }) => {
+                const disabled = id === 'cash' && isUber;
+                const selected = paymentMethod === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setPaymentMethod(id)}
+                    className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all disabled:opacity-40 ${
+                      selected
+                        ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))]/10 text-[rgb(var(--primary))]'
+                        : 'border-white/5 bg-[rgb(var(--background))] text-[rgb(var(--muted))]'
+                    }`}
+                  >
+                    <Icon size={20} className="mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-[rgb(var(--text))]">{t(`checkout.pay_${id}`)}</div>
+                      <div className="text-[10px] text-[rgb(var(--muted))]">{t(`checkout.pay_${id}_hint`)}</div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
+            {isUber && <p className="text-[11px] text-[rgb(var(--muted))]">{t('checkout.cashNotFar')}</p>}
+            <p className="text-[11px] text-[rgb(var(--muted))]">{t('checkout.paymentPending')}</p>
           </div>
         </div>
 
@@ -355,10 +446,10 @@ export const Checkout: React.FC = () => {
                 </div>
               )}
 
-              {orderType === 'delivery' && (
+              {orderType === 'delivery' && quote && (
                 <div className="flex justify-between text-[rgb(var(--muted))]">
-                  <span>{t('cart.deliveryFee')}</span>
-                  <Price amountMinor={pricing.deliveryFeeMinor} />
+                  <span>{isUber ? t('checkout.uberFeeRow') : t('cart.deliveryFee')}</span>
+                  {isUber ? <span>{t('checkout.uberFeeValue')}</span> : <Price amountMinor={pricing.deliveryFeeMinor} />}
                 </div>
               )}
 
@@ -376,10 +467,6 @@ export const Checkout: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex justify-between text-[rgb(var(--muted))] text-[11px]">
-                <span>{t('cart.tax')}</span>
-                <Price amountMinor={pricing.taxMinor} />
-              </div>
 
               <div className="pt-2 border-t border-white/10 flex justify-between text-base font-bold text-[rgb(var(--text))]">
                 <span>{t('cart.total')}</span>
@@ -388,11 +475,11 @@ export const Checkout: React.FC = () => {
             </div>
 
             {submitError && (
-              <p className="text-[11px] text-[rgb(var(--accent))]">{['PHONE_REQUIRED', 'ADDRESS_REQUIRED', 'ITEM_SOLD_OUT', 'TOO_MANY_OPEN_ORDERS'].includes(submitError) ? t(`checkout.err_${submitError}`) : t('errors.generic')}</p>
+              <p className="text-[11px] text-[rgb(var(--accent))]">{KNOWN_ERRORS.includes(submitError) ? t(`checkout.err_${submitError}`) : t('errors.generic')}</p>
             )}
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || (status !== null && !status.kitchenOpen)}
               className="w-full py-3.5 bg-[rgb(var(--primary))] hover:bg-opacity-90 text-[rgb(var(--on-primary))] font-bold text-sm rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <Sparkles size={16} />

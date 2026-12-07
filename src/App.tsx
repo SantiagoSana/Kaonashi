@@ -35,6 +35,10 @@ import { ReservationsAdmin } from './pages/admin/ReservationsAdmin';
 import { PromotionsAdmin } from './pages/admin/PromotionsAdmin';
 import { DataHub } from './pages/admin/DataHub';
 import { DataAnalytics } from './pages/admin/DataAnalytics';
+import { Deliveries } from './pages/admin/Deliveries';
+import { ManualOrder } from './pages/admin/ManualOrder';
+import { Operation } from './pages/admin/Operation';
+import { HumanTimes } from './pages/HumanTimes';
 
 /** The funnel view now lives in the BTL tab of the data analytics page (real SQL figures). */
 function BtlAnalyticsRedirect() {
@@ -74,6 +78,21 @@ export function App() {
           <Route path="/admin/orders">
             <AdminLayout>
               <Kds />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/deliveries">
+            <AdminLayout>
+              <Deliveries />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/orders/new">
+            <AdminLayout>
+              <ManualOrder />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/operation">
+            <AdminLayout>
+              <Operation />
             </AdminLayout>
           </Route>
           <Route path="/admin/reservations">
@@ -163,6 +182,7 @@ export function App() {
                 <Route path="/legal/terms">
                   <Legal kind="terms" />
                 </Route>
+                <Route path="/tiempos-humanos" component={HumanTimes} />
                 <Route path="/redeem" component={Redeem} />
                 <Route path="/u/:token" component={Unsubscribe} />
 
