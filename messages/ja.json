@@ -61,7 +61,7 @@
   "menu": {
     "title": "お品書き",
     "subtitle": "名前には物語が、料理には時間が宿ります。",
-    "searchPlaceholder": "料理・キャラクター・食材で検索…",
+    "searchPlaceholder": "ラーメン、千尋、海老…",
     "all": "すべて",
     "drinks": "飲み物",
     "filters": "絞り込み",
@@ -103,7 +103,17 @@
     "addAnyway": "このまま追加",
     "priceAsc": "価格の安い順",
     "priceDesc": "価格の高い順",
-    "soldOutToday": "本日品切れ"
+    "soldOutToday": "本日品切れ",
+    "close": "閉じる",
+    "added": "ご注文に追加しました",
+    "searchLabel": "お品書きを検索",
+    "sectionsLabel": "お品書きの区分",
+    "spicy": "辛口",
+    "addNamed": "{name}を追加",
+    "chooseNamed": "{name}のオプションを選ぶ",
+    "noResults": "該当する料理が見つかりません。別の言葉でお試しください。",
+    "clearFilters": "絞り込みを解除",
+    "choicesTitle": "お選びください"
   },
   "cart": {
     "title": "ご注文",

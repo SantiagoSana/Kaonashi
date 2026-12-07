@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Route, Switch, useLocation } from 'wouter';
 import { AppProvider } from './context/AppContext';
 import { Navigation } from './components/Navigation';
 import { SiteFooter } from './components/SiteFooter';
-import { CartDrawer } from './components/CartDrawer';
 import { AiConciergeDrawer } from './components/AiConciergeDrawer';
 import { SitioCliente } from './components/SitioCliente';
 
@@ -64,8 +63,6 @@ function BtlAnalyticsRedirect() {
 }
 
 export function App() {
-  const [isCartOpen, setIsCartOpen] = useState(false);
-
   return (
     <AppProvider>
       <div className="min-h-screen bg-[rgb(var(--background))] text-[rgb(var(--text))] flex flex-col font-sans">
@@ -215,8 +212,7 @@ export function App() {
           {/* Public Routes with Global Shell Navigation */}
           <Route>
             <SitioCliente>
-            <Navigation onOpenCart={() => setIsCartOpen(true)} />
-            <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+            <Navigation />
             <AiConciergeDrawer />
 
             <main id="contenido" className="flex-1">

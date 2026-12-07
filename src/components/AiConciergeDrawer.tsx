@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
+import { useSitio } from './SitioCliente';
 import { MenuItem } from '../lib/types';
 import { Sparkles, MessageCircle, Send, X, Plus, Check, Bot } from 'lucide-react';
 
@@ -14,6 +15,7 @@ interface ChatMessage {
 
 export const AiConciergeDrawer: React.FC = () => {
   const { locale, t, addToCart, showNotification } = useApp();
+  const { barraPedido } = useSitio();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -116,18 +118,26 @@ export const AiConciergeDrawer: React.FC = () => {
   return (
     <>
       {/* Floating Launcher Button */}
-      {/* Phones: above the bottom navigation bar. */}
-      <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 lg:bottom-6 lg:right-6 z-40">
+      {/* Phones: above the bottom navigation bar, and above the order bar when a screen shows it. */}
+      <div
+        className={`fixed right-4 lg:right-6 z-40 ${
+          barraPedido
+            ? 'bottom-[calc(10rem+env(safe-area-inset-bottom))] lg:bottom-28'
+            : 'bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6'
+        }`}
+      >
         <button
           onClick={() => setIsOpen(true)}
-          className="group relative flex items-center gap-2.5 py-3 px-4 rounded-full bg-gradient-to-r from-[#1A1A1D] via-[#2B2B30] to-[#121214] text-[#D4AF37] border border-[#D4AF37]/50 shadow-2xl hover:scale-105 active:scale-95 transition-all"
+          aria-label={t('concierge.title')}
+          className="foco-linterna group relative flex items-center gap-2.5 py-3 px-4 rounded-full bg-gradient-to-r from-[#1A1A1D] via-[#2B2B30] to-[#121214] text-[#D4AF37] border border-[#D4AF37]/50 shadow-2xl hover:scale-105 active:scale-95 transition-all"
         >
           {/* Pulsing ring */}
           <span className="absolute -inset-1 rounded-full bg-[#D4AF37]/20 blur-sm group-hover:bg-[#D4AF37]/35 transition-all" />
           <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-[#D4AF37]/20 text-[#D4AF37]">
             <Sparkles size={16} />
           </div>
-          <span className="relative text-xs font-bold tracking-wider text-white">
+          {/* Over the order bar on phones it shrinks to its icon, so it covers less of the menu. */}
+          <span className={`relative text-xs font-bold tracking-wider text-white ${barraPedido ? 'hidden lg:inline' : ''}`} aria-hidden="true">
             {t('concierge.title')}
           </span>
         </button>

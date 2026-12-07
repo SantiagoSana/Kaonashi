@@ -61,7 +61,7 @@
   "menu": {
     "title": "The menu",
     "subtitle": "Every name holds a film. Every dish is cooked calmly.",
-    "searchPlaceholder": "Search a dish, a character or an ingredient…",
+    "searchPlaceholder": "Ramen, Chihiro, shrimp…",
     "all": "All",
     "drinks": "Drinks",
     "filters": "Filters",
@@ -103,7 +103,17 @@
     "addAnyway": "Add anyway",
     "priceAsc": "Lowest price",
     "priceDesc": "Highest price",
-    "soldOutToday": "Sold out today"
+    "soldOutToday": "Sold out today",
+    "close": "Close",
+    "added": "Added to your order",
+    "searchLabel": "Search the menu",
+    "sectionsLabel": "Menu sections",
+    "spicy": "Spicy",
+    "addNamed": "Add {name}",
+    "chooseNamed": "Choose options for {name}",
+    "noResults": "No dishes match that search. Try another word.",
+    "clearFilters": "Clear filters",
+    "choicesTitle": "Your choices"
   },
   "cart": {
     "title": "Your order",

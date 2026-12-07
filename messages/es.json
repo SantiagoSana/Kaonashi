@@ -61,7 +61,7 @@
   "menu": {
     "title": "La carta",
     "subtitle": "Cada nombre guarda una película. Cada plato se cocina con calma.",
-    "searchPlaceholder": "Busca un plato, un personaje o un ingrediente…",
+    "searchPlaceholder": "Ramen, Chihiro, camarón…",
     "all": "Todo",
     "drinks": "Bebidas",
     "filters": "Filtros",
@@ -103,7 +103,17 @@
     "addAnyway": "Agregar de todos modos",
     "priceAsc": "Menor precio",
     "priceDesc": "Mayor precio",
-    "soldOutToday": "Agotado hoy"
+    "soldOutToday": "Agotado hoy",
+    "close": "Cerrar",
+    "added": "Agregado a tu pedido",
+    "searchLabel": "Buscar en la carta",
+    "sectionsLabel": "Secciones de la carta",
+    "spicy": "Picante",
+    "addNamed": "Agregar {name}",
+    "chooseNamed": "Elegir opciones de {name}",
+    "noResults": "No encontramos platos con esa búsqueda. Prueba con otra palabra.",
+    "clearFilters": "Quitar filtros",
+    "choicesTitle": "Tus opciones"
   },
   "cart": {
     "title": "Tu pedido",

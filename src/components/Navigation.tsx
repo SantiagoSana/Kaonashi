@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
+import { useSitio } from './SitioCliente';
 import { ShoppingBag, User, Home as HomeIcon, BookOpen, CalendarDays, ShieldAlert, ExternalLink, LogOut, Ticket } from 'lucide-react';
 import { Locale } from '../lib/types';
 
@@ -14,8 +15,9 @@ const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
 const campo =
   'min-h-toque bg-superficie-alta border border-borde rounded-campo px-3 text-nota font-bold text-texto foco-linterna cursor-pointer';
 
-export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart }) => {
+export const Navigation: React.FC = () => {
   const [location] = useLocation();
+  const { abrirPedido } = useSitio();
   const { locale, setLocale, cartTotalCount, pricing, activeCoupon, session, logout, t } = useApp();
 
   const [cookieBlocked, setCookieBlocked] = useState(false);
@@ -141,7 +143,7 @@ export const Navigation: React.FC<{ onOpenCart: () => void }> = ({ onOpenCart })
 
             <button
               type="button"
-              onClick={onOpenCart}
+              onClick={abrirPedido}
               aria-label={cartTotalCount > 0 ? t('nav.cartCount', { n: cartTotalCount }) : t('nav.cartOpen')}
               className="inline-flex items-center justify-center gap-1.5 min-h-toque min-w-toque px-3 rounded-pildora border border-borde text-texto foco-linterna hover:bg-superficie-alta"
             >
