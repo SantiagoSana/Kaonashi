@@ -1,0 +1,153 @@
+/*
+ * Linterna: Kaonashi design tokens (Tailwind 4).
+ * Source of truth: docs/DISENO.md. Change the doc first, then these values.
+ *
+ * Names are new namespaces on purpose: they do not override Tailwind's defaults
+ * (text-sm, rounded-xl, --spacing...) nor the legacy theme variables in index.css
+ * (--background, --primary...), so current screens look the same until each one
+ * is redesigned.
+ */
+
+@theme static {
+  /* ---------- Primitive palette (materials of the room at night) ---------- */
+  --color-laca: #1F1A16;          /* page background: warm lacquer */
+  --color-madera: #2B241E;        /* cards, sheets */
+  --color-madera-alta: #362D25;   /* raised surfaces: inputs, pressed rows */
+  --color-hollin: #4A3F35;        /* decorative dividers only (not for controls) */
+  --color-bronce: #A88456;        /* control borders, photo frame, dimmed lantern */
+  --color-bronce-tenue: #8A6A44;  /* lantern glow when the kitchen is closed (decor only) */
+  --color-shoji: #F1E7D3;         /* all reading text */
+  --color-vapor: #B9AA92;         /* large decorative text on laca only (>= 24px) */
+  --color-linterna: #E2A24A;      /* accent fill: primary button, active state, focus */
+  --color-linterna-clara: #F0BE73;/* accent text (prices) and button hover */
+  --color-ciruela: #F4AE9C;       /* error text and icons */
+  --color-musgo: #C3D09E;         /* success text and icons */
+
+  /* ---------- Semantic roles (screens use these, never the primitives) ---------- */
+  --color-fondo: var(--color-laca);
+  --color-superficie: var(--color-madera);
+  --color-superficie-alta: var(--color-madera-alta);
+  --color-divisor: var(--color-hollin);
+  --color-borde: var(--color-bronce);
+  --color-texto: var(--color-shoji);
+  --color-texto-grande-suave: var(--color-vapor);
+  --color-acento: var(--color-linterna);
+  --color-acento-texto: var(--color-linterna-clara);
+  --color-acento-hover: var(--color-linterna-clara);
+  --color-sobre-acento: var(--color-laca);
+  --color-foco: var(--color-linterna);
+  --color-resplandor: rgb(226 162 74 / 0.28);
+  --color-error: var(--color-ciruela);
+  --color-exito: var(--color-musgo);
+
+  /* ---------- Type ---------- */
+  --font-titulo: 'Zen Old Mincho', 'Shippori Mincho B1', 'Noto Serif JP', Georgia, serif;
+  --font-texto: 'Zen Maru Gothic', 'Zen Kaku Gothic New', 'Noto Sans JP', system-ui, sans-serif;
+
+  --text-nota: 0.875rem;            /* 14px: metadata, legends; weight 500+, never vapor */
+  --text-nota--line-height: 1.5;
+  --text-cuerpo: 1rem;              /* 16px: descriptions, body */
+  --text-cuerpo--line-height: 1.65;
+  --text-precio: 1.125rem;          /* 18px bold: prices, button labels */
+  --text-precio--line-height: 1.3;
+  --text-plato: 1.3125rem;          /* 21px: dish names */
+  --text-plato--line-height: 1.3;
+  --text-seccion: 1.75rem;          /* 28px: section titles */
+  --text-seccion--line-height: 1.2;
+  --text-titulo: 2.5rem;            /* 40px: page title */
+  --text-titulo--line-height: 1.1;
+
+  /* ---------- Spacing (Tailwind's 4px base stays; these are named rhythms) ---------- */
+  --spacing-margen: 1.25rem;        /* 20px: page side margin on phones */
+  --spacing-bloque: 1.5rem;         /* 24px: between blocks inside a section */
+  --spacing-seccion: 3rem;          /* 48px: between sections */
+  --spacing-toque: 3rem;            /* 48px: minimum touch target */
+
+  /* ---------- Radii ---------- */
+  --radius-campo: 0.875rem;         /* 14px: inputs */
+  --radius-foto: 1.25rem;           /* 20px: framed photos */
+  --radius-hoja: 1.25rem;           /* 20px: cards and sheets */
+  --radius-pildora: 9999px;         /* buttons, chips, segmented controls */
+
+  /* ---------- Shadows (on dark, light does the work, not shadow) ---------- */
+  --shadow-hoja: 0 12px 32px -18px rgb(0 0 0 / 0.75);
+  --shadow-linterna: 0 0 56px 4px var(--color-resplandor);
+  --shadow-marco: inset 0 0 0 1.5px var(--color-borde);
+
+  /* ---------- Motion ---------- */
+  --ease-calma: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-salida: cubic-bezier(0.4, 0, 1, 1);
+  --animate-respirar: respirar 7s var(--ease-calma) infinite;
+
+  @keyframes respirar {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+  }
+}
+
+/* Durations, used as duration-(--duracion-media) */
+:root {
+  --duracion-rapida: 160ms;  /* press feedback */
+  --duracion-media: 280ms;   /* open/close sheets, toggles */
+  --duracion-lenta: 600ms;   /* lantern light changes */
+}
+
+/* ---------- Kitchen closed: the lantern dims ---------- */
+/* Set data-cocina="cerrada" on the page root when useRestaurantStatus().kitchenOpen is false. */
+[data-cocina='cerrada'] {
+  /* The change is a color swap: animate it with transition-colors duration-(--duracion-lenta);
+     with reduced motion the swap is instant and the dimmed state still applies. */
+  --color-acento: var(--color-bronce);
+  --color-acento-texto: var(--color-shoji);
+  --color-acento-hover: var(--color-bronce);
+  --color-resplandor: rgb(138 106 68 / 0.14);
+  --shadow-linterna: 0 0 56px 4px var(--color-resplandor);
+  /* --color-foco stays amber: keyboard focus must stay obvious. */
+}
+
+/* ---------- Photos ---------- */
+/* Current photos (light seamless background): rounded frame with a warm border. Never blended or filtered. */
+@utility foto-marco {
+  border-radius: var(--radius-foto);
+  overflow: hidden;
+  background-color: var(--color-superficie);
+  box-shadow: var(--shadow-marco);
+  & > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    /* Keep the warm border visible over the photo edge. */
+    padding: 1.5px;
+    box-sizing: border-box;
+  }
+}
+
+/* Future photos shot on a dark background: no frame, the plate floats like a moon. */
+@utility foto-luna {
+  border-radius: 9999px;
+  overflow: hidden;
+  box-shadow: var(--shadow-linterna);
+  & > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Keyboard focus, everywhere */
+@utility foco-linterna {
+  &:focus-visible {
+    outline: 3px solid var(--color-foco);
+    outline-offset: 2px;
+  }
+}
+
+/* Any light animation must stop for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-respirar {
+    animation: none;
+  }
+}
