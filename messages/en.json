@@ -1593,7 +1593,12 @@
     "eraseCta": "Erase my data",
     "erasedTitle": "Your contact details were erased",
     "erasedBody": "We removed them from our message list.",
-    "back": "Back to home"
+    "back": "Back to home",
+    "loading": "One moment…",
+    "saving": "Saving…",
+    "error": "We couldn’t save your choice. Please try again in a moment.",
+    "invalidTitle": "This link isn’t valid",
+    "invalidBody": "It may be incomplete. Write to us on WhatsApp at 319 397 8815 and we’ll sort it out with you."
   },
   "legal": {
     "other": "Also read"

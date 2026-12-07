@@ -1593,7 +1593,12 @@
     "eraseCta": "Borrar mis datos",
     "erasedTitle": "Tus datos de contacto fueron borrados",
     "erasedBody": "Los quitamos de nuestra lista de mensajes.",
-    "back": "Volver al inicio"
+    "back": "Volver al inicio",
+    "loading": "Un momento…",
+    "saving": "Guardando…",
+    "error": "No pudimos guardar tu decisión. Intenta otra vez en un momento.",
+    "invalidTitle": "Este enlace no es válido",
+    "invalidBody": "Puede estar incompleto. Escríbenos por WhatsApp al 319 397 8815 y lo resolvemos contigo."
   },
   "legal": {
     "other": "Lee también"

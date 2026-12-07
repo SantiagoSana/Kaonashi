@@ -17,6 +17,7 @@ import { baseDueMinor, differenceByMethod, expectedByMethod, invoiceLinesFor, ma
 import { dispatchInvoice, getInvoicingProvider, retryPendingInvoices } from './invoicing';
 import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './payment-gateway';
 import { exportToCsv, parseCsv } from '../lib/csv';
+import { unsubscribeToken, verifyUnsubscribeToken } from '../lib/unsubscribe';
 import type { Permission } from '../lib/security/authorize';
 import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund, InventoryItem, InventoryMovement, RecipeLine } from '../lib/types';
 import { TILL_METHODS, WASTE_REASONS, fondoFotoDe } from '../lib/types';
@@ -885,6 +886,76 @@ export async function createApp() {
     }
     // Same response for new and known contacts: nothing reveals who is already a lead.
     res.json({ ok: true, coupon: coupon ? publicCoupon(coupon) : null });
+  }));
+
+  // ------------------------------------------------------------------ Unsubscribe and erasure (/u/:token)
+  // The link carries a signed lead id. Opting out covers every lead with the same contact (one person,
+  // several campaigns). Erasure removes the contact data from those leads and their coupon claims.
+  const leadsOfContact = async (store: Store, lead: any) => {
+    const mismos = [
+      ...(lead.emailNormalized ? await store.leads.find({ emailNormalized: lead.emailNormalized }) : []),
+      ...(lead.phoneNormalized ? await store.leads.find({ phoneNormalized: lead.phoneNormalized }) : []),
+    ];
+    return [...new Map([lead, ...mismos].map((l: any) => [l.id, l])).values()];
+  };
+  const unsubState = (lead: any) => (lead.erasedAt ? 'erased' : lead.status === 'unsubscribed' ? 'unsubscribed' : 'subscribed');
+  const leadFromToken = async (req: Request, res: Response) => {
+    const store = await S();
+    const ipHash = ipHashOf(req);
+    const rl = await rateLimit(store, `unsub:${ipHash}`, 30, 60 * 60000);
+    if (!rl.allowed) {
+      tooMany(res, rl);
+      return null;
+    }
+    const leadId = verifyUnsubscribeToken(String(req.params.token || ''), getEnv().SESSION_SECRET);
+    const lead = leadId ? await store.leads.get(leadId) : null;
+    if (!lead) {
+      await audit(store, { actor: 'anonymous', role: 'guest', action: 'lead.unsubscribe_link', resource: 'lead', outcome: 'denied', ipHash });
+      res.status(404).json({ error: 'LINK_INVALID' });
+      return null;
+    }
+    return { store, lead: lead as any, ipHash };
+  };
+
+  api.get('/u/:token', h(async (req, res) => {
+    const r = await leadFromToken(req, res);
+    if (r) res.json({ state: unsubState(r.lead) });
+  }));
+
+  api.post('/u/:token/unsubscribe', h(async (req, res) => {
+    const r = await leadFromToken(req, res);
+    if (!r) return;
+    const nowIso = new Date().toISOString();
+    const leads = await leadsOfContact(r.store, r.lead);
+    for (const l of leads) {
+      if (l.status === 'unsubscribed' && l.consent?.marketing === false) continue;
+      await r.store.leads.update(l.id, { status: 'unsubscribed', unsubscribedAt: l.unsubscribedAt || nowIso, consent: { ...l.consent, marketing: false, timestamp: nowIso } } as any);
+    }
+    await audit(r.store, { actor: r.lead.id, role: 'guest', action: 'lead.unsubscribe', resource: r.lead.id, outcome: 'success', ipHash: r.ipHash, details: { leads: leads.length } });
+    res.json({ ok: true, state: r.lead.erasedAt ? 'erased' : 'unsubscribed' });
+  }));
+
+  api.post('/u/:token/erase', h(async (req, res) => {
+    const r = await leadFromToken(req, res);
+    if (!r) return;
+    const nowIso = new Date().toISOString();
+    const leads = await leadsOfContact(r.store, r.lead);
+    let claims = 0;
+    for (const l of leads) {
+      await r.store.leads.update(l.id, {
+        // null, not undefined: update() merges JSON, and undefined keys would keep the old value.
+        name: null, emailNormalized: null, phoneNormalized: null,
+        status: 'unsubscribed', unsubscribedAt: l.unsubscribedAt || nowIso, erasedAt: l.erasedAt || nowIso,
+        consent: { ...l.consent, marketing: false, timestamp: nowIso, ipHash: 'erased' },
+      } as any);
+      for (const c of await r.store.couponClaims.find({ leadId: l.id })) {
+        await r.store.couponClaims.update(c.id, { emailNormalized: null, phoneNormalized: null } as any);
+        claims++;
+      }
+    }
+    // No contact data in the audit entry: only how many records were cleared.
+    await audit(r.store, { actor: r.lead.id, role: 'guest', action: 'lead.erase', resource: r.lead.id, outcome: 'success', ipHash: r.ipHash, details: { leads: leads.length, claims } });
+    res.json({ ok: true, state: 'erased' });
   }));
 
   // ------------------------------------------------------------------ Orders (§6.4, §8.1)
@@ -2243,6 +2314,7 @@ export async function createApp() {
     csvSend(res, 'kaonashi-leads.csv', exportToCsv(leads as any[], [
       { key: 'id', header: 'Lead_ID' }, { key: 'name', header: 'Nombre' }, { key: 'email', header: 'Email', format: (_: any, r: any) => r.emailNormalized || '' }, { key: 'phone', header: 'Telefono', format: (_: any, r: any) => r.phoneNormalized || '' },
       { key: 'campaignId', header: 'Campana' }, { key: 'status', header: 'Estado' }, { key: 'consent', header: 'Consentimiento_marketing', format: (_: any, r: any) => (r.consent?.marketing ? 'SI' : 'NO') }, { key: 'createdAt', header: 'Fecha' },
+      { key: 'unsub', header: 'Enlace_baja', format: (_: any, r: any) => `${(getEnv().APP_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')}/u/${unsubscribeToken(r.id, getEnv().SESSION_SECRET)}` },
     ] as any));
   }));
   api.get('/admin/export/stats.csv', perm('data_hub:export_all', 'data_hub:export_metrics'), h(async (req, res) => {
