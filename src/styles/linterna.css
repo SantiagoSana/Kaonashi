@@ -43,8 +43,8 @@
   --color-exito: var(--color-musgo);
 
   /* ---------- Type ---------- */
-  --font-titulo: 'Zen Old Mincho', 'Shippori Mincho B1', 'Noto Serif JP', Georgia, serif;
-  --font-texto: 'Zen Maru Gothic', 'Zen Kaku Gothic New', 'Noto Sans JP', system-ui, sans-serif;
+  --font-titulo: 'Zen Old Mincho', 'Noto Serif JP', Georgia, serif;
+  --font-texto: 'Zen Maru Gothic', system-ui, sans-serif;
 
   --text-nota: 0.875rem;            /* 14px: metadata, legends; weight 500+, never vapor */
   --text-nota--line-height: 1.5;

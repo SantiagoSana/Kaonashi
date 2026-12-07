@@ -97,9 +97,9 @@ Por eso:
 | `font-titulo` | **Zen Old Mincho** | 600, 700 | Títulos, nombres de platos y kanji de sección |
 | `font-texto` | **Zen Maru Gothic** | 500, 700 | Cuerpo, precios, botones y formularios |
 
-Las dos familias incluyen japonés, así que «Ramen» y «拉麺» comparten el mismo trazo. Zen Old Mincho aporta lo nostálgico y Zen Maru Gothic, con sus terminaciones redondas, lo familiar. Respaldo: Shippori Mincho B1 y Zen Kaku Gothic New, que ya carga la app.
+Las dos familias incluyen japonés, así que «Ramen» y «拉麺» comparten el mismo trazo. Zen Old Mincho aporta lo nostálgico y Zen Maru Gothic, con sus terminaciones redondas, lo familiar. Respaldo: Noto Serif JP o Georgia para títulos y la fuente del sistema para el texto.
 
-Carga: Google Fonts en `index.html`, con `display=swap` y **solo** los pesos de la tabla (Zen Old Mincho 600 y 700; Zen Maru Gothic 500 y 700). Si una pantalla necesita otro peso, se agrega aquí primero. Las fuentes heredadas (Shippori, Zen Kaku, Noto Sans JP, JetBrains Mono) se retiran cuando ninguna pantalla las use.
+Carga: Google Fonts en `index.html`, con `display=swap` y **solo** los pesos de la tabla (Zen Old Mincho 600 y 700; Zen Maru Gothic 500 y 700). Si una pantalla necesita otro peso, se agrega aquí primero. Las fuentes heredadas (Shippori, Zen Kaku, Noto Sans JP, JetBrains Mono) ya se retiraron; el panel de administración usa estas mismas dos familias hasta que tenga su tema claro.
 
 ### Escala (móvil primero)
 
@@ -247,9 +247,11 @@ Cálido, íntimo y breve. «No es blando. No es lento. Es contenido. Es cuidado.
 - Hecho: fuentes cargadas en `index.html`, campo `fondoFoto` y retiro del selector de temas (la pantalla «Apariencia» / `BrandingAdmin`, sus permisos `branding:*`, el tema «Bosque» y el estado `theme` de la app).
 - Hecho: `SitioCliente` pone `data-cocina` en la raíz del sitio de clientes según `useRestaurantStatus()` y comparte el estado con `useCocina()`; `CocinaDescansa` muestra el aviso de §9; `FotoPlato` aplica marco o luna según `fondoFoto` (sin foto real, la portada no muestra imagen protagonista); `Price` tiene la variante `linterna` (cifras tabulares sin monoespaciada). Navegación, pie y portada ya usan los tokens. En celular la barra inferior tiene 4 entradas (Inicio, Carta, Reservas, Tu cuenta); Recompensas queda en el pie y en el menú de escritorio. Los precios se muestran siempre en COP: el selector de moneda no aparece (la lógica sigue en el código, apagada con `DISPLAY_CURRENCY_ENABLED`).
 - Carta: pestañas de sección con subrayado (la sección va en la URL, `?cat=ramen`), búsqueda con etiqueta visible, filtros plegados (orden y alérgenos), platos en lista con miniatura 1:1 y «Agregar»/«Elegir» como botón secundario. La ficha es una hoja inferior en celular y un diálogo en escritorio: foto 4:3, opciones como radios o casillas con la receta del selector de picante, y el único relleno ámbar en «Agregar · precio». La barra «Ver tu pedido (n) · total» aparece cuando hay pedido; con la cocina cerrada muestra «La cocina está descansando» y el enlace al horario, y los botones «Agregar» desaparecen. `SitioCliente` abre el pedido (`useSitio().abrirPedido`) y avisa cuando hay barra para que el botón del concierge suba.
-- Pendiente:
-  1. migrar las demás pantallas de `[rgb(var(--…))]` a las clases semánticas: `CartDrawer`, `Checkout`, `OrderTracking`, `CampaignLanding`, `Reservations`, `Rewards`, `Account`, `Redeem`, `Legal`, `HumanTimes`, `Unsubscribe`, `SimulatedCheckout`, `AiConciergeDrawer`, `OmikujiModal` y el login de clientes;
-  2. retirar `DishArt` y las fuentes heredadas cuando ninguna pantalla las use.
+- Recetas compartidas en `src/components/linterna.tsx`: `botonPrincipal`, `botonSecundario`, `botonIcono`, `enlace`, `campo`, `etiqueta`, `chip`, `hoja`, `opcion(on)`, `EncabezadoPagina`, `Mensaje` y el hook `useDialogo` (foco dentro del diálogo, Tab atrapado, Escape cierra, el fondo no se desplaza y el foco vuelve al botón que lo abrió).
+- Hecho: todas las pantallas de clientes usan Linterna. Pedido (`CartDrawer`), checkout, seguimiento (sin el mapa simulado del repartidor), reservas (WhatsApp primero; el formulario pide «hora aproximada» en texto libre, guarda la solicitud por confirmar y abre WhatsApp con el mensaje escrito), cuenta, landing de campaña, omikuji, recompensas, canje, legal, «Tiempos humanos», pago simulado, login de clientes y concierge. Las reglas de negocio (4 % con tarjeta, 800 m, Uber Envíos, pagos en línea) no cambiaron: solo su presentación.
+- Hecho: `index.html` ya no carga las fuentes heredadas; `index.css` usa Zen Old Mincho y Zen Maru Gothic también en el panel, y `ui-monospace` para `.font-mono-numbers`.
+- Hecho: `DishArt` se retiró (ninguna pantalla lo usaba).
+- Pendiente: retirar los temas heredados cuando el panel tenga su tema claro (§13).
 
 ## 13. Panel de administración: tema claro aparte
 
