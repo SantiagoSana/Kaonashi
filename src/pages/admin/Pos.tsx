@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { CashSession, InvoiceDocument, Order, Payment, TenderMethod } from '../../lib/types';
+import { TENDER_METHODS, TILL_METHODS } from '../../lib/types';
+import QRCode from 'qrcode';
 import { planCharge, splitEvenly, type TenderInput } from '../../lib/pos';
 import { formatCop } from '../../lib/useRestaurantStatus';
-import { Wallet, Plus, Trash2, CheckCircle2, Receipt, Undo2, Lock, Unlock, ArrowDownUp } from 'lucide-react';
+import { Wallet, Plus, Trash2, CheckCircle2, Receipt, Undo2, Lock, Unlock, ArrowDownUp, Globe, X } from 'lucide-react';
 
 type PosOrder = Order & { baseDueMinor: number };
 interface Detail {
@@ -13,7 +15,10 @@ interface Detail {
   baseDueMinor: number;
   refundedMinor: number;
   suggestedRefundMinor: number;
+  intents: Intent[];
+  onlinePayments: boolean;
 }
+interface Intent { id: string; reference: string; label?: string; amountMinor: number; status: string; methodType?: string; checkoutUrl?: string; unapplied?: boolean }
 interface Row {
   key: number;
   method: TenderMethod;
@@ -24,7 +29,8 @@ interface Row {
   label: string;
 }
 
-const METHODS: TenderMethod[] = ['cash', 'card', 'qr', 'transfer'];
+/** Counting at closing includes online (from the gateway's dashboard); a cashier records only the till methods. */
+const METHODS: TenderMethod[] = TENDER_METHODS;
 const newKey = () => `pos-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 /** Translated error, or the generic one when the code has no text. */
 const errText = (t: (k: string) => string, code?: string) => {
@@ -113,7 +119,7 @@ const ShiftCard: React.FC<{ session: CashSession | null; charges: number; canMan
   const [float, setFloat] = useState('');
   const [mode, setMode] = useState<'none' | 'move' | 'close'>('none');
   const [move, setMove] = useState({ kind: 'out' as 'in' | 'out', amount: '', reason: '' });
-  const [count, setCount] = useState<Record<TenderMethod, string>>({ cash: '', card: '', qr: '', transfer: '' });
+  const [count, setCount] = useState<Record<TenderMethod, string>>({ cash: '', card: '', qr: '', transfer: '', online: '' });
   const [note, setNote] = useState('');
   const [check, setCheck] = useState<{ expected: Record<TenderMethod, number>; diff: Record<TenderMethod, number> } | null>(null);
   const [closed, setClosed] = useState<CashSession | null>(null);
@@ -218,7 +224,7 @@ const ShiftCard: React.FC<{ session: CashSession | null; charges: number; canMan
             }
             setClosed(d.session);
             setMode('none');
-            setCount({ cash: '', card: '', qr: '', transfer: '' });
+            setCount({ cash: '', card: '', qr: '', transfer: '', online: '' });
             setNote('');
             setCheck(null);
             onChange();
@@ -300,6 +306,34 @@ const ChargePanel: React.FC<{ orderId: string; sessionOpen: boolean; onDone: () 
     const parts = splitEvenly(due, n);
     setQueue(parts.slice(1));
     setRows([row(parts[0], t('pos.person', { n: 1 }))]);
+  };
+
+  // While a Wompi QR is on screen, refresh until the gateway's event arrives (the server applies it, not this page).
+  const waiting = !!detail?.intents.some((i) => i.status === 'created' || i.status === 'pending');
+  useEffect(() => {
+    if (!waiting) return;
+    const poll = setInterval(async () => {
+      const next = await load();
+      if (next && !next.intents.some((i) => i.status === 'created' || i.status === 'pending')) {
+        onDone();
+        if (next.baseDueMinor > 0) setRows([row(next.baseDueMinor)]);
+        else setRows([]);
+      }
+    }, 4000);
+    return () => clearInterval(poll);
+  }, [waiting, load]);
+
+  const onlineLink = async (amountMinor: number, label: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetch(`/api/pos/orders/${orderId}/online`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amountMinor, label: label || undefined }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(errText(t, d.error));
+      await load();
+    } finally {
+      setBusy(false);
+    }
   };
 
   const charge = async () => {
@@ -385,7 +419,7 @@ const ChargePanel: React.FC<{ orderId: string; sessionOpen: boolean; onDone: () 
             return (
               <div key={r.key} className="rounded-xl border border-white/10 p-3 space-y-2">
                 <div className="flex flex-wrap gap-2 items-center">
-                  {METHODS.map((m) => (
+                  {TILL_METHODS.map((m) => (
                     <button key={m} type="button" onClick={() => update(r.key, { method: m })} className={chip(r.method === m)}>{t(`checkout.pay_${m}`)}</button>
                   ))}
                   {rows.length > 1 && (
@@ -433,12 +467,25 @@ const ChargePanel: React.FC<{ orderId: string; sessionOpen: boolean; onDone: () 
           {plan && !plan.ok && <p className="text-xs text-[rgb(var(--accent))]">{errText(t, plan.error)}</p>}
           {plan && plan.ok && plan.remainingMinor > 0 && <p className="text-[11px] text-[rgb(var(--muted))]">{t('pos.remaining', { v: formatCop(plan.remainingMinor) })}</p>}
           {!sessionOpen && <p className="text-xs text-[rgb(var(--accent))]">{t('pos.err_CASH_SESSION_CLOSED')}</p>}
-          <button onClick={charge} disabled={busy || !sessionOpen || !plan || !plan.ok} className={primary}>
-            <Receipt size={13} className="inline mr-1" />{t('pos.chargeBtn', { v: formatCop(total) })}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={charge} disabled={busy || !sessionOpen || !plan || !plan.ok} className={primary}>
+              <Receipt size={13} className="inline mr-1" />{t('pos.chargeBtn', { v: formatCop(total) })}
+            </button>
+            {detail.onlinePayments && rows.length === 1 && (
+              <button onClick={() => onlineLink(num(rows[0].amount), rows[0].label)} disabled={busy || !sessionOpen || num(rows[0].amount) <= 0} className={ghost}>
+                <Globe size={13} className="inline mr-1" />{t('pos.onlineQr', { v: formatCop(num(rows[0].amount)) })}
+              </button>
+            )}
+          </div>
         </>
       )}
 
+      {detail.intents.filter((i) => i.status === 'created' || i.status === 'pending').map((i) => (
+        <OnlineQr key={i.id} intent={i} onCancel={async () => { await fetch(`/api/pos/intents/${i.id}/cancel`, { method: 'POST' }); load(); }} />
+      ))}
+      {detail.intents.filter((i) => i.status === 'declined' || i.status === 'error').slice(0, 1).map((i) => (
+        <p key={i.id} className="text-[11px] text-[rgb(var(--accent))]">{t('pos.onlineDeclined', { ref: i.reference })}</p>
+      ))}
       {error && <p className="text-xs text-[rgb(var(--accent))]">{error}</p>}
       {done && <p className="text-xs text-[rgb(var(--jade))] flex items-center gap-1.5"><CheckCircle2 size={14} /> {done}</p>}
       {due === 0 && !done && <p className="text-xs text-[rgb(var(--jade))]">{t('pos.fullyPaid')}</p>}
@@ -508,7 +555,7 @@ const RefundForm: React.FC<{ detail: Detail; onDone: () => void }> = ({ detail, 
         >
           <input value={amount} onChange={(e) => setAmount(e.target.value)} type="number" min={1} required placeholder={t('pos.amount')} className={field} />
           <select value={method} onChange={(e) => setMethod(e.target.value as TenderMethod)} className={field}>
-            {METHODS.map((m) => <option key={m} value={m}>{t(`checkout.pay_${m}`)}</option>)}
+            {[...TILL_METHODS, ...(detail.payments.some((p) => p.gatewayTransactionId) ? (['online'] as const) : [])].map((m) => <option key={m} value={m}>{t(`checkout.pay_${m}`)}</option>)}
           </select>
           <input value={reason} onChange={(e) => setReason(e.target.value)} minLength={5} maxLength={200} required placeholder={t('pos.refundWhy')} className={field} />
           <button disabled={busy} className={primary}>{t('pos.refundBtn')}</button>
@@ -556,5 +603,29 @@ const ShiftHistory: React.FC<{ refreshKey: string }> = ({ refreshKey }) => {
         </tbody>
       </table>
     </section>
+  );
+};
+
+/** QR of the gateway's checkout for the customer's phone. The bill is charged when the gateway confirms. */
+const OnlineQr: React.FC<{ intent: Intent; onCancel: () => void }> = ({ intent, onCancel }) => {
+  const { t } = useApp();
+  const [img, setImg] = useState<string | null>(null);
+  const url = intent.checkoutUrl ? new URL(intent.checkoutUrl, window.location.origin).toString() : '';
+  useEffect(() => {
+    if (url) QRCode.toDataURL(url, { margin: 1, width: 220 }).then(setImg).catch(() => setImg(null));
+  }, [url]);
+  return (
+    <div className="rounded-xl border border-[rgb(var(--primary))]/40 p-3 flex flex-wrap items-center gap-4">
+      {img && <img src={img} alt={t('pos.onlineQrAlt')} className="w-36 h-36 rounded-lg bg-white p-1" />}
+      <div className="space-y-1 text-xs">
+        <p className="font-semibold">{intent.label ? `${intent.label} · ` : ''}{formatCop(intent.amountMinor)}</p>
+        <p className="text-[11px] text-[rgb(var(--muted))]">{t('pos.onlineWaiting')}</p>
+        <p className="text-[10px] font-mono text-[rgb(var(--muted))]">{intent.reference}</p>
+        <div className="flex gap-2 pt-1">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="underline text-[11px]">{t('pos.onlineOpen')}</a>
+          {intent.status === 'created' && <button onClick={onCancel} className="text-[11px] text-[rgb(var(--muted))] inline-flex items-center gap-1"><X size={11} />{t('pos.onlineCancel')}</button>}
+        </div>
+      </div>
+    </div>
   );
 };

@@ -55,8 +55,8 @@ test('cash count: float + cash − change + movements; differences per method', 
     ],
     [{ kind: 'out', amountMinor: 15000 }, { kind: 'in', amountMinor: 5000 }]
   );
-  assert.deepEqual(expected, { cash: 100000 + 32900 - 10000 - 15000 + 5000, card: 52000, qr: 0, transfer: 20000 });
-  assert.deepEqual(differenceByMethod({ cash: 112000, card: 52000, qr: 0, transfer: 20000 }, expected), { cash: -900, card: 0, qr: 0, transfer: 0 });
+  assert.deepEqual(expected, { cash: 100000 + 32900 - 10000 - 15000 + 5000, card: 52000, qr: 0, transfer: 20000, online: 0 });
+  assert.deepEqual(differenceByMethod({ cash: 112000, card: 52000, qr: 0, transfer: 20000, online: 0 }, expected), { cash: -900, card: 0, qr: 0, transfer: 0, online: 0 });
 });
 
 test('ids are masked', () => {

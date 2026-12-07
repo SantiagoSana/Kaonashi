@@ -51,7 +51,9 @@ async function main() {
   const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   const btlBefore = (await staff.json(`/api/admin/analytics/btl?from=${today}&to=${today}`)).body;
   const campaigns = (await staff.json('/api/campaigns')).body;
-  const qr = campaigns.qrCodes.find((q: any) => q.status === 'active' && q.destination.startsWith('/c/'));
+  // The QR of an ended campaign rightly falls back to the menu: scan one whose campaign is still running.
+  const running = new Set(campaigns.campaigns.filter((c: any) => c.status === 'active' && new Date(c.endDate).getTime() > Date.now()).map((c: any) => c.id));
+  const qr = campaigns.qrCodes.find((q: any) => q.status === 'active' && running.has(q.campaignId) && q.destination.startsWith('/c/'));
   assert.ok(qr, 'no active QR pointing to a landing page');
   const camp = campaigns.campaigns.find((c: any) => c.id === qr.campaignId);
   const coupon = campaigns.coupons.find((c: any) => c.campaignId === camp.id);

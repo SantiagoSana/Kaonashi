@@ -526,6 +526,8 @@ export interface LandingPageContent {
 
 // Order & KDS Entities (§8.1, §8.2)
 export type OrderStatus =
+  /** Paid online: waits for the gateway's verified event before it reaches the kitchen. */
+  | 'awaiting_payment'
   | 'pending_confirmation'
   | 'received'
   | 'preparing'
@@ -546,10 +548,12 @@ export type OrderChannel = 'web' | 'local' | 'whatsapp' | 'telefono';
  * cash / card (card terminal, +4 %) / qr (Nequi, Daviplata, Bre-B) / transfer: confirmed by staff.
  * 'stripe' and 'pay_at_venue' remain only in demo history and the demo verification scripts.
  */
-export type PaymentMethod = 'cash' | 'card' | 'qr' | 'transfer' | 'stripe' | 'pay_at_venue' | 'at_till' | 'mixed';
-/** How money actually comes in at the till. 'card' carries the 4 % adjustment. */
-export type TenderMethod = 'cash' | 'card' | 'qr' | 'transfer';
-export const TENDER_METHODS: TenderMethod[] = ['cash', 'card', 'qr', 'transfer'];
+export type PaymentMethod = 'cash' | 'card' | 'qr' | 'transfer' | 'online' | 'stripe' | 'pay_at_venue' | 'at_till' | 'mixed';
+/** How money actually comes in. 'card' and 'online' (payment gateway) carry the 4 % adjustment. */
+export type TenderMethod = 'cash' | 'card' | 'qr' | 'transfer' | 'online';
+export const TENDER_METHODS: TenderMethod[] = ['cash', 'card', 'qr', 'transfer', 'online'];
+/** Tenders a cashier records directly; 'online' only comes from a verified gateway event. */
+export const TILL_METHODS: Exclude<TenderMethod, 'online'>[] = ['cash', 'card', 'qr', 'transfer'];
 
 /** Delivery under the "Tiempos humanos" policy. Coordinates are never stored, only the distance. */
 export interface DeliveryInfo {
@@ -655,6 +659,11 @@ export interface Payment {
   label?: string;
   kind: 'charge' | 'refund';
   invoiceId?: string;
+  /** Online payments: the gateway intent and transaction behind this tender. */
+  intentId?: string;
+  gatewayTransactionId?: string;
+  /** Refunds: the charge tender being returned. */
+  refundOf?: string;
   createdBy: string;
   createdAt: string;
 }
@@ -768,6 +777,10 @@ export interface Order {
   updatedAt: string;
   estimatedDeliveryEta?: string;
   deliveryPin?: string;
+  /** Online payment: the status the order takes once the gateway confirms it. */
+  releaseStatus?: OrderStatus;
+  /** Money received that could not be applied (paid twice, or after a cancellation): owed back. */
+  overpaidMinor?: number;
 }
 
 // Reservations (§6.5)
@@ -838,4 +851,53 @@ export interface AuditEntry {
   after?: unknown;
   prevHash: string;
   hash: string;
+}
+
+// ---------------------------------------------------------------- Payment gateway (Wompi)
+
+export type IntentStatus = 'created' | 'pending' | 'approved' | 'declined' | 'voided' | 'error' | 'expired';
+
+/** One attempt to collect money through the gateway. The order is charged only from a verified event. */
+export interface PaymentIntent {
+  id: string;
+  restaurantId: string;
+  orderId: string;
+  provider: string;
+  environment: string;
+  /** Sent to the gateway; unique per attempt. */
+  reference: string;
+  baseMinor: number;
+  surchargeMinor: number;
+  /** What the customer pays: base + adjustment. */
+  amountMinor: number;
+  channel: 'web' | 'till';
+  sessionId?: string;
+  label?: string;
+  status: IntentStatus;
+  transactionId?: string;
+  methodType?: string;
+  /** Set when an approved payment could not be applied to the order (see Order.overpaidMinor). */
+  unapplied?: boolean;
+  events: { at: string; status: string; transactionId: string; source: 'webhook' | 'simulated' }[];
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string;
+}
+
+/** A refund requested from the gateway. Recorded before the call so a retry never refunds twice. */
+export interface GatewayRefund {
+  id: string;
+  restaurantId: string;
+  orderId: string;
+  paymentId: string;
+  transactionId: string;
+  amountMinor: number;
+  reason: string;
+  status: 'requested' | 'approved' | 'pending' | 'declined' | 'error';
+  providerRefundId?: string;
+  message?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }

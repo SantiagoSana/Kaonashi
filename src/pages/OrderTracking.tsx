@@ -124,10 +124,11 @@ export const OrderTracking: React.FC = () => {
         </h1>
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[rgb(var(--primary))]/15 text-[rgb(var(--primary))]">
           <span className="w-2 h-2 rounded-full bg-[rgb(var(--primary))] animate-pulse" />
-          <span className="capitalize">{order.status.replace(/_/g, ' ')}</span>
+          <span>{t(`order.st_${order.status}`)}</span>
         </div>
       </div>
 
+      {order.status === 'awaiting_payment' && <OnlinePaymentNotice order={order} />}
       {order.type === 'delivery' && order.delivery && <DeliveryNotices order={order} />}
 
       {/* 5-Stage Stepper Stepper Component (§6.7) */}
@@ -305,6 +306,50 @@ const DeliveryNotices: React.FC<{ order: Order }> = ({ order }) => {
         <span className={order.paymentStatus === 'paid' ? 'text-[rgb(var(--jade))]' : ''}>{order.paymentStatus === 'paid' ? t('order.payPaid') : t('order.payPending')}</span>
         <Link href="/tiempos-humanos" className="underline">{t('order.policyLink')}</Link>
       </div>
+    </div>
+  );
+};
+
+/** The order waits for the gateway's confirmation. Only the server (from a verified event) moves it on. */
+const OnlinePaymentNotice: React.FC<{ order: Order }> = ({ order }) => {
+  const { t } = useApp();
+  const token = new URLSearchParams(window.location.search).get('t') || '';
+  const [intent, setIntent] = useState<{ status: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch(`/api/orders/${order.id}/payment-status?t=${encodeURIComponent(token)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && d && setIntent(d.intent));
+    load();
+    const poll = setInterval(load, 4000);
+    return () => {
+      alive = false;
+      clearInterval(poll);
+    };
+  }, [order.id, token]);
+  const failed = intent && ['declined', 'error', 'voided', 'expired'].includes(intent.status);
+  const retry = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await fetch(`/api/orders/${order.id}/pay-online?t=${encodeURIComponent(token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.ok && d.checkoutUrl) window.location.href = d.checkoutUrl;
+    else setError(t('order.payRetryError'));
+  };
+  return (
+    <div className="card-lacquer rounded-2xl p-5 space-y-3 text-center">
+      <p className="font-display text-base font-bold">{failed ? t('order.payFailedTitle') : t('order.payWaitingTitle')}</p>
+      <p className="text-xs text-[rgb(var(--muted))]">{failed ? t('order.payFailed') : t('order.payWaiting')}</p>
+      {(failed || !intent || intent.status === 'created') && (
+        <button onClick={retry} disabled={busy} className="px-5 py-2.5 rounded-xl bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] text-xs font-bold disabled:opacity-50">
+          {failed ? t('order.payRetry') : t('order.payNow')}
+        </button>
+      )}
+      {error && <p className="text-xs text-[rgb(var(--accent))]">{error}</p>}
     </div>
   );
 };

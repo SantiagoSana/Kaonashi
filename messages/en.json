@@ -177,7 +177,9 @@
     "err_CASH_NOT_ALLOWED_FAR": "Uber Envíos deliveries cannot be paid in cash. Choose another method.",
     "err_KITCHEN_CLOSED": "The kitchen is closed right now.",
     "err_OUT_OF_RANGE": "That address is beyond our reach. Write to us on WhatsApp.",
-    "err_PAYMENT_METHOD_UNAVAILABLE": "That payment method is not available."
+    "err_PAYMENT_METHOD_UNAVAILABLE": "That payment method is not available.",
+    "pay_online": "Online payment",
+    "pay_online_hint": "Card, Nequi or PSE with Wompi · +4 %"
   },
   "order": {
     "title": "Your order, step by step",
@@ -203,7 +205,26 @@
     "dUber": "Your order travels with Uber Envíos.",
     "payPending": "Payment to be confirmed",
     "payPaid": "Payment confirmed",
-    "policyLink": "“Human times” policy"
+    "policyLink": "“Human times” policy",
+    "payWaitingTitle": "Waiting for your payment",
+    "payWaiting": "Your order reaches the kitchen as soon as Wompi confirms the payment. It may take a moment.",
+    "payFailedTitle": "The payment did not go through",
+    "payFailed": "You were not charged. You can try again.",
+    "payRetry": "Try again",
+    "payNow": "Pay now",
+    "payRetryError": "We could not open the payment. Try again in a moment.",
+    "st_awaiting_payment": "Awaiting payment",
+    "st_pending_confirmation": "To be confirmed",
+    "st_received": "Received",
+    "st_preparing": "In the kitchen",
+    "st_quality_check": "Final care",
+    "st_out_for_delivery": "On its way",
+    "st_ready_for_pickup": "Ready for pickup",
+    "st_served": "Served",
+    "st_delivered": "Delivered",
+    "st_completed": "Completed",
+    "st_cancelled": "Cancelled",
+    "st_refunded": "Refunded"
   },
   "landing": {
     "welcomeTitle": "Welcome to Kaonashi",
@@ -766,7 +787,19 @@
     "err_ORDER_CLOSED": "The bill is closed.",
     "err_REFUND_TOO_LARGE": "You cannot refund more than was charged.",
     "err_NOTHING_CHARGED": "This bill has no charges.",
-    "err_INVALID_CHARGE": "Check the charge details."
+    "err_INVALID_CHARGE": "Check the charge details.",
+    "onlineQr": "Online QR {v}",
+    "onlineQrAlt": "QR code to pay online",
+    "onlineWaiting": "The customer scans and pays. It is charged only when Wompi confirms.",
+    "onlineOpen": "Open link",
+    "onlineCancel": "Cancel link",
+    "onlineDeclined": "Online payment {ref} was declined.",
+    "err_GATEWAY_UNAVAILABLE": "Online payment is not configured.",
+    "err_GATEWAY_REFUND_DECLINED": "Wompi declined the refund. Nothing was recorded.",
+    "err_NO_ONLINE_PAYMENT_TO_REFUND": "No online payment covers that amount.",
+    "err_REFUND_IN_PROGRESS": "That refund is already in progress.",
+    "err_REFUND_FAILED_USE_NEW_KEY": "That refund failed. Try again from the form.",
+    "err_CONFIRMED_BY_GATEWAY": "Online payments are confirmed by Wompi."
   },
   "inv": {
     "title": "Electronic documents",
@@ -781,5 +814,14 @@
     "reissue": "Fix and request again",
     "reissueBtn": "Request again",
     "reissueHint": "Leave the ID empty to issue it without a buyer (electronic POS)."
+  },
+  "sim": {
+    "badge": "Testing only · no real money",
+    "title": "Simulated payment",
+    "explain": "Wompi's screen would be here. Choose what happens with the payment.",
+    "approveCard": "Approve with card",
+    "approveNequi": "Approve with Nequi",
+    "decline": "Decline",
+    "error": "The payment could not be simulated."
   }
 }

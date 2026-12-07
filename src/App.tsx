@@ -41,6 +41,7 @@ import { Pos } from './pages/admin/Pos';
 import { Invoices } from './pages/admin/Invoices';
 import { Operation } from './pages/admin/Operation';
 import { HumanTimes } from './pages/HumanTimes';
+import { SimulatedCheckout } from './pages/SimulatedCheckout';
 
 /** The funnel view now lives in the BTL tab of the data analytics page (real SQL figures). */
 function BtlAnalyticsRedirect() {
@@ -195,6 +196,7 @@ export function App() {
                   <Legal kind="terms" />
                 </Route>
                 <Route path="/tiempos-humanos" component={HumanTimes} />
+                <Route path="/pago-simulado" component={SimulatedCheckout} />
                 <Route path="/redeem" component={Redeem} />
                 <Route path="/u/:token" component={Unsubscribe} />
 

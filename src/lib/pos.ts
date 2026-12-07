@@ -45,7 +45,7 @@ export function planCharge(dueMinor: number, tenders: TenderInput[]): { ok: true
     const tip = t.tipMinor ?? 0;
     if (!Number.isInteger(t.amountMinor) || t.amountMinor <= 0 || !Number.isInteger(tip) || tip < 0) return { ok: false, error: 'INVALID_AMOUNT' };
     if (!TENDER_METHODS.includes(t.method)) return { ok: false, error: 'INVALID_AMOUNT' };
-    const surchargeMinor = t.method === 'card' ? cardAdjustmentMinor(t.amountMinor) : 0;
+    const surchargeMinor = t.method === 'card' || t.method === 'online' ? cardAdjustmentMinor(t.amountMinor) : 0;
     const chargedMinor = t.amountMinor + surchargeMinor + tip;
     let changeMinor: number | undefined;
     let receivedMinor: number | undefined;
@@ -83,7 +83,7 @@ export function splitEvenly(totalMinor: number, n: number): number[] {
   return Array.from({ length: parts }, (_, i) => base + (i < extra ? 1 : 0));
 }
 
-export const zeroByMethod = (): Record<TenderMethod, number> => ({ cash: 0, card: 0, qr: 0, transfer: 0 });
+export const zeroByMethod = (): Record<TenderMethod, number> => ({ cash: 0, card: 0, qr: 0, transfer: 0, online: 0 });
 
 /**
  * What should be in the till per method at closing.
@@ -137,6 +137,6 @@ export function invoiceLinesFor(
   } else {
     lines.push({ description: `Consumo ${order.orderNumber}${wholeBill ? '' : ' (parte de la cuenta)'}`, qty: 1, unitPriceMinor: baseMinor, totalMinor: baseMinor });
   }
-  if (surchargeMinor > 0) lines.push({ description: 'Ajuste pago con tarjeta (4 %)', qty: 1, unitPriceMinor: surchargeMinor, totalMinor: surchargeMinor });
+  if (surchargeMinor > 0) lines.push({ description: 'Ajuste pago con tarjeta o en línea (4 %)', qty: 1, unitPriceMinor: surchargeMinor, totalMinor: surchargeMinor });
   return lines;
 }

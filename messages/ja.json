@@ -177,7 +177,9 @@
     "err_CASH_NOT_ALLOWED_FAR": "Uber Envíosの配達は現金不可です。別の方法をお選びください。",
     "err_KITCHEN_CLOSED": "現在、厨房は閉まっています。",
     "err_OUT_OF_RANGE": "そちらは配達範囲外です。WhatsAppでご連絡ください。",
-    "err_PAYMENT_METHOD_UNAVAILABLE": "そのお支払い方法はご利用いただけません。"
+    "err_PAYMENT_METHOD_UNAVAILABLE": "そのお支払い方法はご利用いただけません。",
+    "pay_online": "オンライン決済",
+    "pay_online_hint": "Wompi でカード・Nequi・PSE · +4 %"
   },
   "order": {
     "title": "ご注文の様子",
@@ -203,7 +205,26 @@
     "dUber": "ご注文はUber Envíosでお届けします。",
     "payPending": "お支払い確認待ち",
     "payPaid": "お支払い確認済み",
-    "policyLink": "「人の時間」ポリシー"
+    "policyLink": "「人の時間」ポリシー",
+    "payWaitingTitle": "お支払いを待っています",
+    "payWaiting": "Wompi から支払い確認が届き次第、ご注文はキッチンに届きます。少しお待ちください。",
+    "payFailedTitle": "お支払いが完了しませんでした",
+    "payFailed": "料金は請求されていません。もう一度お試しいただけます。",
+    "payRetry": "もう一度試す",
+    "payNow": "今すぐ支払う",
+    "payRetryError": "支払い画面を開けませんでした。少し後でお試しください。",
+    "st_awaiting_payment": "お支払い待ち",
+    "st_pending_confirmation": "確認待ち",
+    "st_received": "受付済み",
+    "st_preparing": "調理中",
+    "st_quality_check": "最終確認",
+    "st_out_for_delivery": "お届け中",
+    "st_ready_for_pickup": "受け取り可能",
+    "st_served": "提供済み",
+    "st_delivered": "お届け済み",
+    "st_completed": "完了",
+    "st_cancelled": "キャンセル",
+    "st_refunded": "返金済み"
   },
   "landing": {
     "welcomeTitle": "カオナシへようこそ",
@@ -766,7 +787,19 @@
     "err_ORDER_CLOSED": "この伝票は締められています。",
     "err_REFUND_TOO_LARGE": "会計額を超えて返金できません。",
     "err_NOTHING_CHARGED": "この伝票に会計はありません。",
-    "err_INVALID_CHARGE": "会計内容を確認してください。"
+    "err_INVALID_CHARGE": "会計内容を確認してください。",
+    "onlineQr": "オンライン QR {v}",
+    "onlineQrAlt": "オンライン決済用 QR コード",
+    "onlineWaiting": "お客様がスキャンして支払います。Wompi の確認後に会計されます。",
+    "onlineOpen": "リンクを開く",
+    "onlineCancel": "リンクを無効化",
+    "onlineDeclined": "オンライン決済 {ref} は拒否されました。",
+    "err_GATEWAY_UNAVAILABLE": "オンライン決済が設定されていません。",
+    "err_GATEWAY_REFUND_DECLINED": "Wompi が返金を拒否しました。記録はされていません。",
+    "err_NO_ONLINE_PAYMENT_TO_REFUND": "その金額をカバーするオンライン決済がありません。",
+    "err_REFUND_IN_PROGRESS": "その返金はすでに処理中です。",
+    "err_REFUND_FAILED_USE_NEW_KEY": "その返金は失敗しました。フォームからもう一度お試しください。",
+    "err_CONFIRMED_BY_GATEWAY": "オンライン決済は Wompi が確認します。"
   },
   "inv": {
     "title": "電子書類",
@@ -781,5 +814,14 @@
     "reissue": "修正して再依頼",
     "reissueBtn": "再依頼",
     "reissueHint": "番号を空にすると購入者なし（電子POS）で発行します。"
+  },
+  "sim": {
+    "badge": "テスト専用 · 実際のお金は動きません",
+    "title": "支払いシミュレーション",
+    "explain": "ここに Wompi の画面が入ります。支払いの結果を選んでください。",
+    "approveCard": "カードで承認",
+    "approveNequi": "Nequi で承認",
+    "decline": "拒否",
+    "error": "支払いをシミュレーションできませんでした。"
   }
 }
