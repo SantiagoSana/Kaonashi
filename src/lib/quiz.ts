@@ -85,3 +85,18 @@ export function resultadoDe(personas: Personas, antojo: Antojo, dia: Dia): Resul
 
 /** Every result, for tests and for checking that each dish still exists on the menu. */
 export const TODOS_LOS_RESULTADOS: Resultado[] = Object.values(TABLA);
+
+/**
+ * Japanese for the share image without a photo: only the category titles printed on the 2026-I menu
+ * (no new translations). Categories without a printed title use the brand's own カオナシ.
+ */
+export const KANJI_CARTA: Partial<Record<string, string>> = {
+  starters: '前菜',
+  sharing: '共の儀',
+  sushi: '寿司',
+  ramen: '拉麺',
+  specials: '特別',
+  drinks: '飲み物',
+};
+
+export const kanjiDeCategoria = (categoria?: string) => (categoria && KANJI_CARTA[categoria]) || 'カオナシ';

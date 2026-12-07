@@ -9,7 +9,7 @@ import { FotoPlato } from '../FotoPlato';
 import { MenuItem } from '../../lib/types';
 import { resolveModifiers } from '../../lib/modifiers';
 import { getTranslation } from '../../lib/i18n';
-import { PREGUNTAS, QUIZ_JA_REVISADO, MOCHIS_ID, resultadoDe, type Antojo, type Dia, type Personas } from '../../lib/quiz';
+import { PREGUNTAS, QUIZ_JA_REVISADO, MOCHIS_ID, kanjiDeCategoria, resultadoDe, type Antojo, type Dia, type Personas } from '../../lib/quiz';
 import { crearImagenQuiz, compartirImagen } from '../../lib/imagenQuiz';
 import { botonPrincipal, botonSecundario, chip, enlace, hoja } from '../linterna';
 import { HojaCombinada, type EntradaHoja } from './HojaCombinada';
@@ -151,7 +151,7 @@ export const QuizEresLoQueComes: React.FC<{ encabezado?: boolean }> = ({ encabez
       const blob = await crearImagenQuiz({
         nombre: nombreResultado,
         frase: tq(resultado.id),
-        kanji: entradas[0] ? (entradas[0].dish.names.ja || '').split(/[\s・（(]/)[0] : undefined,
+        kanji: kanjiDeCategoria(entradas[0]?.dish.category),
         foto: conFoto?.imageUrl,
         marca: tq('titulo'),
         url,

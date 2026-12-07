@@ -4,7 +4,7 @@
 export interface DatosImagen {
   nombre: string;
   frase: string;
-  /** Decorative Japanese word, shown large when there is no photo. */
+  /** Decorative Japanese shown large when there is no photo: a category title from the printed menu. */
   kanji?: string;
   /** Same-origin photo URL (public/images/menu). */
   foto?: string;

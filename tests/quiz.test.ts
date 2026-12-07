@@ -56,3 +56,9 @@ test('quiz: every result has its phrase in the three languages; Japanese stays h
     for (const [l, m] of [['es', es], ['en', en], ['ja', ja]] as const) assert.ok((m as any).quiz[r.id], `${l}: quiz.${r.id}`);
   assert.equal(QUIZ_JA_REVISADO, false);
 });
+
+test('quiz: the share image only uses Japanese printed on the menu', async () => {
+  const { kanjiDeCategoria } = await import('../src/lib/quiz');
+  const impresos = new Set(['前菜', '共の儀', '寿司', '拉麺', '特別', '飲み物', 'カオナシ']);
+  for (const r of TODOS_LOS_RESULTADOS) assert.ok(impresos.has(kanjiDeCategoria(porId.get(r.platos[0].id)?.category)), r.id);
+});
