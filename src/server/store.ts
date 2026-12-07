@@ -6,7 +6,8 @@ import type {
   Branch, StaffUser, Customer, MenuItem, InventoryItem, Campaign, Touchpoint, QrCode, Coupon,
   CouponClaim, CouponRedemption, Lead, ScanEvent, FunnelEvent, Order, StatsDaily, DistributionLog,
   CostEntry, Reservation, LoyaltyAccount, LoyaltyLedgerEntry, RestaurantSettings,
-  CashSession, CashMovement, Payment, InvoiceDocument, PaymentIntent, GatewayRefund, RecipeLine, InventoryMovement } from '../lib/types';
+  CashSession, CashMovement, Payment, InvoiceDocument, PaymentIntent, GatewayRefund, RecipeLine, InventoryMovement,
+  Employee, Shift, ShiftSwap, TimeEntry, Kiosk, LaborParameters, Holiday } from '../lib/types';
 
 type Primitive = string | number | boolean | null;
 /** Equality on top-level fields, or { in: [...] } / { gte } / { lte } / { ne }. Dotted paths are allowed ("guestInfo.email"). */
@@ -206,6 +207,14 @@ export class Store {
   gatewayRefunds = this.c<GatewayRefund>('gatewayRefunds');
   recipeLines = this.c<RecipeLine & { id: string }>('recipeLines');
   inventoryMovements = this.c<InventoryMovement>('inventoryMovements');
+  employees = this.c<Employee>('employees');
+  shifts = this.c<Shift>('shifts');
+  shiftSwaps = this.c<ShiftSwap>('shiftSwaps');
+  timeEntries = this.c<TimeEntry>('timeEntries');
+  kiosks = this.c<Kiosk>('kiosks');
+  laborParams = this.c<LaborParameters>('laborParams');
+  holidays = this.c<Holiday>('holidays');
+  holidayYears = this.c<{ id: string; restaurantId: string; year: number; createdAt: string }>('holidayYears');
 
   async tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
     return (await this.db()).tx(fn);

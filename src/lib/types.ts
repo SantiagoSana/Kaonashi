@@ -953,3 +953,150 @@ export interface GatewayRefund {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---------------------------------------------------------------------------- Staff, shifts and attendance (phase 5)
+
+export const CONTRACT_TYPES = ['indefinite', 'fixed_term', 'work_or_labor', 'apprenticeship', 'service_contract', 'informal'] as const;
+export type ContractType = (typeof CONTRACT_TYPES)[number];
+
+/** What everyone with access to the staff screens sees. The sensitive part is encrypted (see EmployeeSensitive). */
+export interface Employee {
+  restaurantId: string;
+  id: string;
+  /** As it shows on the schedule and at the clock. */
+  name: string;
+  position: string;
+  contractType: ContractType;
+  startDate: string;
+  endDate?: string | null;
+  active: boolean;
+  pinHash?: string | null;
+  pinSalt?: string | null;
+  /** AES-256-GCM ciphertext of EmployeeSensitive. Only the admin role can read it. */
+  sensitive?: string | null;
+  /** Last four digits, for screens (Ley 1581: never the full number). */
+  docLast4?: string | null;
+  accountLast4?: string | null;
+  erasedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EmployeeSensitive {
+  docType?: 'CC' | 'CE' | 'PPT' | 'PP' | 'TI';
+  docNumber?: string;
+  payKind?: 'monthly' | 'hourly';
+  salaryMinor?: number;
+  hourlyMinor?: number;
+  eps?: string;
+  pensionFund?: string;
+  arl?: string;
+  arlRiskLevel?: 1 | 2 | 3 | 4 | 5;
+  ccf?: string;
+  bank?: string;
+  accountType?: 'savings' | 'checking' | 'nequi' | 'daviplata';
+  accountNumber?: string;
+  phone?: string;
+  emergencyContact?: string;
+}
+
+export interface Shift {
+  restaurantId: string;
+  id: string;
+  employeeId: string;
+  /** Local date the shift starts (America/Bogota). */
+  date: string;
+  /** HH:MM; an end at or before the start means the shift crosses midnight. */
+  start: string;
+  end: string;
+  minutes: number;
+  note?: string;
+  status: 'scheduled' | 'cancelled';
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShiftSwap {
+  restaurantId: string;
+  id: string;
+  shiftId: string;
+  fromEmployeeId: string;
+  toEmployeeId: string;
+  reason?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  /** Staff user, or "kiosk" when both colleagues confirmed with their PIN. */
+  requestedBy: string;
+  decidedBy?: string;
+  decisionNote?: string;
+  decidedAt?: string;
+  createdAt: string;
+}
+
+export interface TimeCorrection {
+  at: string;
+  by: string;
+  reason: string;
+  before: { clockIn: string | null; clockOut: string | null; voided: boolean };
+  after: { clockIn: string | null; clockOut: string | null; voided: boolean };
+}
+
+export interface TimeEntry {
+  restaurantId: string;
+  id: string;
+  employeeId: string;
+  clockIn: string;
+  clockOut: string | null;
+  source: 'kiosk' | 'qr' | 'manual';
+  kioskId?: string;
+  voided?: boolean;
+  corrections: TimeCorrection[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A device at the restaurant where staff clock in (a tablet or the till computer). */
+export interface Kiosk {
+  restaurantId: string;
+  id: string;
+  name: string;
+  tokenHash: string;
+  createdBy: string;
+  createdAt: string;
+  revokedAt?: string | null;
+}
+
+/** Labor rules in force from a date. Nothing legal is written in the code: every value lives here. */
+export interface LaborValues {
+  /** Ordinary hours per week before overtime (Ley 2101 de 2021). */
+  maxWeeklyHours: number;
+  /** Ordinary hours per day before overtime. */
+  maxDailyHours: number;
+  /** HH:MM local time when night work starts and ends. */
+  nightStart: string;
+  nightEnd: string;
+  nightSurchargePct: number;
+  sundayHolidaySurchargePct: number;
+  overtimeDayPct: number;
+  overtimeNightPct: number;
+}
+
+export interface LaborParameters {
+  restaurantId: string;
+  id: string;
+  validFrom: string;
+  values: LaborValues;
+  /** Where the values come from (law, decree), so the accountant can check them. */
+  source: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface Holiday {
+  restaurantId: string;
+  id: string;
+  date: string;
+  name: string;
+  source: 'law' | 'manual';
+  createdAt: string;
+}
