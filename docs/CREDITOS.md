@@ -5,10 +5,12 @@ Este repositorio es público. Cada componente que se adapta de otra fuente queda
 | Componente en Kaonashi | Original | Autor / proyecto | Licencia | Qué se tomó y qué cambió |
 | :--- | :--- | :--- | :--- | :--- |
 | `src/components/interactivo/TarjetaLuz.tsx` (luz que sigue al mouse en la carta) | [Spotlight Card](https://21st.dev/@infiniterraetincelle/components/spotlight-card) | PrequelUI Animate ([repositorio](https://github.com/prequelui/prequelui-animate)), publicado en 21st.dev por infiniterraetincelle | MIT, `Copyright (c) 2026 Vidhal` ([LICENSE](https://github.com/prequelui/prequelui-animate/blob/main/LICENSE), consultado el 7 dic 2026) | Se tomó el seguimiento del puntero con un resorte de `motion`. Cambió: resorte sobreamortiguado (sin rebote) y más lento, color ámbar de Linterna a media intensidad, posición escrita en variables CSS, solo los hooks de `motion` y apagado con pantalla táctil o movimiento reducido. |
-
+| `src/components/interactivo/QuizEresLoQueComes.tsx` (quiz «Eres lo que comes») | [Poll Survey](https://21st.dev/@infiniterraetincelle/components/poll-survey) | PrequelUI Animate ([repositorio](https://github.com/prequelui/prequelui-animate)), publicado en 21st.dev por infiniterraetincelle | MIT, `Copyright (c) 2026 Vidhal` (mismo LICENSE) | Se tomó la estructura: tarjetas de opción con `role=radio`, flechas del teclado y foco itinerante, anuncio para lectores de pantalla, barra de avance y paso de pregunta con dirección. Cambió: estilo Linterna, transiciones lentas con curva suave sin resorte ni rebote, `LazyMotion` + `m` (en vez del componente `motion` completo) y la pantalla final es la tarjeta del plato real con precio del servidor, frase, alérgenos y «Agregar». |
 ## Dependencias
 
-- `motion` (MIT, Motion Division Ltd.): ya estaba en `package.json`; ahora se usa en el sitio de clientes.
+- `motion` (MIT, Motion Division Ltd.): ya estaba en `package.json`; ahora se usa en el sitio de clientes (hooks en la carta; `LazyMotion` con `domAnimation` en el quiz, unos 29 KB gzip).
+
+La imagen «Compartir mi plato» (`src/lib/imagenQuiz.ts`) es propia: se dibuja con canvas en el navegador, sin servicios externos.
 
 ## Texto de la licencia MIT (PrequelUI Animate)
 

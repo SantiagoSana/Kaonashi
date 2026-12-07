@@ -1,3 +1,5 @@
+import { QuizEresLoQueComes } from '../components/interactivo/QuizEresLoQueComes';
+import { QUIZ_JA_REVISADO } from '../lib/quiz';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'wouter';
 import { useApp } from '../context/AppContext';
@@ -147,6 +149,18 @@ export const Home: React.FC = () => {
           </Link>
         </div>
       </section>
+
+      {/* "Eres lo que comes": hidden in Japanese until a native speaker reviews it (src/lib/quiz.ts) */}
+      {(locale !== 'ja' || QUIZ_JA_REVISADO) && (
+        <section aria-labelledby="quiz-titulo" className="px-margen mt-seccion lg:mt-24">
+          <div className="max-w-2xl mx-auto">
+            <Kanji>食</Kanji>
+            <div className="mt-1">
+              <QuizEresLoQueComes />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Quality, not speed */}
       <section aria-labelledby="calma-titulo" className="px-margen mt-seccion lg:mt-24">

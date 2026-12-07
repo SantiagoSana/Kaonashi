@@ -118,6 +118,17 @@ export const Menu: React.FC = () => {
     setChoices(resolveModifiers({ ...dish, modifiers: (dish.modifiers || []).filter((m) => !out.includes(m.id)) }, []).map((m) => m.id));
   };
 
+  // ?plato=<id> (from the quiz or a shared link) opens that dish's sheet once the menu is here.
+  const platoDeUrl = useRef(new URLSearchParams(window.location.search).get('plato'));
+  useEffect(() => {
+    const id = platoDeUrl.current;
+    if (!id || !dishes.length) return;
+    platoDeUrl.current = null;
+    const dish = dishes.find((d) => d.id === id);
+    if (dish) openDish(dish, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dishes]);
+
   const closeDish = () => {
     setSelectedDish(null);
     // Focus goes back to whatever opened the sheet.

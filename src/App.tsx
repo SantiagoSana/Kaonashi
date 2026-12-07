@@ -8,6 +8,7 @@ import { SitioCliente } from './components/SitioCliente';
 
 // Customer Pages
 import { Home } from './pages/Home';
+import { EresLoQueComes } from './pages/EresLoQueComes';
 import { Menu } from './pages/Menu';
 import { Checkout } from './pages/Checkout';
 import { OrderTracking } from './pages/OrderTracking';
@@ -223,6 +224,7 @@ export function App() {
               <Switch>
                 <Route path="/" component={Home} />
                 <Route path="/menu" component={Menu} />
+                <Route path="/eres-lo-que-comes" component={EresLoQueComes} />
                 <Route path="/checkout" component={Checkout} />
                 <Route path="/order/:id" component={OrderTracking} />
                 <Route path="/c/:slug" component={CampaignLanding} />
