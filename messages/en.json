@@ -117,7 +117,7 @@
   },
   "cart": {
     "title": "Your order",
-    "empty": "Your order is empty",
+    "empty": "Your order is empty. The menu is waiting.",
     "emptyCta": "See the menu",
     "subtotal": "Subtotal",
     "discount": "Discount",
@@ -130,11 +130,16 @@
     "deliveryFee": "Nearby delivery (up to 800 m)",
     "serviceCharge": "Service Fee",
     "total": "Total Amount",
-    "checkout": "Continue",
+    "checkout": "Go to checkout",
     "savings": "Total Savings",
     "pointsEarned": "You will earn {points} Kaonashi points",
     "giftItem": "On the house",
-    "remove": "Remove"
+    "remove": "Remove",
+    "less": "Remove one {name}",
+    "more": "Add one more {name}",
+    "removeNamed": "Remove {name} from the order",
+    "couponLabel": "Benefit code",
+    "quantity": "Quantity"
   },
   "checkout": {
     "title": "Your order",
@@ -246,7 +251,17 @@
     "st_delivered": "Delivered",
     "st_completed": "Completed",
     "st_cancelled": "Cancelled",
-    "st_refunded": "Refunded"
+    "st_refunded": "Refunded",
+    "loading": "Finding your order…",
+    "notFound": "We could not find that order",
+    "notFoundBody": "Check the link we sent you or write to us on WhatsApp.",
+    "backToMenu": "Back to the menu",
+    "stageReady": "Ready to pick up",
+    "now": "Right now",
+    "detail": "What you ordered",
+    "discountApplied": "With a benefit",
+    "stepsLabel": "Steps of your order",
+    "done": "Done"
   },
   "landing": {
     "welcomeTitle": "Welcome to Kaonashi",
@@ -586,9 +601,9 @@
     "noDeposit": "No deposit. For more than 6 people we will message you to arrange the table.",
     "hoursNote": "Pick a time within that day’s hours on Google Maps.",
     "celebration": "Celebrating something? Tell us",
-    "confirm": "Request booking",
-    "done": "We received your request",
-    "doneBody": "We will message you on WhatsApp to confirm it. Thank you for choosing our home.",
+    "confirm": "Send and open WhatsApp",
+    "done": "Your request is waiting for confirmation",
+    "doneBody": "Send us the message on WhatsApp and the family will confirm your table.",
     "date": "Date",
     "time": "Time",
     "party": "People",
@@ -597,7 +612,17 @@
     "phone": "WhatsApp",
     "requests": "Anything we should know (allergies, celebration…)",
     "another": "Make another booking",
-    "error": "We could not save the booking. Check the details or message us on WhatsApp."
+    "error": "We could not save the booking. Check the details or message us on WhatsApp.",
+    "waTitle": "Write to us on WhatsApp",
+    "waBody": "It is the closest way to reach us. We reply with care and, if you are celebrating, we plan it with you.",
+    "waCta": "Write on WhatsApp",
+    "formTitle": "Or leave us your request",
+    "formBody": "We save it as “to be confirmed” and open WhatsApp with your message ready to send.",
+    "timeApprox": "Approximate time",
+    "timePlaceholder": "Around seven in the evening…",
+    "sending": "Sending…",
+    "openWa": "Open WhatsApp with your message",
+    "waMessage": "Hi Kaonashi 🌙 I would like to book: {date}, {time}, {n} people, under the name {name}."
   },
   "footer": {
     "tagline": "Family Japanese restaurant inspired by Studio Ghibli.",

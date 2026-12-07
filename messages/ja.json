@@ -117,7 +117,7 @@
   },
   "cart": {
     "title": "ご注文",
-    "empty": "ご注文はまだありません",
+    "empty": "ご注文はまだありません。お品書きがお待ちしています。",
     "emptyCta": "お品書きを見る",
     "subtotal": "小計",
     "discount": "割引額",
@@ -130,11 +130,16 @@
     "deliveryFee": "近隣配達（800m以内）",
     "serviceCharge": "サービス料",
     "total": "お支払い総額",
-    "checkout": "次へ",
+    "checkout": "お会計へ",
     "savings": "割引総額",
     "pointsEarned": "{points}ポイント獲得",
     "giftItem": "サービス",
-    "remove": "削除"
+    "remove": "削除",
+    "less": "{name}を1つ減らす",
+    "more": "{name}を1つ増やす",
+    "removeNamed": "{name}を注文から外す",
+    "couponLabel": "特典コード",
+    "quantity": "数量"
   },
   "checkout": {
     "title": "ご注文",
@@ -246,7 +251,17 @@
     "st_delivered": "お届け済み",
     "st_completed": "完了",
     "st_cancelled": "キャンセル",
-    "st_refunded": "返金済み"
+    "st_refunded": "返金済み",
+    "loading": "ご注文を確認しています…",
+    "notFound": "ご注文が見つかりません",
+    "notFoundBody": "お送りしたリンクをご確認いただくか、WhatsAppでご連絡ください。",
+    "backToMenu": "お品書きに戻る",
+    "stageReady": "お受け取りの準備ができました",
+    "now": "ただいま",
+    "detail": "ご注文内容",
+    "discountApplied": "特典適用",
+    "stepsLabel": "ご注文の進み具合",
+    "done": "完了"
   },
   "landing": {
     "welcomeTitle": "カオナシへようこそ",
@@ -586,9 +601,9 @@
     "noDeposit": "予約金は不要です。7名以上の場合は席の準備のためご連絡します。",
     "hoursNote": "当日の営業時間（Googleマップ）内でお選びください。",
     "celebration": "お祝いですか？お聞かせください",
-    "confirm": "予約をリクエスト",
-    "done": "リクエストを受け付けました",
-    "doneBody": "WhatsAppで確認のご連絡をします。ありがとうございます。",
+    "confirm": "送信してWhatsAppを開く",
+    "done": "ご予約は確認待ちです",
+    "doneBody": "WhatsAppでメッセージをお送りください。家族がお席を確認します。",
     "date": "日付",
     "time": "時間",
     "party": "人数",
@@ -597,7 +612,17 @@
     "phone": "WhatsApp",
     "requests": "お知らせ（アレルギー・お祝いなど）",
     "another": "別の予約",
-    "error": "予約を保存できませんでした。内容をご確認いただくか、WhatsAppでご連絡ください。"
+    "error": "予約を保存できませんでした。内容をご確認いただくか、WhatsAppでご連絡ください。",
+    "waTitle": "WhatsAppでご連絡ください",
+    "waBody": "いちばん身近な方法です。ゆっくりお返事し、お祝いのご相談もお受けします。",
+    "waCta": "WhatsAppで連絡する",
+    "formTitle": "またはリクエストを残す",
+    "formBody": "「確認待ち」として保存し、メッセージを入力済みのWhatsAppを開きます。",
+    "timeApprox": "おおよその時間",
+    "timePlaceholder": "19時ごろ…",
+    "sending": "送信中…",
+    "openWa": "メッセージ入りでWhatsAppを開く",
+    "waMessage": "こんにちは、カオナシ 🌙 予約をお願いします：{date}、{time}、{n}名、{name}の名前で。"
   },
   "footer": {
     "tagline": "スタジオジブリに想いを寄せた家族の日本料理店。",

@@ -853,7 +853,7 @@ export interface Reservation {
   token: string;
   branchId: string;
   date: string; // YYYY-MM-DD
-  timeSlot: string; // HH:MM
+  timeSlot: string; // HH:MM from the staff screen; approximate free text (max 40) from the web
   partySize: number;
   area: ReservationArea;
   tableId: string;

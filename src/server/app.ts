@@ -2028,7 +2028,9 @@ export async function createApp() {
     const rl = await rateLimit(store, `resv:${ipHashOf(req)}`, 5, 60 * 60000);
     if (!rl.allowed) return tooMany(res, rl);
     const b = z.object({
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), timeSlot: z.string().regex(/^\d{2}:\d{2}$/), partySize: z.number().int().min(1).max(12),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      // Approximate time in the guest's words ("hacia las 7"): the family confirms it by WhatsApp.
+      timeSlot: z.string().trim().min(1).max(40), partySize: z.number().int().min(1).max(12),
       tableId: z.string().max(30).optional(),
       guestInfo: z.object({ name: z.string().min(1).max(80), email: z.string().max(200), phone: z.string().max(30).optional().default(''), specialRequests: z.string().max(300).optional() }),
       branchId: z.string().max(40).optional(),
