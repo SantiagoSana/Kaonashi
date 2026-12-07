@@ -67,7 +67,10 @@ export type Permission =
   | 'staff:sensitive'
   | 'shifts:manage'
   | 'attendance:manage'
-  | 'labor:params';
+  | 'labor:params'
+  // Phase 6: payroll. Salaries are sensitive: only the admin role prepares, approves and pays.
+  | 'payroll:manage'
+  | 'payroll:approve';
 
 export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
   sysmaster: [
@@ -127,6 +130,8 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'shifts:manage',
     'attendance:manage',
     'labor:params',
+    'payroll:manage',
+    'payroll:approve',
   ],
   kitchen_manager: [
     'menu:read',

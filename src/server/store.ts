@@ -7,7 +7,8 @@ import type {
   CouponClaim, CouponRedemption, Lead, ScanEvent, FunnelEvent, Order, StatsDaily, DistributionLog,
   CostEntry, Reservation, LoyaltyAccount, LoyaltyLedgerEntry, RestaurantSettings,
   CashSession, CashMovement, Payment, InvoiceDocument, PaymentIntent, GatewayRefund, RecipeLine, InventoryMovement,
-  Employee, Shift, ShiftSwap, TimeEntry, Kiosk, LaborParameters, Holiday } from '../lib/types';
+  Employee, Shift, ShiftSwap, TimeEntry, Kiosk, LaborParameters, Holiday,
+  PayrollParameterSet, PayrollPeriod, PayrollNoveltyDoc, PayrollSettings, TerminationDraft } from '../lib/types';
 
 type Primitive = string | number | boolean | null;
 /** Equality on top-level fields, or { in: [...] } / { gte } / { lte } / { ne }. Dotted paths are allowed ("guestInfo.email"). */
@@ -215,6 +216,11 @@ export class Store {
   laborParams = this.c<LaborParameters>('laborParams');
   holidays = this.c<Holiday>('holidays');
   holidayYears = this.c<{ id: string; restaurantId: string; year: number; createdAt: string }>('holidayYears');
+  payrollParams = this.c<PayrollParameterSet>('payrollParams');
+  payrollPeriods = this.c<PayrollPeriod>('payrollPeriods');
+  payrollNovelties = this.c<PayrollNoveltyDoc>('payrollNovelties');
+  payrollSettings = this.c<PayrollSettings>('payrollSettings');
+  terminationDrafts = this.c<TerminationDraft>('terminationDrafts');
 
   async tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
     return (await this.db()).tx(fn);

@@ -159,6 +159,7 @@ export function registerStaffRoutes(app: Express, api: Router, { S, perm, RID }:
     docType: z.enum(['CC', 'CE', 'PPT', 'PP', 'TI']).optional(),
     docNumber: z.string().trim().regex(/^[A-Za-z0-9-]{3,20}$/).optional(),
     payKind: z.enum(['monthly', 'hourly']).optional(),
+    // COP minor units are whole pesos: up to $100.000.000 a month and $1.000.000 an hour.
     salaryMinor: z.number().int().min(0).max(100_000_000).optional(),
     hourlyMinor: z.number().int().min(0).max(1_000_000).optional(),
     eps: z.string().trim().max(60).optional(),
@@ -262,7 +263,7 @@ export function registerStaffRoutes(app: Express, api: Router, { S, perm, RID }:
     if (!mine(e) || e.erasedAt) return res.status(404).json({ error: 'EMPLOYEE_NOT_FOUND' });
     if (e.active) return res.status(409).json({ error: 'EMPLOYEE_ACTIVE' });
     const ts = now();
-    await store.employees.update(e.id, { name: `Persona retirada ${e.id.slice(-4)}`, sensitive: null, docLast4: null, accountLast4: null, pinHash: null, pinSalt: null, erasedAt: ts, updatedAt: ts });
+    await store.employees.update(e.id, { name: `Persona retirada ${e.id.slice(-4)}`, sensitive: null, docLast4: null, accountLast4: null, pinHash: null, pinSalt: null, portalCodeHash: null, erasedAt: ts, updatedAt: ts });
     await audit(store, { ...actor(req), action: 'staff.erase', resource: e.id, outcome: 'success', details: { reason: p.data.reason } });
     res.json({ ok: true });
   }));
@@ -704,9 +705,13 @@ export function registerStaffRoutes(app: Express, api: Router, { S, perm, RID }:
     await audit(store, { ...actor(req), action: 'attendance.correct', resource: r.entry.id, outcome: 'success', before: r.before, after: r.after, details: { reason: p.data.reason } });
     res.json({ entry: r.entry });
   }));
-}
 
-function parseCookie(header: string | undefined, name: string): string | null {
+  // Used by the payroll routes (phase 6).
+  return { laborParamsOf, holidaysFor, yearsBetween, checkPin, employeeView };
+}
+export type StaffHelpers = ReturnType<typeof registerStaffRoutes>;
+
+export function parseCookie(header: string | undefined, name: string): string | null {
   if (!header) return null;
   for (const part of header.split(';')) {
     const i = part.indexOf('=');

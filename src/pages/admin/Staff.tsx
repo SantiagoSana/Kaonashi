@@ -37,8 +37,14 @@ export const Staff: React.FC = () => {
   const [showInactive, setShowInactive] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [pinShown, setPinShown] = useState<{ name: string; pin: string } | null>(null);
+  const [codeShown, setCodeShown] = useState<{ name: string; code: string } | null>(null);
   const canManage = can('staff:manage');
   const canSensitive = can('staff:sensitive');
+  const canPayroll = can('payroll:manage');
+  const newCode = async (e: EmployeeRow) => {
+    const r = await sendJson(`/api/admin/staff/${e.id}/portal-code`, {});
+    if (r.ok) setCodeShown({ name: e.name, code: r.data.code });
+  };
 
   const load = useCallback(async () => {
     const r = await fetch('/api/admin/staff');
@@ -79,6 +85,15 @@ export const Staff: React.FC = () => {
         </div>
       )}
 
+      {codeShown && (
+        <div className="rounded-2xl border border-[rgb(var(--primary))]/40 p-4 text-sm space-y-1">
+          <p>{t('staff.codeFor', { name: codeShown.name })}</p>
+          <p className="font-mono text-2xl tracking-[0.2em]">{codeShown.code}</p>
+          <p className="text-[11px] text-[rgb(var(--muted))]">{t('staff.codeHint')}</p>
+          <button onClick={() => setCodeShown(null)} className={ghost}>{t('staff.pinDone')}</button>
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
         <button onClick={() => setShowInactive(false)} className={chip(!showInactive)}>{t('staff.active')}</button>
         <button onClick={() => setShowInactive(true)} className={chip(showInactive)}>{t('staff.all')}</button>
@@ -100,6 +115,7 @@ export const Staff: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {!e.hasPin && e.active && <span className="text-[10px] text-amber-400 self-center">{t('staff.noPin')}</span>}
                 {canManage && !e.erased && <button onClick={() => newPin(e)} className={ghost}><KeyRound size={12} className="inline mr-1" />{e.hasPin ? t('staff.resetPin') : t('staff.makePin')}</button>}
+                {canPayroll && !e.erased && <button onClick={() => newCode(e)} className={ghost}>{t('staff.portalCode')}</button>}
                 {(canManage || canSensitive) && !e.erased && <button onClick={() => setOpen(open === e.id ? null : e.id)} className={ghost}>{open === e.id ? t('staff.close') : t('staff.edit')}</button>}
               </div>
             </div>
@@ -193,7 +209,8 @@ const SensitiveForm: React.FC<{ e: EmployeeRow; pii: boolean; onDone: () => void
     setMsg(r.ok ? t('staff.saved') : r.error === 'PII_KEY_MISSING' ? t('staff.piiMissing') : t('staff.saveError'));
     if (r.ok) onDone();
   };
-  const pesos = (minor: unknown) => (typeof minor === 'number' ? String(Math.round(minor / 100)) : '');
+  // COP minor units are whole pesos.
+  const pesos = (minor: unknown) => (typeof minor === 'number' ? String(Math.round(minor)) : '');
   return (
     <div className="space-y-2 rounded-xl border border-white/10 p-3">
       <p className="text-xs font-bold flex items-center gap-1"><Lock size={12} /> {t('staff.sensitive')}</p>
@@ -208,8 +225,8 @@ const SensitiveForm: React.FC<{ e: EmployeeRow; pii: boolean; onDone: () => void
           <option value="monthly">{t('staff.pay_monthly')}</option>
           <option value="hourly">{t('staff.pay_hourly')}</option>
         </select>
-        <input className={field} inputMode="numeric" placeholder={t('staff.salary')} value={pesos(data.salaryMinor)} onChange={(x) => set('salaryMinor', x.target.value ? Number(x.target.value.replace(/\D/g, '')) * 100 : undefined)} />
-        <input className={field} inputMode="numeric" placeholder={t('staff.hourly')} value={pesos(data.hourlyMinor)} onChange={(x) => set('hourlyMinor', x.target.value ? Number(x.target.value.replace(/\D/g, '')) * 100 : undefined)} />
+        <input className={field} inputMode="numeric" placeholder={t('staff.salary')} value={pesos(data.salaryMinor)} onChange={(x) => set('salaryMinor', x.target.value ? Number(x.target.value.replace(/\D/g, '')) : undefined)} />
+        <input className={field} inputMode="numeric" placeholder={t('staff.hourly')} value={pesos(data.hourlyMinor)} onChange={(x) => set('hourlyMinor', x.target.value ? Number(x.target.value.replace(/\D/g, '')) : undefined)} />
         <select className={field} value={String(data.arlRiskLevel || '')} onChange={(x) => set('arlRiskLevel', x.target.value ? Number(x.target.value) : undefined)}>
           <option value="">{t('staff.arlRisk')}</option>
           {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{t('staff.riskN', { n })}</option>)}

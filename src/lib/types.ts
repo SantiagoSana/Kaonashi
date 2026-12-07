@@ -972,6 +972,8 @@ export interface Employee {
   active: boolean;
   pinHash?: string | null;
   pinSalt?: string | null;
+  /** sha256 of the personal code the employee uses with their PIN to see their payslips (phase 6). */
+  portalCodeHash?: string | null;
   /** AES-256-GCM ciphertext of EmployeeSensitive. Only the admin role can read it. */
   sensitive?: string | null;
   /** Last four digits, for screens (Ley 1581: never the full number). */
@@ -1098,5 +1100,74 @@ export interface Holiday {
   date: string;
   name: string;
   source: 'law' | 'manual';
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------- Phase 6: payroll (prenómina)
+export type PayrollPeriodStatus = 'open' | 'prenomina' | 'approved' | 'paid' | 'transmitted';
+
+export interface PayrollParameterSet {
+  restaurantId: string;
+  id: string;
+  validFrom: string;
+  values: import('./payroll').PayrollValues;
+  source: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface PayrollPeriod {
+  restaurantId: string;
+  id: string;
+  kind: 'biweekly' | 'monthly';
+  start: string;
+  end: string;
+  status: PayrollPeriodStatus;
+  /** Novelties or excused absences changed after the last calculation: it must be recalculated before approval. */
+  dirty: boolean;
+  results: import('./payroll').PayResult[];
+  /** Exactly the values each calculation used, so it can be explained later. */
+  paramsUsed: { payroll: { id: string; validFrom: string; values: import('./payroll').PayrollValues; source: string } | null; labor: { id: string; validFrom: string; values: LaborValues }[] } | null;
+  calculatedAt: string | null;
+  calculatedBy: string | null;
+  approvedAt: string | null;
+  approvedBy: string | null;
+  payment: { date: string; method: 'transfer' | 'cash' | 'other'; reference: string; by: string; at: string } | null;
+  provider: { name: string; externalId: string | null; status: string; at: string; rejectReason?: string; adjustments: { at: string; externalId: string | null; status: string; reason: string }[] } | null;
+  /** A transmitted period reopened for an adjustment note. */
+  adjusting: boolean;
+  excusedShiftIds: string[];
+  history: { at: string; by: string; from: PayrollPeriodStatus; to: PayrollPeriodStatus; reason?: string }[];
+  /** Parallel run: the accountant's figures per person and line, and the explanation of each difference. */
+  parallel: Record<string, Record<string, number>>;
+  parallelNotes: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PayrollNoveltyDoc = import('./payroll').Novelty & {
+  restaurantId: string;
+  periodId: string;
+  createdBy: string;
+  createdAt: string;
+};
+
+export interface PayrollSettings {
+  restaurantId: string;
+  id: string;
+  /** parallel: the accountant's method is still the official one; official: this payroll is. */
+  mode: 'parallel' | 'official';
+  officialSince: string | null;
+  updatedAt: string;
+}
+
+export interface TerminationDraft {
+  restaurantId: string;
+  id: string;
+  employeeId: string;
+  input: Omit<import('./payroll').TerminationInput, 'employee' | 'pay'>;
+  result: import('./payroll').TerminationResult;
+  paramsUsed: { id: string; validFrom: string } | null;
+  createdBy: string;
   createdAt: string;
 }
