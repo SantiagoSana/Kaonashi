@@ -45,6 +45,7 @@ import { Shifts } from './pages/admin/Shifts';
 import { Attendance } from './pages/admin/Attendance';
 import { ClockKiosk, ClockPhone } from './pages/Clock';
 import { Payroll } from './pages/admin/Payroll';
+import { Panel } from './pages/admin/Panel';
 import { MyPayroll } from './pages/MyPayroll';
 import { Operation } from './pages/admin/Operation';
 import { HumanTimes } from './pages/HumanTimes';
@@ -153,6 +154,11 @@ export function App() {
           <Route path="/admin/attendance">
             <AdminLayout>
               <Attendance />
+            </AdminLayout>
+          </Route>
+          <Route path="/admin/panel">
+            <AdminLayout>
+              <Panel />
             </AdminLayout>
           </Route>
           <Route path="/admin/payroll">

@@ -283,35 +283,42 @@ export function registerPayrollRoutes(app: Express, api: Router, { S, perm, RID,
 
   const transition = (period: PayrollPeriod, to: PayrollPeriodStatus, by: string, reason?: string) => [...period.history, { at: now(), by, from: period.status, to, ...(reason ? { reason } : {}) }];
 
-  api.post('/admin/payroll/periods/:id/calculate', perm('payroll:manage'), h(async (req, res) => {
-    const store = await S();
-    const r = await editable(store, req.params.id);
-    if ('error' in r) return res.status(r.error!).json({ error: r.code });
-    const period = r.period;
+  /** The pre-payroll of a period, without saving anything. Throws PiiKeyMissing without the encryption key. */
+  async function computeResults(store: Store, period: PayrollPeriod) {
     const sets = await payrollParamsOf(store);
     const set = setAt(sets, period.start);
     const midChange = sets.find((s) => s.validFrom > period.start && s.validFrom <= period.end);
     const people = await peopleOf(store, period);
     const novelties = await store.payrollNovelties.find({ restaurantId: RID, periodId: period.id }, { limit: 1000 });
     const { byEmployee, labor } = await hoursOf(store, period, people.map((p) => p.id));
-    let results: PayResult[];
+    const results: PayResult[] = [];
+    for (const e of people) {
+      const hrs = byEmployee.get(e.id)!;
+      const result = computePayroll({
+        employee: { id: e.id, name: e.name, contractType: e.contractType, startDate: e.startDate, endDate: e.endDate },
+        pay: await payOf(store, e), period: { start: period.start, end: period.end }, hours: hrs.hours, daysWithWork: hrs.daysWithWork,
+        novelties: novelties.filter((n) => n.employeeId === e.id), absences: hrs.absences,
+      }, set?.values ?? null);
+      if (hrs.open) result.notes.push(`${hrs.open} registro(s) sin salida no se cuentan: corrígelos en Asistencia.`);
+      if (midChange) result.notes.push(`Los valores de nómina cambian el ${midChange.validFrom}, dentro del periodo: se usaron los vigentes al inicio. Revisar con el contador.`);
+      results.push(result);
+    }
+    return { results, set, labor };
+  }
+
+  api.post('/admin/payroll/periods/:id/calculate', perm('payroll:manage'), h(async (req, res) => {
+    const store = await S();
+    const r = await editable(store, req.params.id);
+    if ('error' in r) return res.status(r.error!).json({ error: r.code });
+    const period = r.period;
+    let computed;
     try {
-      results = [];
-      for (const e of people) {
-        const hrs = byEmployee.get(e.id)!;
-        const result = computePayroll({
-          employee: { id: e.id, name: e.name, contractType: e.contractType, startDate: e.startDate, endDate: e.endDate },
-          pay: await payOf(store, e), period: { start: period.start, end: period.end }, hours: hrs.hours, daysWithWork: hrs.daysWithWork,
-          novelties: novelties.filter((n) => n.employeeId === e.id), absences: hrs.absences,
-        }, set?.values ?? null);
-        if (hrs.open) result.notes.push(`${hrs.open} registro(s) sin salida no se cuentan: corrígelos en Asistencia.`);
-        if (midChange) result.notes.push(`Los valores de nómina cambian el ${midChange.validFrom}, dentro del periodo: se usaron los vigentes al inicio. Revisar con el contador.`);
-        results.push(result);
-      }
+      computed = await computeResults(store, period);
     } catch (err) {
       if (err instanceof PiiKeyMissing) return res.status(503).json({ error: 'PII_KEY_MISSING' });
       throw err;
     }
+    const { results, set, labor } = computed;
     const ts = now();
     const updated = await store.payrollPeriods.update(period.id, {
       status: 'prenomina', dirty: false, results, calculatedAt: ts, calculatedBy: req.auth!.userId,
@@ -672,4 +679,20 @@ export function registerPayrollRoutes(app: Express, api: Router, { S, perm, RID,
     await audit(store, { actor: `employee:${e.id}`, role: 'employee', action: 'payroll.payslip_view', resource: period.id, outcome: 'success', ipHash: ipHashOf(req) });
     await sendPayslip(res, store, period, e.id);
   }));
+
+  /**
+   * What a payroll period would cost, for the panel. A period already approved, paid or transmitted gives its real
+   * figures; any other one is estimated now with the values in force, and nothing is saved.
+   */
+  return {
+    async periodCost(store: Store, start: string, end: string): Promise<{ start: string; end: string; real: boolean; status: PayrollPeriodStatus | 'none'; results: PayResult[]; missing: string[] }> {
+      const stored = (await store.payrollPeriods.find({ restaurantId: RID, start }, { limit: 5 })).find((p) => mine(p) && p.end === end);
+      if (stored && CLOSED.includes(stored.status)) {
+        return { start, end, real: true, status: stored.status, results: stored.results, missing: [] };
+      }
+      const draft = { id: stored?.id || 'estimate', start, end, excusedShiftIds: stored?.excusedShiftIds || [] } as unknown as PayrollPeriod;
+      const { results } = await computeResults(store, draft);
+      return { start, end, real: false, status: stored?.status || 'none', results, missing: [...new Set(results.flatMap((x) => x.missing))] };
+    },
+  };
 }
