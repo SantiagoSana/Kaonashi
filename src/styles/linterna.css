@@ -173,3 +173,14 @@ html:has(.sitio-cliente) {
     animation: none;
   }
 }
+
+/* ---------- Interactive light (docs/CREDITOS.md) ---------- */
+/* The mouse lantern on menu cards: half-strength amber so text over it stays legible.
+   It follows --color-resplandor, so it dims by itself when the kitchen is closed. */
+.luz-linterna {
+  background: radial-gradient(
+    22rem circle at var(--luz-x, 50%) var(--luz-y, 50%),
+    color-mix(in srgb, var(--color-resplandor) 50%, transparent),
+    transparent 70%
+  );
+}

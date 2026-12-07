@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
+import { TarjetaLuz } from '../components/interactivo/TarjetaLuz';
 import { FotoPlato } from '../components/FotoPlato';
 import { CocinaDescansa } from '../components/CocinaDescansa';
 import { useCocina, useSitio } from '../components/SitioCliente';
@@ -340,7 +341,7 @@ export const Menu: React.FC = () => {
               {g.items.map((dish) => {
                 const conOpciones = !!dish.modifierGroups?.length;
                 return (
-                  <li key={dish.id} className="bg-superficie rounded-hoja p-4 flex gap-4">
+                  <TarjetaLuz key={dish.id} className="bg-superficie rounded-hoja p-4 flex gap-4">
                     {dish.imageUrl && (
                       <button
                         type="button"
@@ -400,7 +401,7 @@ export const Menu: React.FC = () => {
                         )}
                       </div>
                     </div>
-                  </li>
+                  </TarjetaLuz>
                 );
               })}
             </ul>
