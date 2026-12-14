@@ -3,6 +3,7 @@
 > Estado: **base aprobada el 7 dic 2026** para el sitio de clientes. Migrados: estructura común (raíz `SitioCliente`, navegación, pie), portada (`Home`) y carta (`Menu`). El panel de administración tiene su propio tema claro (§13), que se propondrá aparte.
 > Tokens: `src/styles/linterna.css` (Tailwind 4, `@theme`). Si cambias un valor aquí, cámbialo también allá.
 > Contexto del negocio: `docs/contexto/NEGOCIO.md`.
+> **Desde el 13 dic 2026, `DESIGN.md` (raíz) manda en todo lo visual** y suma la capa «Inmersión». Este documento queda como historia y detalle de Linterna.
 
 ## 1. La idea
 
