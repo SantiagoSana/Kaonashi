@@ -232,3 +232,145 @@ html:has(.sitio-cliente) {
     transform: none;
   }
 }
+
+/* ---------- Steam over ramen (idea 3, components/interactivo/Vapor.tsx) ---------- */
+/* Three soft wisps inside the photo frame. Radial gradients, no filter blur (cheap on mid-range Android);
+   opacity and transform only. Paused while off screen; not drawn with reduced motion. */
+.vapor {
+  position: absolute;
+  inset: 0;
+  z-index: 1; /* above the photo, still inside the frame */
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.vapor > span {
+  position: absolute;
+  bottom: 28%;
+  width: 22%;
+  height: 72%;
+  background: radial-gradient(ellipse 50% 50% at 50% 55%, rgb(241 231 211 / 0.5), rgb(241 231 211 / 0) 70%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: vapor-sube 7.5s var(--ease-calma) infinite;
+  animation-play-state: paused;
+}
+.vapor > span:nth-child(1) { left: 26%; animation-delay: -1.2s; }
+.vapor > span:nth-child(2) { left: 41%; animation-duration: 8.8s; animation-delay: -4.6s; }
+.vapor > span:nth-child(3) { left: 55%; animation-duration: 6.9s; animation-delay: -3s; }
+.vapor[data-visible='true'] > span { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+  .vapor { display: none; }
+}
+
+@keyframes vapor-sube {
+  0% { opacity: 0; transform: translateY(18%) scaleX(0.7); }
+  35% { opacity: 1; }
+  70% { opacity: 0.55; transform: translateY(-28%) scaleX(1.1) rotate(4deg); }
+  100% { opacity: 0; transform: translateY(-55%) scaleX(1.35) rotate(-3deg); }
+}
+
+/* ---------- The dish flies to the order (idea 4, lib/volarAlPedido.ts) ---------- */
+.vuelo-pedido {
+  position: fixed;
+  z-index: 40;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.vuelo-pedido > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--color-linterna-clara);
+  box-shadow: 0 0 18px 4px var(--color-resplandor);
+}
+
+.brillo-pedido {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 40px 6px rgb(226 162 74 / 0.45);
+}
+
+/* ---------- Noren on the first visit (idea 5, components/interactivo/Noren.tsx) ---------- */
+/* Two cloth panels hang under the sticky header, then part to the sides. Taps go through them. */
+.noren {
+  position: fixed;
+  inset-inline: 0;
+  top: 4rem;
+  z-index: 20;
+  height: min(34vh, 16rem);
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  /* The rod the cloth hangs from */
+  border-top: 3px solid var(--color-bronce);
+}
+.noren-tela {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-madera-alta);
+  border-bottom: 2px solid var(--color-bronce);
+  box-shadow: var(--shadow-hoja);
+  font-family: var(--font-titulo);
+  font-weight: 600;
+  font-size: var(--text-titulo);
+  letter-spacing: 0.3em;
+  color: var(--color-shoji);
+  transform-origin: top center;
+  animation: 1.5s var(--ease-calma) 0.6s both;
+}
+.noren-izq { justify-content: flex-end; padding-right: 0.5rem; animation-name: noren-izq; }
+.noren-der { justify-content: flex-start; padding-left: 0.5rem; animation-name: noren-der; }
+
+@keyframes noren-izq {
+  0% { transform: none; opacity: 1; }
+  30% { transform: translateX(-12%) skewY(1.5deg); opacity: 1; }
+  100% { transform: translateX(-105%) skewY(3deg); opacity: 0; }
+}
+@keyframes noren-der {
+  0% { transform: none; opacity: 1; }
+  30% { transform: translateX(12%) skewY(-1.5deg); opacity: 1; }
+  100% { transform: translateX(105%) skewY(-3deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noren { display: none; }
+}
+
+/* ---------- Calm titles (idea 6, components/interactivo/Aparece.tsx) ---------- */
+/* Only set by JavaScript after checking motion is welcome, so nothing stays hidden without it. */
+[data-aparece] {
+  transition: opacity 0.9s var(--ease-calma), transform 0.9s var(--ease-calma);
+}
+[data-aparece='espera'] {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* ---------- Omikuji slip that unrolls (idea 6, components/OmikujiModal.tsx) ---------- */
+/* The slip opens from the top: a cover in the sheet's color shrinks downward (transform only, so it
+   stays smooth on mid-range Android). The coupon code and the buttons are outside the slip. */
+.omikuji-papel {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .omikuji-papel::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    background: var(--color-superficie);
+    transform-origin: bottom center;
+    pointer-events: none;
+    animation: omikuji-abre 1.3s var(--ease-calma) both;
+  }
+}
+@keyframes omikuji-abre {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0); }
+}

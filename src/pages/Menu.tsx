@@ -7,6 +7,7 @@ import { CocinaDescansa } from '../components/CocinaDescansa';
 import { useCocina, useSitio } from '../components/SitioCliente';
 import { MenuItem, Locale } from '../lib/types';
 import { resolveModifiers, SelectedModifier } from '../lib/modifiers';
+import { volarAlPedido } from '../lib/volarAlPedido';
 import { Search, Flame, AlertTriangle, X, Plus, Film, ShoppingBag, ExternalLink, SlidersHorizontal, Check } from 'lucide-react';
 
 const CATEGORIES = ['sharing', 'ramen', 'sushi', 'starters', 'specials', 'desserts', 'drinks'] as const;
@@ -185,24 +186,25 @@ export const Menu: React.FC = () => {
     });
   };
 
-  const agregar = (dish: MenuItem, mods: SelectedModifier[]) => {
+  const agregar = (dish: MenuItem, mods: SelectedModifier[], origen?: Element | DOMRect | null) => {
     addToCart(dish, 1, mods);
     avisar(t('menu.added'));
+    volarAlPedido(origen);
   };
 
   /** Returns true when the dish went into the order (false if it waits for the allergen check). */
-  const commitAdd = (dish: MenuItem, mods: SelectedModifier[]) => {
+  const commitAdd = (dish: MenuItem, mods: SelectedModifier[], origen?: Element | DOMRect | null) => {
     if (excludedAllergens.some((a) => dish.allergens.includes(a))) {
       setAllergenWarning({ dish, mods });
       return false;
     }
-    agregar(dish, mods);
+    agregar(dish, mods, origen);
     return true;
   };
 
   const quickAdd = (dish: MenuItem, origen: HTMLElement) => {
     if (dish.modifierGroups?.length) return openDish(dish, origen);
-    commitAdd(dish, []);
+    commitAdd(dish, [], origen);
   };
 
   const selectedMods = selectedDish ? resolveModifiers(selectedDish, choices) : [];
@@ -435,7 +437,8 @@ export const Menu: React.FC = () => {
               <button
                 type="button"
                 onClick={abrirPedido}
-                className={`${botonPrincipal} w-full justify-between shadow-hoja`}
+                data-destino-pedido
+                className={`${botonPrincipal} relative w-full justify-between shadow-hoja`}
               >
                 <span className="inline-flex items-center gap-2 whitespace-nowrap">
                   <ShoppingBag size={20} aria-hidden="true" />
@@ -586,9 +589,10 @@ export const Menu: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
                     const dish = selectedDish;
-                    if (commitAdd(dish, selectedMods)) closeDish();
+                    // Measured before the sheet closes: the light leaves from where the button was.
+                    if (commitAdd(dish, selectedMods, e.currentTarget.getBoundingClientRect())) closeDish();
                     else setSelectedDish(null);
                   }}
                   className={`${botonPrincipal} w-full justify-between`}

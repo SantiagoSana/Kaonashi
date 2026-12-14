@@ -1,5 +1,7 @@
 import { QuizEresLoQueComes } from '../components/interactivo/QuizEresLoQueComes';
 import { QUIZ_JA_REVISADO } from '../lib/quiz';
+import { Aparece } from '../components/interactivo/Aparece';
+import { Noren } from '../components/interactivo/Noren';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'wouter';
 import { useApp } from '../context/AppContext';
@@ -61,6 +63,7 @@ export const Home: React.FC = () => {
 
   return (
     <div className="pb-seccion">
+      <Noren />
       {/* Hero: a table in low light. The only amber fill on this screen is "See the menu". */}
       <section className="px-margen pt-seccion lg:pt-24 pb-seccion">
         <div className="max-w-3xl mx-auto text-center space-y-5">
@@ -113,10 +116,12 @@ export const Home: React.FC = () => {
       {/* Shared rituals: a quiet list, easy to scan on a phone */}
       <section aria-labelledby="rituales-titulo" className="px-margen mt-seccion lg:mt-24">
         <div className="max-w-5xl mx-auto">
-          <Kanji>共の儀</Kanji>
-          <h2 id="rituales-titulo" className="font-titulo font-semibold text-seccion mt-1 text-balance">
-            {t('home.todaySpecials')}
-          </h2>
+          <Aparece>
+            <Kanji>共の儀</Kanji>
+            <h2 id="rituales-titulo" className="font-titulo font-semibold text-seccion mt-1 text-balance">
+              {t('home.todaySpecials')}
+            </h2>
+          </Aparece>
           <p className="mt-2 max-w-[65ch]">{t('home.todaySpecialsHint')}</p>
 
           {loading ? (
@@ -154,7 +159,9 @@ export const Home: React.FC = () => {
       {(locale !== 'ja' || QUIZ_JA_REVISADO) && (
         <section aria-labelledby="quiz-titulo" className="px-margen mt-seccion lg:mt-24">
           <div className="max-w-2xl mx-auto">
-            <Kanji>食</Kanji>
+            <Aparece>
+              <Kanji>食</Kanji>
+            </Aparece>
             <div className="mt-1">
               <QuizEresLoQueComes />
             </div>
@@ -165,10 +172,12 @@ export const Home: React.FC = () => {
       {/* Quality, not speed */}
       <section aria-labelledby="calma-titulo" className="px-margen mt-seccion lg:mt-24">
         <div className="max-w-2xl mx-auto text-center space-y-3">
-          <Kanji>ゆっくり</Kanji>
-          <h2 id="calma-titulo" className="font-titulo font-semibold text-seccion text-balance">
-            {t('home.slowTitle')}
-          </h2>
+          <Aparece className="space-y-3">
+            <Kanji>ゆっくり</Kanji>
+            <h2 id="calma-titulo" className="font-titulo font-semibold text-seccion text-balance">
+              {t('home.slowTitle')}
+            </h2>
+          </Aparece>
           <p className="max-w-[55ch] mx-auto text-pretty">{t('home.slowBody')}</p>
         </div>
       </section>
@@ -230,7 +239,9 @@ export const Home: React.FC = () => {
       {/* Closing, as the printed menu does */}
       <section className="px-margen mt-seccion lg:mt-24">
         <figure className="max-w-2xl mx-auto text-center space-y-4">
-          <blockquote className="font-titulo font-semibold text-seccion text-balance">“{t('home.careQuote')}”</blockquote>
+          <Aparece>
+            <blockquote className="font-titulo font-semibold text-seccion text-balance">“{t('home.careQuote')}”</blockquote>
+          </Aparece>
           <figcaption className="max-w-[55ch] mx-auto text-pretty">{t('home.careQuestion')}</figcaption>
           <a href={ig} target="_blank" rel="noopener noreferrer" className={botonSecundario}>
             <Instagram size={18} aria-hidden="true" /> @{igUser}
