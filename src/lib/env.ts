@@ -82,6 +82,12 @@ export function getEnv(): Env {
       throw new Error(`APP_ENV=production requires these secrets: ${missing.join(', ')}`);
     }
     if (!cachedEnv.DATABASE_URL) throw new Error('APP_ENV=production requires DATABASE_URL');
+    // The generated demo history must never land in the restaurant's real database.
+    if (cachedEnv.SEED_PROFILE === 'demo-academico') {
+      throw new Error(
+        'APP_ENV=production cannot use SEED_PROFILE=demo-academico: the academic demo runs with APP_ENV=staging in its own project (docs/GUIA_KAONASHI_EXPO.md)'
+      );
+    }
   }
   return cachedEnv;
 }
