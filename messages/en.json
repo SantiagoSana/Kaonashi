@@ -13,7 +13,15 @@
     "cart": "Cart",
     "staffPortal": "Staff Portal",
     "visit": "Visit us",
-    "tagline": "You are what you eat"
+    "tagline": "You are what you eat",
+    "mainLabel": "Main navigation",
+    "skip": "Skip to content",
+    "cartOpen": "View your order",
+    "cartCount": "View your order ({n})",
+    "language": "Language",
+    "yourAccount": "Your account",
+    "cookieBlocked": "This browser blocks cookies inside the frame. Open the app in a new tab to keep your session.",
+    "openNewTab": "Open in a new tab"
   },
   "home": {
     "heroTitle": "You are what you eat",
@@ -45,12 +53,15 @@
     "deliveryTitle": "Deliveries",
     "deliveryBody": "Within 800 m we deliver ourselves for $2,000. Farther away, it travels with Uber Envíos (cashless). Always at the main entrance of your building.",
     "cardTitle": "Payments",
-    "cardBody": "Cash, QR transfer or card. Card payments carry a 4% adjustment to keep our experience in balance."
+    "cardBody": "Cash, QR transfer or card. Card payments carry a 4% adjustment to keep our experience in balance.",
+    "newDishLabel": "Fresh from the kitchen",
+    "ritualsLink": "See the rituals on the menu",
+    "featuredLabel": "From our kitchen"
   },
   "menu": {
     "title": "The menu",
     "subtitle": "Every name holds a film. Every dish is cooked calmly.",
-    "searchPlaceholder": "Search a dish, a character or an ingredient…",
+    "searchPlaceholder": "Ramen, Chihiro, shrimp…",
     "all": "All",
     "drinks": "Drinks",
     "filters": "Filters",
@@ -92,11 +103,21 @@
     "addAnyway": "Add anyway",
     "priceAsc": "Lowest price",
     "priceDesc": "Highest price",
-    "soldOutToday": "Sold out today"
+    "soldOutToday": "Sold out today",
+    "close": "Close",
+    "added": "Added to your order",
+    "searchLabel": "Search the menu",
+    "sectionsLabel": "Menu sections",
+    "spicy": "Spicy",
+    "addNamed": "Add {name}",
+    "chooseNamed": "Choose options for {name}",
+    "noResults": "No dishes match that search. Try another word.",
+    "clearFilters": "Clear filters",
+    "choicesTitle": "Your choices"
   },
   "cart": {
     "title": "Your order",
-    "empty": "Your order is empty",
+    "empty": "Your order is empty. The menu is waiting.",
     "emptyCta": "See the menu",
     "subtotal": "Subtotal",
     "discount": "Discount",
@@ -109,11 +130,16 @@
     "deliveryFee": "Nearby delivery (up to 800 m)",
     "serviceCharge": "Service Fee",
     "total": "Total Amount",
-    "checkout": "Continue",
+    "checkout": "Go to checkout",
     "savings": "Total Savings",
     "pointsEarned": "You will earn {points} Kaonashi points",
     "giftItem": "On the house",
-    "remove": "Remove"
+    "remove": "Remove",
+    "less": "Remove one {name}",
+    "more": "Add one more {name}",
+    "removeNamed": "Remove {name} from the order",
+    "couponLabel": "Benefit code",
+    "quantity": "Quantity"
   },
   "checkout": {
     "title": "Your order",
@@ -225,13 +251,23 @@
     "st_delivered": "Delivered",
     "st_completed": "Completed",
     "st_cancelled": "Cancelled",
-    "st_refunded": "Refunded"
+    "st_refunded": "Refunded",
+    "loading": "Finding your order…",
+    "notFound": "We could not find that order",
+    "notFoundBody": "Check the link we sent you or write to us on WhatsApp.",
+    "backToMenu": "Back to the menu",
+    "stageReady": "Ready to pick up",
+    "now": "Right now",
+    "detail": "What you ordered",
+    "discountApplied": "With a benefit",
+    "stepsLabel": "Steps of your order",
+    "done": "Done"
   },
   "landing": {
     "welcomeTitle": "Welcome to Kaonashi",
     "claimOffer": "Receive the gift",
-    "copyCode": "Copy Code",
-    "codeCopied": "Code Copied!",
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied",
     "howItWorks": "How it works",
     "step1": "1. Scan",
     "step1Desc": "You found this code on one of our pieces.",
@@ -248,7 +284,18 @@
     "marketingConsent": "I’d like to hear from the kitchen now and then",
     "claimCta": "Save my gift",
     "orderNowCta": "See the menu",
-    "offerEndsIn": "Available until:"
+    "offerEndsIn": "Available until:",
+    "badge": "A small gift from the house",
+    "heroBody": "Thank you for finding us. Keep it for your next visit or your next order.",
+    "offerPercent": "{n} % off your order",
+    "offerFree": "{dish} on the house",
+    "offerGeneric": "A small gift from the house",
+    "linked": "Saved in your wallet",
+    "namePlaceholder": "Your name…",
+    "contactPlaceholder": "ana@mail.com or 300 123 4567…",
+    "sending": "Saving…",
+    "omikujiCta": "Rather leave it to luck? Draw an omikuji",
+    "codeLabel": "Your code"
   },
   "kds": {
     "title": "Kitchen (KDS)",
@@ -281,7 +328,6 @@
     "qr": "QR Code Wizard",
     "analytics": "Funnel Analytics",
     "redeem": "In-store redemption",
-    "branding": "Appearance",
     "audit": "SIEM Audit Viewer",
     "dataHub": "Data Hub",
     "promotions": "Promotions",
@@ -314,18 +360,19 @@
     "panel": "Single panel"
   },
   "omikuji": {
-    "title": "Lucky Omikuji",
+    "title": "Lucky omikuji",
     "subtitle": "Shake the cylinder and receive a small omen from the kitchen",
-    "shakeCta": "Shake Cylinder",
-    "drawing": "Consulting the oracles...",
-    "claimPrize": "Claim Reward to Wallet",
-    "claimed": "Reward added to your order!",
+    "shakeCta": "Shake the cylinder",
+    "drawing": "Reading your fortune…",
+    "claimPrize": "Keep the benefit",
+    "claimed": "Benefit saved in your wallet",
     "tryAgainTomorrow": "Only one draw allowed per day",
     "blessingDaikichi": "Great Blessing (Daikichi)",
     "blessingChukichi": "Medium Blessing (Chukichi)",
     "blessingShokichi": "Small Blessing (Shokichi)",
     "blessingKichi": "Blessing (Kichi)",
-    "blessingSuekichi": "Future Blessing (Suekichi)"
+    "blessingSuekichi": "Future Blessing (Suekichi)",
+    "again": "Shake again (demo)"
   },
   "concierge": {
     "title": "Ask the kitchen",
@@ -336,7 +383,15 @@
     "quickGlutenFree": "Options without seafood",
     "quickOmakase": "My first ramen here",
     "quickSpicy": "Something spicy",
-    "addToCart": "Add to order"
+    "addToCart": "Add to order",
+    "suggested": "Suggested dishes",
+    "thinking": "Asking the kitchen…",
+    "close": "Close the conversation",
+    "added": "{dish} was added to your order",
+    "addNamed": "Add {dish} to your order",
+    "messageLabel": "Your question",
+    "you": "You",
+    "kitchen": "The kitchen"
   },
   "errors": {
     "required": "This field is required",
@@ -566,9 +621,9 @@
     "noDeposit": "No deposit. For more than 6 people we will message you to arrange the table.",
     "hoursNote": "Pick a time within that day’s hours on Google Maps.",
     "celebration": "Celebrating something? Tell us",
-    "confirm": "Request booking",
-    "done": "We received your request",
-    "doneBody": "We will message you on WhatsApp to confirm it. Thank you for choosing our home.",
+    "confirm": "Send and open WhatsApp",
+    "done": "Your request is waiting for confirmation",
+    "doneBody": "Send us the message on WhatsApp and the family will confirm your table.",
     "date": "Date",
     "time": "Time",
     "party": "People",
@@ -577,10 +632,23 @@
     "phone": "WhatsApp",
     "requests": "Anything we should know (allergies, celebration…)",
     "another": "Make another booking",
-    "error": "We could not save the booking. Check the details or message us on WhatsApp."
+    "error": "We could not save the booking. Check the details or message us on WhatsApp.",
+    "waTitle": "Write to us on WhatsApp",
+    "waBody": "It is the closest way to reach us. We reply with care and, if you are celebrating, we plan it with you.",
+    "waCta": "Write on WhatsApp",
+    "formTitle": "Or leave us your request",
+    "formBody": "We save it as “to be confirmed” and open WhatsApp with your message ready to send.",
+    "timeApprox": "Approximate time",
+    "timePlaceholder": "Around seven in the evening…",
+    "sending": "Sending…",
+    "openWa": "Open WhatsApp with your message",
+    "waMessage": "Hi Kaonashi 🌙 I would like to book: {date}, {time}, {n} people, under the name {name}."
   },
   "footer": {
-    "tagline": "Family Japanese restaurant inspired by Studio Ghibli."
+    "tagline": "Family Japanese restaurant inspired by Studio Ghibli.",
+    "findUs": "Find us",
+    "explore": "Explore",
+    "staff": "Team access"
   },
   "rewards": {
     "title": "Rewards",
@@ -1498,5 +1566,36 @@
     "partsSaved": "Blocks saved.",
     "partsOverlap": "Two blocks overlap: adjust the hours.",
     "partsInvalid": "Check the blocks: each needs a name, start and end."
+  },
+  "cocina": {
+    "restingTitle": "The kitchen is resting",
+    "restingBody": "Every day has its own rhythm. Our kitchen is alive."
+  },
+  "redeem": {
+    "title": "Redeem a gift",
+    "body": "Type the code you found on your coaster, flyer or invitation.",
+    "label": "Code",
+    "placeholder": "ABRAZO-15…",
+    "checking": "Checking…",
+    "cta": "Keep my gift",
+    "doneTitle": "Your gift is saved",
+    "doneBody": "It applies only when you place your order.",
+    "goMenu": "See the menu"
+  },
+  "unsub": {
+    "title": "Your messages and your data",
+    "body": "You decide what you receive from us.",
+    "explain": "One tap and you stop receiving our news.",
+    "cta": "Stop receiving messages",
+    "doneTitle": "Done, we won’t write again",
+    "doneBody": "You will no longer receive news from the kitchen.",
+    "eraseAsk": "Would you like us to erase your contact details too?",
+    "eraseCta": "Erase my data",
+    "erasedTitle": "Your contact details were erased",
+    "erasedBody": "We removed them from our message list.",
+    "back": "Back to home"
+  },
+  "legal": {
+    "other": "Also read"
   }
 }

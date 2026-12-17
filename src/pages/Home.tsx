@@ -2,21 +2,21 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
-import { DishArt } from '../components/DishArt';
+import { FotoPlato } from '../components/FotoPlato';
+import { CocinaDescansa } from '../components/CocinaDescansa';
 import { MenuItem } from '../lib/types';
-import { Utensils, Calendar, MapPin, Clock, ArrowRight, MessageCircle, Instagram, Truck, Wallet, Users, Sparkles } from 'lucide-react';
+import { MapPin, MessageCircle, Instagram, Truck, Wallet, ArrowRight, ExternalLink } from 'lucide-react';
 
-// A paper lantern (chōchin): an original decorative shape, no characters.
-const Lantern: React.FC<{ label: string; className?: string; delay?: number }> = ({ label, className = '', delay = 0 }) => (
-  <div className={`flex flex-col items-center animate-sway ${className}`} style={{ animationDelay: `${delay}s` }} aria-hidden="true">
-    <span className="w-px h-10 bg-[rgb(var(--muted))]/40" />
-    <span className="w-6 h-1.5 rounded-sm bg-[rgb(var(--secondary))]" />
-    <div className="relative w-14 h-20 rounded-[45%] flex items-center justify-center bg-gradient-to-b from-[rgb(var(--accent))] to-[rgb(var(--accent))]/80 shadow-[0_0_40px_rgb(var(--primary)/0.45)]">
-      <div className="absolute inset-0 rounded-[45%] bg-[repeating-linear-gradient(0deg,transparent_0_7px,rgb(0_0_0/0.18)_7px_8px)]" />
-      <span className="relative font-display text-[rgb(var(--text))] text-lg [writing-mode:vertical-rl] leading-none">{label}</span>
-    </div>
-    <span className="w-6 h-1.5 rounded-sm bg-[rgb(var(--secondary))]" />
-  </div>
+const botonPrincipal =
+  'inline-flex items-center justify-center gap-2 min-h-toque px-6 rounded-pildora border-2 border-acento-borde bg-acento text-sobre-acento text-precio font-bold foco-linterna hover:bg-acento-hover motion-safe:transition-colors duration-(--duracion-rapida)';
+const botonSecundario =
+  'inline-flex items-center justify-center gap-2 min-h-toque px-5 rounded-pildora border border-borde text-texto font-bold foco-linterna hover:bg-superficie-alta motion-safe:transition-colors duration-(--duracion-rapida)';
+
+/** Decorative kanji over a section title: large, on laca, so the soft tone keeps its contrast. */
+const Kanji: React.FC<{ children: string }> = ({ children }) => (
+  <p className="font-titulo font-semibold text-seccion text-texto-grande-suave tracking-[0.3em]" lang="ja" aria-hidden="true">
+    {children}
+  </p>
 );
 
 export const Home: React.FC = () => {
@@ -43,71 +43,64 @@ export const Home: React.FC = () => {
   // Waits for the menu so the layout above has settled before scrolling.
   useEffect(() => {
     if (loading || new URLSearchParams(window.location.search).get('ver') !== 'horario') return;
-    const id = setTimeout(() => visitRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const id = setTimeout(() => visitRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), 150);
     return () => clearTimeout(id);
   }, [loading]);
 
   const name = (d: MenuItem) => d.names[locale] || d.names.es;
   const desc = (d: MenuItem) => d.descriptions[locale] || d.descriptions.es;
-  const featured = dishes.find((d) => d.isNew) || dishes.find((d) => d.category === 'ramen');
+  const featured = dishes.find((d) => d.isNew) || dishes.find((d) => d.category === 'ramen' && d.imageUrl);
   const rituals = dishes.filter((d) => d.category === 'sharing').slice(0, 4);
   const mapsUrl = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
   const wa = `https://wa.me/${activeBranch.whatsapp || '573193978815'}?text=${encodeURIComponent(t('home.whatsappMsg'))}`;
-  const ig = `https://instagram.com/${activeBranch.instagram || 'kaonashi_co'}`;
+  const igUser = activeBranch.instagram || 'kaonashi_co';
+  const ig = `https://instagram.com/${igUser}`;
 
   return (
-    <div className="min-h-screen pb-20">
-      {/* Hero: the bathhouse at night */}
-      <section className="relative overflow-hidden border-b border-[rgb(var(--primary))]/10">
-        <div className="absolute inset-0 bg-koshi opacity-70 pointer-events-none" />
-        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[46rem] h-[30rem] lantern-glow opacity-60 pointer-events-none" />
-        <div className="absolute top-0 inset-x-0 h-2 noren-edge opacity-80" />
+    <div className="pb-seccion">
+      {/* Hero: a table in low light. The only amber fill on this screen is "See the menu". */}
+      <section className="px-margen pt-seccion lg:pt-24 pb-seccion">
+        <div className="max-w-3xl mx-auto text-center space-y-5">
+          <p className="text-nota font-bold">{t('home.heroEyebrow')}</p>
+          <Kanji>カオナシ</Kanji>
+          <h1 className="font-titulo font-semibold text-titulo lg:text-[3.5rem] text-balance">{t('home.heroTitle')}</h1>
+          <p className="max-w-[48ch] mx-auto text-pretty">{t('home.heroSubhead')}</p>
 
-        <div className="hidden md:flex absolute top-0 left-[8%] gap-10">
-          <Lantern label="灯" delay={0} />
-          <Lantern label="湯" delay={1.4} className="mt-6" />
-        </div>
-        <div className="hidden md:flex absolute top-0 right-[8%] gap-10">
-          <Lantern label="食" delay={0.8} className="mt-4" />
-          <Lantern label="心" delay={2.1} />
-        </div>
-
-        <div className="max-w-3xl mx-auto text-center relative z-10 px-4 pt-20 pb-20 md:pt-28 md:pb-24 space-y-6">
-          <p className="text-[11px] tracking-[0.35em] uppercase text-[rgb(var(--primary))]">{t('home.heroEyebrow')}</p>
-          <p className="font-display text-[rgb(var(--primary))] text-2xl tracking-[0.5em]">カオナシ</p>
-          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-tight">{t('home.heroTitle')}</h1>
-          <p className="text-[rgb(var(--muted))] text-base sm:text-lg max-w-xl mx-auto leading-relaxed">{t('home.heroSubhead')}</p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <Link href="/menu" className="w-full sm:w-auto px-8 py-3.5 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-sm rounded-full shadow-[0_0_30px_rgb(var(--primary)/0.35)] hover:brightness-110 transition flex items-center justify-center gap-2">
-              <Utensils size={18} /> {t('home.exploreMenu')}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+            <Link href="/menu" className={botonPrincipal}>
+              {t('home.exploreMenu')}
             </Link>
-            <Link href="/reservations" className="w-full sm:w-auto px-8 py-3.5 border border-[rgb(var(--primary))]/40 text-[rgb(var(--text))] font-bold text-sm rounded-full hover:bg-[rgb(var(--primary))]/10 transition flex items-center justify-center gap-2">
-              <Calendar size={18} /> {t('home.bookTable')}
+            <Link href="/reservations" className={botonSecundario}>
+              {t('home.bookTable')}
             </Link>
           </div>
 
-          <button onClick={() => visitRef.current?.scrollIntoView({ behavior: 'smooth' })} className="inline-flex items-center gap-2 text-xs text-[rgb(var(--muted))] hover:text-[rgb(var(--primary))] transition-colors">
-            <Clock size={13} /> {t('home.branchOpen')} · <MapPin size={13} /> {activeBranch.address}
-          </button>
+          <CocinaDescansa className="mt-bloque" />
         </div>
       </section>
 
-      {/* New in the kitchen */}
+      {/* New in the kitchen: the protagonist photo carries the one glow of the page */}
       {featured && (
-        <section className="max-w-5xl mx-auto px-4 pt-14">
-          <div className="card-lacquer rounded-3xl overflow-hidden grid md:grid-cols-2">
-            <DishArt dish={featured} size="lg" className="md:h-full rounded-none min-h-[14rem]" />
-            <div className="p-7 md:p-10 space-y-4">
-              <span className="text-xs uppercase tracking-widest text-[rgb(var(--accent))] font-bold flex items-center gap-1.5">
-                <Sparkles size={14} /> {t('home.omakaseExperience')}
-              </span>
-              <h2 className="font-display text-2xl md:text-3xl font-bold">{name(featured)}</h2>
-              <p className="text-sm text-[rgb(var(--muted))] leading-relaxed">{desc(featured)}</p>
-              <div className="flex items-center gap-4 pt-2">
-                <Price amountMinor={featured.price} className="text-xl font-bold text-[rgb(var(--primary))]" />
-                <Link href="/menu" className="px-5 py-2.5 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-semibold text-xs rounded-full hover:brightness-110 transition">
-                  {t('home.newDishCta')}
+        <section aria-labelledby="nuevo-titulo" className="px-margen">
+          <div className={`mx-auto grid gap-bloque md:items-center md:gap-12 ${featured.imageUrl ? 'max-w-5xl md:grid-cols-2' : 'max-w-2xl'}`}>
+            {/* Without a real photo there is no protagonist image: nothing is drawn in its place. */}
+            {featured.imageUrl && (
+              <div className="relative">
+                <div className="absolute inset-4 rounded-foto shadow-linterna motion-safe:animate-respirar" aria-hidden="true" />
+                <FotoPlato dish={featured} forma="ficha" className="relative" />
+              </div>
+            )}
+            <div className="space-y-4">
+              <p className="text-nota font-bold">{featured.isNew ? t('home.newDishLabel') : t('home.featuredLabel')}</p>
+              <h2 id="nuevo-titulo" className="font-titulo font-semibold text-seccion text-balance">
+                {name(featured)}
+              </h2>
+              <p className="max-w-[65ch] text-pretty">{desc(featured)}</p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+                <Price linterna amountMinor={featured.price} className="text-precio font-bold text-acento-texto" />
+                <Link href="/menu" className={botonSecundario}>
+                  {t('home.newDishCta')} <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -115,120 +108,120 @@ export const Home: React.FC = () => {
         </section>
       )}
 
-      {/* Shared rituals */}
-      <section className="max-w-5xl mx-auto px-4 pt-16 space-y-6">
-        <div className="flex items-end justify-between border-b border-[rgb(var(--primary))]/10 pb-4">
-          <div>
-            <p className="font-display text-[rgb(var(--primary))] text-sm">共の儀</p>
-            <h3 className="font-display text-2xl font-bold">{t('home.todaySpecials')}</h3>
-            <p className="text-xs text-[rgb(var(--muted))] mt-1">{t('home.todaySpecialsHint')}</p>
-          </div>
-          <Link href="/menu" className="text-xs text-[rgb(var(--primary))] hover:underline flex items-center gap-1 shrink-0">
-            {t('home.viewDishes')} <ArrowRight size={14} />
-          </Link>
-        </div>
+      {/* Shared rituals: a quiet list, easy to scan on a phone */}
+      <section aria-labelledby="rituales-titulo" className="px-margen mt-seccion lg:mt-24">
+        <div className="max-w-5xl mx-auto">
+          <Kanji>共の儀</Kanji>
+          <h2 id="rituales-titulo" className="font-titulo font-semibold text-seccion mt-1 text-balance">
+            {t('home.todaySpecials')}
+          </h2>
+          <p className="mt-2 max-w-[65ch]">{t('home.todaySpecialsHint')}</p>
 
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => <div key={i} className="h-64 bg-[rgb(var(--surface))] rounded-2xl animate-pulse" />)}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            {rituals.map((dish) => (
-              <div key={dish.id} className="card-lacquer rounded-2xl p-3 flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div className="relative">
-                    <DishArt dish={dish} size="sm" />
+          {loading ? (
+            <ul className="mt-bloque grid gap-4 md:grid-cols-2" aria-busy="true">
+              {[1, 2, 3, 4].map((i) => (
+                <li key={i} className="h-36 bg-superficie rounded-hoja" />
+              ))}
+            </ul>
+          ) : (
+            <ul className="mt-bloque grid gap-4 md:grid-cols-2">
+              {rituals.map((dish) => (
+                <li key={dish.id} className="bg-superficie rounded-hoja p-5 flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className="font-titulo font-semibold text-plato text-balance min-w-0">{name(dish)}</h3>
                     {dish.serves && (
-                      <span className="absolute top-2 left-2 bg-black/60 border border-[rgb(var(--primary))]/40 text-[rgb(var(--primary))] text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1">
-                        <Users size={10} /> {t('menu.serves', { n: dish.serves })}
+                      <span className="shrink-0 text-nota font-bold border border-borde rounded-pildora px-3 py-1">
+                        {t('menu.serves', { n: dish.serves })}
                       </span>
                     )}
                   </div>
-                  <h4 className="font-display text-sm font-bold px-1">{name(dish)}</h4>
-                  <p className="text-[11px] text-[rgb(var(--muted))] line-clamp-3 px-1">{desc(dish)}</p>
-                </div>
-                <div className="pt-3 mt-3 px-1 flex items-center justify-between border-t border-white/5">
-                  <Price amountMinor={dish.price} className="text-sm font-semibold" />
-                  <Link href="/menu" className="px-3 py-1.5 bg-[rgb(var(--secondary))] hover:bg-[rgb(var(--primary))] hover:text-[rgb(var(--on-primary))] text-xs font-semibold rounded-full transition-colors">
-                    {t('menu.customize')}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                  <p className="max-w-[65ch] line-clamp-3">{desc(dish)}</p>
+                  <Price linterna amountMinor={dish.price} className="mt-auto pt-1 text-precio font-bold text-acento-texto" />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Link href="/menu" className={`${botonSecundario} mt-bloque`}>
+            {t('home.ritualsLink')} <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
       </section>
 
       {/* Quality, not speed */}
-      <section className="max-w-3xl mx-auto px-4 pt-20 text-center space-y-4">
-        <p className="font-display text-[rgb(var(--primary))] tracking-[0.4em]">ゆっくり</p>
-        <h3 className="font-display text-2xl font-bold">{t('home.slowTitle')}</h3>
-        <p className="text-sm text-[rgb(var(--muted))] leading-relaxed">{t('home.slowBody')}</p>
+      <section aria-labelledby="calma-titulo" className="px-margen mt-seccion lg:mt-24">
+        <div className="max-w-2xl mx-auto text-center space-y-3">
+          <Kanji>ゆっくり</Kanji>
+          <h2 id="calma-titulo" className="font-titulo font-semibold text-seccion text-balance">
+            {t('home.slowTitle')}
+          </h2>
+          <p className="max-w-[55ch] mx-auto text-pretty">{t('home.slowBody')}</p>
+        </div>
       </section>
 
       {/* Visit us: the schedule lives on Google Maps */}
-      <section id="visitanos" ref={visitRef} className="max-w-5xl mx-auto px-4 pt-20 scroll-mt-24">
-        <div className="card-lacquer rounded-3xl p-7 md:p-10 grid md:grid-cols-2 gap-8 relative overflow-hidden">
-          <div className="absolute inset-0 bg-koshi opacity-40 pointer-events-none" />
-          <div className="space-y-4 relative">
-            <p className="font-display text-[rgb(var(--primary))] text-sm">リズム</p>
-            <h3 className="font-display text-2xl font-bold">{t('home.rhythmTitle')}</h3>
-            <p className="text-sm text-[rgb(var(--muted))] leading-relaxed">{t('home.rhythmBody')}</p>
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-3 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-sm rounded-full hover:brightness-110 transition">
-              <Clock size={16} /> {t('home.rhythmCta')}
-            </a>
+      <section
+        id="visitanos"
+        ref={visitRef}
+        aria-labelledby="visita-titulo"
+        className="px-margen mt-seccion lg:mt-24 scroll-mt-20"
+      >
+        <div className="max-w-5xl mx-auto">
+          <div className="bg-superficie rounded-hoja shadow-hoja p-6 md:p-10 grid gap-bloque md:grid-cols-2 md:gap-12">
+            <div className="space-y-4">
+              <h2 id="visita-titulo" className="font-titulo font-semibold text-seccion text-balance">
+                {t('home.rhythmTitle')}
+              </h2>
+              <p className="max-w-[50ch]">{t('home.rhythmBody')}</p>
+              <a href={mapsUrl} target="_blank" rel="noopener" className={botonSecundario}>
+                {t('home.rhythmCta')} <ExternalLink size={18} aria-hidden="true" />
+              </a>
+            </div>
+            <ul className="divide-y divide-divisor">
+              {[
+                { href: mapsUrl, icon: MapPin, title: activeBranch.address, hint: t('home.howToArrive') },
+                { href: wa, icon: MessageCircle, title: activeBranch.phone || '319 397 8815', hint: t('home.whatsapp') },
+                { href: ig, icon: Instagram, title: `@${igUser}`, hint: t('home.instagram') },
+              ].map(({ href, icon: Icon, title, hint }) => (
+                <li key={hint}>
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-start gap-4 py-4 min-h-toque foco-linterna rounded-campo group">
+                    <Icon size={22} className="shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                      <span className="block font-bold group-hover:underline underline-offset-4">{title}</span>
+                      <span className="block text-nota">{hint}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="space-y-4 text-sm relative">
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 group">
-              <MapPin size={18} className="text-[rgb(var(--primary))] mt-0.5 shrink-0" />
-              <span>
-                <span className="block font-semibold group-hover:text-[rgb(var(--primary))] transition-colors">{activeBranch.address}</span>
-                <span className="text-xs text-[rgb(var(--muted))]">{t('home.howToArrive')} ↗</span>
-              </span>
-            </a>
-            <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 group">
-              <MessageCircle size={18} className="text-[rgb(var(--jade))] mt-0.5 shrink-0" />
-              <span>
-                <span className="block font-semibold group-hover:text-[rgb(var(--primary))] transition-colors">{activeBranch.phone || '319 397 8815'}</span>
-                <span className="text-xs text-[rgb(var(--muted))]">{t('home.whatsapp')}</span>
-              </span>
-            </a>
-            <a href={ig} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 group">
-              <Instagram size={18} className="text-[rgb(var(--accent))] mt-0.5 shrink-0" />
-              <span>
-                <span className="block font-semibold group-hover:text-[rgb(var(--primary))] transition-colors">@{activeBranch.instagram || 'kaonashi_co'}</span>
-                <span className="text-xs text-[rgb(var(--muted))]">{t('home.instagram')}</span>
-              </span>
-            </a>
-          </div>
-        </div>
 
-        <div className="grid md:grid-cols-2 gap-4 mt-4">
-          <div className="card-lacquer rounded-2xl p-5 flex gap-3">
-            <Truck size={20} className="text-[rgb(var(--primary))] shrink-0 mt-0.5" />
-            <div>
-              <h4 className="font-display font-bold text-sm">{t('home.deliveryTitle')}</h4>
-              <p className="text-xs text-[rgb(var(--muted))] leading-relaxed mt-1">{t('home.deliveryBody')}</p>
-            </div>
-          </div>
-          <div className="card-lacquer rounded-2xl p-5 flex gap-3">
-            <Wallet size={20} className="text-[rgb(var(--primary))] shrink-0 mt-0.5" />
-            <div>
-              <h4 className="font-display font-bold text-sm">{t('home.cardTitle')}</h4>
-              <p className="text-xs text-[rgb(var(--muted))] leading-relaxed mt-1">{t('home.cardBody')}</p>
-            </div>
+          <div className="grid gap-4 md:grid-cols-2 mt-4">
+            {[
+              { icon: Truck, title: t('home.deliveryTitle'), body: t('home.deliveryBody') },
+              { icon: Wallet, title: t('home.cardTitle'), body: t('home.cardBody') },
+            ].map(({ icon: Icon, title, body }) => (
+              <div key={title} className="bg-superficie rounded-hoja p-5 flex gap-4">
+                <Icon size={22} className="shrink-0 mt-1" aria-hidden="true" />
+                <div>
+                  <h3 className="font-titulo font-semibold text-plato">{title}</h3>
+                  <p className="mt-1 max-w-[60ch]">{body}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* Closing, as the printed menu does */}
-      <section className="max-w-2xl mx-auto px-4 pt-20 text-center space-y-4">
-        <p className="font-display text-xl md:text-2xl leading-relaxed">“{t('home.careQuote')}”</p>
-        <p className="text-sm text-[rgb(var(--muted))] leading-relaxed">{t('home.careQuestion')}</p>
-        <a href={ig} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs text-[rgb(var(--primary))] hover:underline">
-          <Instagram size={14} /> @{activeBranch.instagram || 'kaonashi_co'}
-        </a>
+      <section className="px-margen mt-seccion lg:mt-24">
+        <figure className="max-w-2xl mx-auto text-center space-y-4">
+          <blockquote className="font-titulo font-semibold text-seccion text-balance">“{t('home.careQuote')}”</blockquote>
+          <figcaption className="max-w-[55ch] mx-auto text-pretty">{t('home.careQuestion')}</figcaption>
+          <a href={ig} target="_blank" rel="noopener noreferrer" className={botonSecundario}>
+            <Instagram size={18} aria-hidden="true" /> @{igUser}
+          </a>
+        </figure>
       </section>
     </div>
   );

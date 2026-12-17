@@ -2,7 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Mail, ArrowLeft, Inbox } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { LanguageSwitcherInline } from '../../components/LanguageSwitcherInline';
+import { Locale } from '../../lib/types';
+import { botonPrincipal, botonSecundario, campo, etiqueta, enlace, hoja, Mensaje } from '../../components/linterna';
+
+const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
+  { value: 'es', label: 'ES', lang: 'es' },
+  { value: 'en', label: 'EN', lang: 'en' },
+  { value: 'ja', label: '日本語', lang: 'ja' },
+];
 
 declare global {
   interface Window {
@@ -27,7 +34,7 @@ const GoogleG = () => (
 /** /account/login (step 1) and /account/verify (step 2). Step 2 only renders with a live challenge. */
 export const CustomerLogin: React.FC<{ step: 'login' | 'verify' }> = ({ step }) => {
   const [, setLocation] = useLocation();
-  const { t, config, session, sessionLoaded, refreshSession, showNotification, logout, locale } = useApp();
+  const { t, config, session, sessionLoaded, refreshSession, showNotification, logout, locale, setLocale } = useApp();
   const errorKey = (code?: string) =>
     code === 'EMAIL_INVALID' ? 'emailInvalid' : code === 'EMAIL_SEND_FAILED' ? 'emailSendFailed' : code === 'EMAIL_NOT_CONFIGURED' ? 'emailNotConfigured' : code === 'RATE_LIMITED' ? 'tooManyAttempts' : 'networkError';
   const returnTo = safeReturnTo(new URLSearchParams(window.location.search).get('returnTo'), '/account');
@@ -160,8 +167,7 @@ export const CustomerLogin: React.FC<{ step: 'login' | 'verify' }> = ({ step }) 
     }
   };
 
-  const card = 'bg-[rgb(var(--surface))] border border-white/10 rounded-2xl p-6 space-y-5 shadow-xl';
-  const input = 'w-full bg-[rgb(var(--background))] border border-white/10 rounded-xl px-3 py-3 text-sm text-[rgb(var(--text))] focus:outline-none focus:border-[rgb(var(--primary))]';
+  const card = `${hoja} shadow-hoja p-6 space-y-5`;
   const cooldown = challenge ? Math.max(0, 30 - Math.floor((now - new Date(challenge.lastSentAt).getTime()) / 1000)) : 0;
   const expiresIn = challenge ? Math.max(0, Math.floor((new Date(challenge.expiresAt).getTime() - now) / 1000)) : 0;
 
@@ -169,115 +175,204 @@ export const CustomerLogin: React.FC<{ step: 'login' | 'verify' }> = ({ step }) 
   if (sessionLoaded && session?.kind === 'staff') {
     body = (
       <div className={card}>
-        <p className="text-sm text-[rgb(var(--text))]">{t('auth.staffSessionOnCustomer')}</p>
-        <button onClick={logout} className="w-full min-h-[44px] rounded-xl bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-sm">{t('auth.signOut')}</button>
+        <p>{t('auth.staffSessionOnCustomer')}</p>
+        <button type="button" onClick={logout} className={`${botonSecundario} w-full`}>
+          {t('auth.signOut')}
+        </button>
       </div>
     );
   } else if (step === 'verify') {
-    body = checking || !challenge ? (
-      <div className={card}><p className="text-sm text-[rgb(var(--muted))]">{t('auth.checking')}</p></div>
-    ) : (
-      <div className={card}>
-        <div className="space-y-1">
-          <h1 className="font-display text-lg font-bold text-[rgb(var(--text))]">{t('auth.verifyTitle')}</h1>
-          <p className="text-xs text-[rgb(var(--muted))]">{t('auth.verifySubtitle', { email: challenge.maskedEmail })}</p>
+    body =
+      checking || !challenge ? (
+        <div className={card} role="status">
+          <p>{t('auth.checking')}</p>
         </div>
-        {challenge.simulatedCode && (
-          <div className="rounded-xl border border-dashed border-[rgb(var(--primary))]/60 bg-[rgb(var(--primary))]/10 p-3 space-y-1" aria-live="polite">
-            <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-[rgb(var(--primary))]"><Inbox size={13} />{t('auth.simulatedMailbox')}</div>
-            <p className="text-[11px] text-[rgb(var(--muted))]">{t('auth.simulatedMailboxHint')}</p>
-            <p className="font-mono text-2xl tracking-[0.4em] text-[rgb(var(--text))]" data-testid="simulated-code">{challenge.simulatedCode}</p>
+      ) : (
+        <div className={card}>
+          <div className="space-y-2">
+            <h1 className="font-titulo font-semibold text-seccion text-balance">{t('auth.verifyTitle')}</h1>
+            <p className="break-words">{t('auth.verifySubtitle', { email: challenge.maskedEmail })}</p>
           </div>
-        )}
-        <form onSubmit={verify} className="space-y-3">
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[rgb(var(--muted))]">{t('auth.code')}</span>
-            <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
-              className={`${input} font-mono text-xl tracking-[0.5em] text-center`} aria-describedby="code-help" />
-          </label>
-          <p id="code-help" className="text-[11px] text-[rgb(var(--muted))] flex justify-between">
-            <span>{t('auth.attemptsLeft', { n: challenge.attemptsLeft })}</span>
-            <span className="font-mono">{Math.floor(expiresIn / 60)}:{String(expiresIn % 60).padStart(2, '0')}</span>
-          </p>
-          {error && <p role="alert" className="text-xs text-[rgb(var(--accent))]">{t(`auth.${error}`, errorParams)}</p>}
-          <button disabled={pending || code.length !== 6} className="w-full min-h-[44px] rounded-xl bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-sm disabled:opacity-50">{t('auth.verify')}</button>
-        </form>
-        <div className="flex justify-between text-xs">
-          <Link href={`/account/login?returnTo=${encodeURIComponent(returnTo)}`} className="text-[rgb(var(--muted))] hover:text-[rgb(var(--text))] flex items-center gap-1"><ArrowLeft size={12} />{t('auth.useOtherEmail')}</Link>
-          <button type="button" onClick={resend} disabled={pending || cooldown > 0 || challenge.resendsLeft <= 0} className="text-[rgb(var(--primary))] disabled:text-[rgb(var(--muted))]">
-            {cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.resend')}
-          </button>
+          {challenge.simulatedCode && (
+            <div className="rounded-hoja border border-dashed border-borde bg-superficie-alta p-4 space-y-1" aria-live="polite">
+              <p className="flex items-center gap-2 text-nota font-bold">
+                <Inbox size={18} aria-hidden="true" />
+                {t('auth.simulatedMailbox')}
+              </p>
+              <p className="text-nota">{t('auth.simulatedMailboxHint')}</p>
+              <p className="text-seccion font-bold tabular-nums tracking-[0.4em]" data-testid="simulated-code" translate="no">
+                {challenge.simulatedCode}
+              </p>
+            </div>
+          )}
+          <form onSubmit={verify} className="space-y-3">
+            <div>
+              <label htmlFor="otp-codigo" className={etiqueta}>
+                {t('auth.code')}
+              </label>
+              <input
+                id="otp-codigo"
+                name="codigo"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                spellCheck={false}
+                maxLength={6}
+                data-autofoco
+                autoFocus
+                className={`${campo} text-seccion font-bold tabular-nums tracking-[0.5em] text-center`}
+                aria-describedby="code-help"
+              />
+            </div>
+            <p id="code-help" className="text-nota flex justify-between gap-3">
+              <span>{t('auth.attemptsLeft', { n: challenge.attemptsLeft })}</span>
+              <span className="tabular-nums">
+                {Math.floor(expiresIn / 60)}:{String(expiresIn % 60).padStart(2, '0')}
+              </span>
+            </p>
+            {error && <Mensaje tipo="error">{t(`auth.${error}`, errorParams)}</Mensaje>}
+            <button type="submit" disabled={pending || code.length !== 6} className={`${botonPrincipal} w-full`}>
+              {t('auth.verify')}
+            </button>
+          </form>
+          <div className="flex flex-wrap justify-between gap-2">
+            <Link href={`/account/login?returnTo=${encodeURIComponent(returnTo)}`} className={`${enlace} inline-flex items-center gap-1.5 min-h-toque`}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              {t('auth.useOtherEmail')}
+            </Link>
+            <button
+              type="button"
+              onClick={resend}
+              disabled={pending || cooldown > 0 || challenge.resendsLeft <= 0}
+              className={`${enlace} min-h-toque disabled:no-underline disabled:font-medium disabled:cursor-not-allowed tabular-nums`}
+            >
+              {cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.resend')}
+            </button>
+          </div>
         </div>
-      </div>
-    );
+      );
   } else {
     body = (
       <div className={card}>
-        <div className="space-y-1">
-          <h1 className="font-display text-lg font-bold text-[rgb(var(--text))]">{t('auth.customerTitle')}</h1>
-          <p className="text-xs text-[rgb(var(--muted))]">{t('auth.customerSubtitle')}</p>
+        <div className="space-y-2">
+          <h1 className="font-titulo font-semibold text-seccion text-balance">{t('auth.customerTitle')}</h1>
+          <p>{t('auth.customerSubtitle')}</p>
         </div>
 
         {config?.googleClientId ? (
-          <div ref={googleDiv} className="flex justify-center min-h-[44px]" />
+          <div ref={googleDiv} className="flex justify-center min-h-toque" />
         ) : config?.demoMode ? (
           chooser ? (
-            <div className="space-y-2 rounded-xl border border-white/10 p-3">
-              <p className="text-[11px] font-semibold text-[rgb(var(--muted))]">{t('auth.chooseAccount')}</p>
-              {[{ id: 'a' as const, name: 'Mia Larsson', email: 'mia_guest@example.com' }, { id: 'b' as const, name: 'Kenji Tanaka', email: 'kenji.tanaka@example.com' }].map((p) => (
-                <button key={p.id} onClick={() => simulatedGoogle(p.id)} disabled={pending} className="w-full text-left min-h-[44px] px-3 rounded-lg hover:bg-white/5 border border-white/5">
-                  <span className="block text-sm text-[rgb(var(--text))]">{p.name}</span>
-                  <span className="block text-[11px] text-[rgb(var(--muted))]">{p.email}</span>
+            <fieldset className="space-y-2 rounded-hoja border border-divisor p-3">
+              <legend className="px-1 text-nota font-bold">{t('auth.chooseAccount')}</legend>
+              {[
+                { id: 'a' as const, name: 'Mia Larsson', email: 'mia_guest@example.com' },
+                { id: 'b' as const, name: 'Kenji Tanaka', email: 'kenji.tanaka@example.com' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => simulatedGoogle(p.id)}
+                  disabled={pending}
+                  className="w-full text-left min-h-toque px-3 py-2 rounded-campo border border-divisor hover:bg-superficie-alta foco-linterna"
+                >
+                  <span className="block font-bold">{p.name}</span>
+                  <span className="block text-nota">{p.email}</span>
                 </button>
               ))}
-            </div>
+            </fieldset>
           ) : (
-            <button onClick={() => setChooser(true)} className="w-full min-h-[44px] rounded-full bg-white text-[#1f1f1f] font-semibold text-sm flex items-center justify-center gap-2">
+            <button type="button" onClick={() => setChooser(true)} className={`${botonSecundario} w-full`}>
               <GoogleG /> {t('auth.googleSimulated')}
             </button>
           )
         ) : (
-          <button disabled className="w-full min-h-[44px] rounded-full bg-white/40 text-[#1f1f1f] font-semibold text-sm flex items-center justify-center gap-2" title={t('auth.googleUnavailable')}>
+          <button type="button" disabled className={`${botonSecundario} w-full`} aria-describedby="google-nota">
             <GoogleG /> {t('auth.continueGoogle')}
           </button>
         )}
-        {!config?.googleClientId && !config?.demoMode && <p className="text-[11px] text-[rgb(var(--muted))]">{t('auth.googleUnavailable')}</p>}
+        {!config?.googleClientId && !config?.demoMode && (
+          <p id="google-nota" className="text-nota">
+            {t('auth.googleUnavailable')}
+          </p>
+        )}
 
-        <div className="flex items-center gap-3 text-[11px] text-[rgb(var(--muted))]"><span className="h-px flex-1 bg-white/10" />{t('auth.or')}<span className="h-px flex-1 bg-white/10" /></div>
+        <div className="flex items-center gap-3 text-nota" aria-hidden="true">
+          <span className="h-px flex-1 bg-divisor" />
+          {t('auth.or')}
+          <span className="h-px flex-1 bg-divisor" />
+        </div>
 
         <form onSubmit={sendCode} className="space-y-3" noValidate>
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[rgb(var(--muted))]">{t('auth.email')}</span>
+          <div>
+            <label htmlFor="login-correo" className={etiqueta}>
+              {t('auth.email')}
+            </label>
             <div className="relative">
-              <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[rgb(var(--muted))]" />
-              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${input} pl-9`} />
+              <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input
+                id="login-correo"
+                name="email"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@correo.com…"
+                className={`${campo} pl-11`}
+              />
             </div>
-          </label>
-          {error && <p role="alert" className="text-xs text-[rgb(var(--accent))]">{t(`auth.${error}`)}</p>}
-          <button disabled={pending} className="w-full min-h-[44px] rounded-xl bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-sm disabled:opacity-50">
+          </div>
+          {error && <Mensaje tipo="error">{t(`auth.${error}`)}</Mensaje>}
+          <button type="submit" disabled={pending} className={`${botonPrincipal} w-full`}>
             {pending ? t('auth.sending') : t('auth.sendCode')}
           </button>
         </form>
-        <p className="text-[11px] text-[rgb(var(--muted))]">
+        <p className="text-nota">
           {t('auth.termsNotice')}{' '}
-          <Link href="/legal/terms" className="underline hover:text-[rgb(var(--text))]">{t('auth.terms')}</Link>
+          <Link href="/legal/terms" className={enlace}>
+            {t('auth.terms')}
+          </Link>
           {' · '}
-          <Link href="/legal/privacy" className="underline hover:text-[rgb(var(--text))]">{t('auth.privacy')}</Link>
+          <Link href="/legal/privacy" className={enlace}>
+            {t('auth.privacy')}
+          </Link>
         </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-[rgb(var(--background))]">
+    <main id="contenido" className="flex-1 flex items-center justify-center px-margen py-seccion">
       <div className="w-full max-w-sm space-y-6">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="font-display text-xl font-bold text-[rgb(var(--text))]">KAONASHI <span className="text-[rgb(var(--primary))]">顔</span></Link>
-          <LanguageSwitcherInline />
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className="inline-flex items-baseline gap-2 min-h-toque foco-linterna rounded-campo" translate="no">
+            <span className="font-titulo font-semibold text-plato">Kaonashi</span>
+            <span className="font-titulo text-nota" lang="ja">
+              カオナシ
+            </span>
+          </Link>
+          <div>
+            <label className="sr-only" htmlFor="login-idioma">
+              {t('nav.language')}
+            </label>
+            <select id="login-idioma" value={locale} onChange={(e) => setLocale(e.target.value as Locale)} className={`${campo} w-auto`}>
+              {IDIOMAS.map((i) => (
+                <option key={i.value} value={i.value} lang={i.lang}>
+                  {i.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         {body}
-        <p className="text-center text-xs"><Link href="/login" className="text-[rgb(var(--muted))] hover:text-[rgb(var(--text))]">{t('auth.staffLink')}</Link></p>
+        <p className="text-center">
+          <Link href="/login" className={`${enlace} inline-flex items-center min-h-toque text-nota`}>
+            {t('auth.staffLink')}
+          </Link>
+        </p>
       </div>
-    </div>
+    </main>
   );
 };

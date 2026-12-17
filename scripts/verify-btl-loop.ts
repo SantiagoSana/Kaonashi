@@ -1,14 +1,68 @@
-// KAONASHI — headless check of the BTL core loop against a RUNNING instance (§15 item 8, §16 #39).
+// KAONASHI — headless check of the BTL core loop (§15 item 8, §16 #39).
 // Every assertion reads the live API; nothing is compared against a static file.
-//   APP_BASE_URL=http://localhost:3000 npx tsx scripts/verify-btl-loop.ts
+//
+//   npm run verify
+//     Starts the API in this process on a throw-away in-memory database (PGlite) with the real
+//     `kaonashi` seed profile, creates its own campaign, QR and coupons, runs the checks and
+//     discards everything when it ends. Nothing is written to .data/pglite or to Neon.
+//
+//   APP_BASE_URL=https://... npm run verify
+//     Runs against an existing instance. That instance must already have an active campaign
+//     with a QR to a landing page and the CAP5-TEST coupon (the demo-academico seed has them):
+//     the API has no endpoint to create campaigns or coupons, so the script cannot add them there.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import type { AddressInfo } from 'node:net';
 
-const BASE = process.env.APP_BASE_URL || 'http://localhost:3000';
+const EXTERNAL = Boolean(process.env.APP_BASE_URL);
+let BASE = process.env.APP_BASE_URL || '';
 const STAFF_USER = process.env.VERIFY_STAFF_USER || 'kaonashi_sysmaster';
 const STAFF_PASS = process.env.VERIFY_STAFF_PASS || 'KaonashiMaster2026!';
 // Each run looks like a different client so rate limits from earlier runs don't interfere.
 const FAKE_IP = `10.${crypto.randomInt(255)}.${crypto.randomInt(255)}.${crypto.randomInt(255)}`;
+
+interface Fixtures {
+  capCode: string;
+}
+
+/** In-process API on a temporary in-memory database, with this run's own campaign and coupons. */
+async function startTemporaryInstance(): Promise<Fixtures & { close: () => void }> {
+  // Never touch a real database from here: no Neon URL, no on-disk PGlite.
+  delete process.env.DATABASE_URL;
+  delete process.env.POSTGRES_URL;
+  process.env.PGLITE_DIR = 'memory';
+  process.env.SEED_PROFILE = 'kaonashi';
+  process.env.APP_ENV = 'development';
+  const { getStore } = await import('../src/server/store');
+  const { createApp } = await import('../src/server/app');
+  const store = await getStore();
+  const app = await createApp();
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((r) => server.once('listening', () => r()));
+  BASE = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+  const tag = crypto.randomBytes(3).toString('hex').toUpperCase();
+  const now = new Date();
+  const iso = now.toISOString();
+  const end = new Date(now.getTime() + 30 * 86400000).toISOString();
+  const campaignId = `camp_verify_${tag.toLowerCase()}`;
+  await store.campaigns.create({
+    id: campaignId, name: `Verificación ${tag}`, slug: `verificacion-${tag.toLowerCase()}`, objective: 'lead_gen', status: 'active',
+    startDate: iso, endDate: end, budgetMinor: 100000, branchIds: ['branch_central'], languages: ['es'], fallbackDestination: '/menu',
+    targetKpis: { scans: 10, leads: 5, orders: 5, roas: 2 }, targetCostPerOrder: 5000, floorCostPerOrder: 10000, createdAt: iso, updatedAt: iso,
+  } as any);
+  const coupon = (id: string, code: string, extra: Record<string, unknown>) =>
+    store.coupons.create({
+      id, code, campaignId, type: 'percent', value: 1000, minSubtotalMinor: 0, perCustomerLimit: 1, totalCap: 100, redeemedCount: 0,
+      validFrom: iso, validTo: end, channels: ['online', 'in_person'], orderTypes: ['dine_in', 'takeaway', 'delivery'],
+      stackable: false, stacksWithLoyalty: false, firstOrderOnly: false, requiresLead: true, status: 'active', ...extra,
+    } as any);
+  await coupon(`coup_verify_${tag.toLowerCase()}`, `VERIFY-${tag}`, {});
+  const capCode = `CAP5-${tag}`;
+  await coupon(`coup_cap5_${tag.toLowerCase()}`, capCode, { campaignId: undefined, totalCap: 5, perCustomerLimit: 100, requiresLead: false });
+  console.log(`Temporary in-memory database (profile kaonashi): campaign ${campaignId}, coupons VERIFY-${tag} and ${capCode}`);
+  return { capCode, close: () => server.close() };
+}
 
 class Client {
   jar = new Map<string, string>();
@@ -43,6 +97,8 @@ const step = (n: number, msg: string) => console.log(`${n}. ${msg}`);
 const ok = (msg: string) => console.log(`   ✓ ${msg}`);
 
 async function main() {
+  const temp = EXTERNAL ? null : await startTemporaryInstance();
+  const capCode = temp?.capCode || 'CAP5-TEST';
   console.log(`Kaonashi BTL loop verification → ${BASE}`);
   const staff = new Client(`10.250.${crypto.randomInt(255)}.${crypto.randomInt(255)}`);
   const login = await staff.json('/api/auth/staff-login', { method: 'POST', json: { username: STAFF_USER, password: STAFF_PASS } });
@@ -50,11 +106,17 @@ async function main() {
 
   const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   const btlBefore = (await staff.json(`/api/admin/analytics/btl?from=${today}&to=${today}`)).body;
+  if (temp) {
+    // The QR goes through the real staff endpoint, so its signature uses this instance's secret.
+    const own = (await staff.json('/api/campaigns')).body.campaigns.find((c: any) => c.id.startsWith('camp_verify_'));
+    const gen = await staff.json('/api/qr/generate', { method: 'POST', json: { campaignId: own.id, destination: `/c/${own.slug}`, label: 'Verificación', unitsPrinted: 10, unitCostMinor: 100 } });
+    assert.equal(gen.status, 200, `QR generation failed: ${JSON.stringify(gen.body)}`);
+  }
   const campaigns = (await staff.json('/api/campaigns')).body;
   // The QR of an ended campaign rightly falls back to the menu: scan one whose campaign is still running.
   const running = new Set(campaigns.campaigns.filter((c: any) => c.status === 'active' && new Date(c.endDate).getTime() > Date.now()).map((c: any) => c.id));
   const qr = campaigns.qrCodes.find((q: any) => q.status === 'active' && running.has(q.campaignId) && q.destination.startsWith('/c/'));
-  assert.ok(qr, 'no active QR pointing to a landing page');
+  assert.ok(qr, 'no active QR pointing to a landing page (against APP_BASE_URL this needs the demo-academico seed; without APP_BASE_URL the script creates its own)');
   const camp = campaigns.campaigns.find((c: any) => c.id === qr.campaignId);
   const coupon = campaigns.coupons.find((c: any) => c.campaignId === camp.id);
 
@@ -101,7 +163,7 @@ async function main() {
   const expectedGross = pick.reduce((a: number, m: any) => a + m.price * 2, 0);
   const order = await guest.json('/api/orders', {
     method: 'POST',
-    json: { items, type: 'takeaway', paymentMethod: 'stripe', appliedCouponCode: coupon.code, guestInfo: { name: 'Verificador', phone: `30${crypto.randomInt(10000000, 99999999)}`, email: '' }, totalMinor: 1 },
+    json: { items, type: 'takeaway', paymentMethod: 'cash', appliedCouponCode: coupon.code, guestInfo: { name: 'Verificador', phone: `30${crypto.randomInt(10000000, 99999999)}`, email: '' }, totalMinor: 1 },
   });
   assert.equal(order.status, 200, JSON.stringify(order.body));
   const o = order.body.order;
@@ -141,10 +203,10 @@ async function main() {
   ok('pending_confirmation with tableSource=manual');
 
   // 8. Concurrency: totalCap = 5 under 20 parallel redemptions
-  step(8, 'Twenty concurrent redemptions of CAP5-TEST (totalCap 5)');
-  const before = (await staff.json('/api/campaigns')).body.coupons.find((c: any) => c.code === 'CAP5-TEST');
+  step(8, `Twenty concurrent redemptions of ${capCode} (totalCap 5)`);
+  const before = (await staff.json('/api/campaigns')).body.coupons.find((c: any) => c.code === capCode);
   if (before && before.redeemedCount === 0) {
-    const results = await Promise.all(Array.from({ length: 20 }, (_, i) => staff.json('/api/coupons/redeem-in-person', { method: 'POST', json: { code: 'CAP5-TEST', billAmountMinor: 50000 + i } })));
+    const results = await Promise.all(Array.from({ length: 20 }, (_, i) => staff.json('/api/coupons/redeem-in-person', { method: 'POST', json: { code: capCode, billAmountMinor: 50000 + i } })));
     const wins = results.filter((r) => r.status === 200).length;
     assert.equal(wins, 5, `expected exactly 5 successes, got ${wins}`);
     ok('exactly 5 succeeded');
@@ -180,9 +242,14 @@ async function main() {
   ok('reception → 403 on prices and analytics; anonymous → 401 on exports');
 
   console.log('\nALL CHECKS PASSED');
+  if (temp) console.log('(the temporary database is discarded now)');
 }
 
-main().catch((err) => {
-  console.error('\nFAILED:', err?.message || err);
-  process.exit(1);
-});
+main().then(
+  // The in-memory database and the server's timers would keep the process alive.
+  () => process.exit(0),
+  (err) => {
+    console.error('\nFAILED:', err?.message || err);
+    process.exit(1);
+  }
+);

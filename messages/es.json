@@ -7,13 +7,21 @@
     "orders": "Pedidos",
     "account": "Mi Cuenta",
     "admin": "Administración",
-    "signIn": "Iniciar Sesión",
+    "signIn": "Iniciar sesión",
     "signOut": "Cerrar Sesión",
     "branch": "Sede",
     "cart": "Carrito",
     "staffPortal": "Acceso Staff",
     "visit": "Visítanos",
-    "tagline": "Eres lo que comes"
+    "tagline": "Eres lo que comes",
+    "mainLabel": "Navegación principal",
+    "skip": "Saltar al contenido",
+    "cartOpen": "Ver tu pedido",
+    "cartCount": "Ver tu pedido ({n})",
+    "language": "Idioma",
+    "yourAccount": "Tu cuenta",
+    "cookieBlocked": "Este navegador bloquea las cookies dentro del marco. Abre la app en una pestaña nueva para guardar tu sesión.",
+    "openNewTab": "Abrir en una pestaña nueva"
   },
   "home": {
     "heroTitle": "Eres lo que comes",
@@ -45,12 +53,15 @@
     "deliveryTitle": "Entregas",
     "deliveryBody": "Hasta 800 m entregamos nosotros por $2.000. Más lejos, viaja con Uber Envíos (sin efectivo). Siempre en la entrada principal de tu edificio o conjunto.",
     "cardTitle": "Pagos",
-    "cardBody": "Efectivo, transferencia por QR o tarjeta. Con tarjeta hay un ajuste del 4 % para mantener el equilibrio de nuestra experiencia."
+    "cardBody": "Efectivo, transferencia por QR o tarjeta. Con tarjeta hay un ajuste del 4 % para mantener el equilibrio de nuestra experiencia.",
+    "newDishLabel": "Recién salido de la cocina",
+    "ritualsLink": "Ver los rituales en la carta",
+    "featuredLabel": "De nuestra cocina"
   },
   "menu": {
     "title": "La carta",
     "subtitle": "Cada nombre guarda una película. Cada plato se cocina con calma.",
-    "searchPlaceholder": "Busca un plato, un personaje o un ingrediente…",
+    "searchPlaceholder": "Ramen, Chihiro, camarón…",
     "all": "Todo",
     "drinks": "Bebidas",
     "filters": "Filtros",
@@ -92,11 +103,21 @@
     "addAnyway": "Agregar de todos modos",
     "priceAsc": "Menor precio",
     "priceDesc": "Mayor precio",
-    "soldOutToday": "Agotado hoy"
+    "soldOutToday": "Agotado hoy",
+    "close": "Cerrar",
+    "added": "Agregado a tu pedido",
+    "searchLabel": "Buscar en la carta",
+    "sectionsLabel": "Secciones de la carta",
+    "spicy": "Picante",
+    "addNamed": "Agregar {name}",
+    "chooseNamed": "Elegir opciones de {name}",
+    "noResults": "No encontramos platos con esa búsqueda. Prueba con otra palabra.",
+    "clearFilters": "Quitar filtros",
+    "choicesTitle": "Tus opciones"
   },
   "cart": {
     "title": "Tu pedido",
-    "empty": "Tu pedido está vacío",
+    "empty": "Tu pedido está vacío. La carta te espera.",
     "emptyCta": "Ver la carta",
     "subtotal": "Subtotal",
     "discount": "Descuento",
@@ -109,11 +130,16 @@
     "deliveryFee": "Entrega cercana (hasta 800 m)",
     "serviceCharge": "Servicio",
     "total": "Total a pagar",
-    "checkout": "Continuar",
+    "checkout": "Ir al pago",
     "savings": "Ahorro total",
     "pointsEarned": "Sumarás {points} puntos Kaonashi",
     "giftItem": "Cortesía de la casa",
-    "remove": "Eliminar"
+    "remove": "Eliminar",
+    "less": "Quitar uno de {name}",
+    "more": "Agregar uno de {name}",
+    "removeNamed": "Quitar {name} del pedido",
+    "couponLabel": "Código de beneficio",
+    "quantity": "Cantidad"
   },
   "checkout": {
     "title": "Tu pedido",
@@ -225,13 +251,23 @@
     "st_delivered": "Entregado",
     "st_completed": "Completado",
     "st_cancelled": "Cancelado",
-    "st_refunded": "Reembolsado"
+    "st_refunded": "Reembolsado",
+    "loading": "Buscando tu pedido…",
+    "notFound": "No encontramos ese pedido",
+    "notFoundBody": "Revisa el enlace que te enviamos o escríbenos por WhatsApp.",
+    "backToMenu": "Volver a la carta",
+    "stageReady": "Listo para recoger",
+    "now": "Ahora mismo",
+    "detail": "Lo que pediste",
+    "discountApplied": "Con beneficio",
+    "stepsLabel": "Etapas de tu pedido",
+    "done": "Hecho"
   },
   "landing": {
     "welcomeTitle": "Bienvenido a Kaonashi",
     "claimOffer": "Recibir el detalle",
-    "copyCode": "Copiar Código",
-    "codeCopied": "¡Código Copiado!",
+    "copyCode": "Copiar código",
+    "codeCopied": "Código copiado",
     "howItWorks": "Así funciona",
     "step1": "1. Escanea",
     "step1Desc": "Encontraste este código en una de nuestras piezas.",
@@ -248,7 +284,18 @@
     "marketingConsent": "Quiero recibir, de vez en cuando, noticias de la cocina",
     "claimCta": "Guardar mi detalle",
     "orderNowCta": "Ver la carta",
-    "offerEndsIn": "Disponible hasta:"
+    "offerEndsIn": "Disponible hasta:",
+    "badge": "Un detalle de la casa",
+    "heroBody": "Gracias por llegar hasta aquí. Guárdalo para tu próxima visita o tu próximo pedido.",
+    "offerPercent": "{n} % en tu pedido",
+    "offerFree": "{dish} de cortesía",
+    "offerGeneric": "Un detalle de la casa",
+    "linked": "Guardado en tu billetera",
+    "namePlaceholder": "Tu nombre…",
+    "contactPlaceholder": "ana@correo.com o 300 123 4567…",
+    "sending": "Guardando…",
+    "omikujiCta": "¿Prefieres dejarlo a la suerte? Saca un omikuji",
+    "codeLabel": "Tu código"
   },
   "kds": {
     "title": "Cocina (KDS)",
@@ -281,7 +328,6 @@
     "qr": "Generador de QR",
     "analytics": "Analítica de Embudo",
     "redeem": "Canje en el local",
-    "branding": "Apariencia",
     "audit": "Auditoría Criptográfica",
     "dataHub": "Centro de Datos",
     "promotions": "Promociones",
@@ -314,18 +360,19 @@
     "panel": "Panel único"
   },
   "omikuji": {
-    "title": "Omikuji de la Suerte",
+    "title": "Omikuji de la suerte",
     "subtitle": "Agita el cilindro y recibe un pequeño augurio de la cocina",
-    "shakeCta": "Agitar Cilindro",
-    "drawing": "Consultando los oráculos...",
-    "claimPrize": "Guardar Beneficio en Billetera",
-    "claimed": "¡Beneficio añadido a tu pedido!",
+    "shakeCta": "Agitar el cilindro",
+    "drawing": "Leyendo tu augurio…",
+    "claimPrize": "Guardar el beneficio",
+    "claimed": "Beneficio guardado en tu billetera",
     "tryAgainTomorrow": "Solo se permite una tirada por día",
     "blessingDaikichi": "Gran Bendición (大吉)",
     "blessingChukichi": "Bendición Media (中吉)",
     "blessingShokichi": "Pequeña Bendición (小吉)",
     "blessingKichi": "Bendición (吉)",
-    "blessingSuekichi": "Bendición Futura (末吉)"
+    "blessingSuekichi": "Bendición Futura (末吉)",
+    "again": "Agitar otra vez (demostración)"
   },
   "concierge": {
     "title": "Pregúntale a la cocina",
@@ -336,7 +383,15 @@
     "quickGlutenFree": "Opciones sin mariscos",
     "quickOmakase": "Mi primer ramen aquí",
     "quickSpicy": "Algo con picante",
-    "addToCart": "Agregar al pedido"
+    "addToCart": "Agregar al pedido",
+    "suggested": "Platos sugeridos",
+    "thinking": "Preguntando en la cocina…",
+    "close": "Cerrar la conversación",
+    "added": "{dish} se agregó a tu pedido",
+    "addNamed": "Agregar {dish} a tu pedido",
+    "messageLabel": "Tu pregunta",
+    "you": "Tú",
+    "kitchen": "La cocina"
   },
   "errors": {
     "required": "Este campo es requerido",
@@ -413,8 +468,8 @@
     "points": "Puntos",
     "tier": "Nivel",
     "orders": "Mis pedidos",
-    "noOrders": "Aún no tienes pedidos. Explora el menú para empezar.",
-    "goToMenu": "Ver el menú",
+    "noOrders": "Aún no tienes pedidos. La carta te espera.",
+    "goToMenu": "Ver la carta",
     "track": "Seguir",
     "profile": "Perfil",
     "name": "Nombre",
@@ -566,9 +621,9 @@
     "noDeposit": "Sin depósito. Si son más de 6 personas, te escribimos para organizar la mesa.",
     "hoursNote": "Elige una hora dentro del horario de ese día en Google Maps.",
     "celebration": "¿Celebras algo? Cuéntanos",
-    "confirm": "Solicitar reserva",
-    "done": "Recibimos tu solicitud",
-    "doneBody": "Te escribimos por WhatsApp para confirmarla. Gracias por elegir nuestra casa.",
+    "confirm": "Enviar y abrir WhatsApp",
+    "done": "Tu solicitud quedó por confirmar",
+    "doneBody": "Envíanos el mensaje por WhatsApp y la familia te confirma la mesa.",
     "date": "Fecha",
     "time": "Hora",
     "party": "Personas",
@@ -577,10 +632,23 @@
     "phone": "WhatsApp",
     "requests": "Algo que debamos saber (alergias, celebración…)",
     "another": "Hacer otra reserva",
-    "error": "No pudimos guardar la reserva. Revisa los datos o escríbenos por WhatsApp."
+    "error": "No pudimos guardar la reserva. Revisa los datos o escríbenos por WhatsApp.",
+    "waTitle": "Escríbenos por WhatsApp",
+    "waBody": "Es la forma más cercana. Te respondemos con calma y, si celebras algo, lo preparamos contigo.",
+    "waCta": "Escribir por WhatsApp",
+    "formTitle": "O déjanos tu solicitud",
+    "formBody": "La guardamos como «por confirmar» y abrimos WhatsApp con tu mensaje listo para enviar.",
+    "timeApprox": "Hora aproximada",
+    "timePlaceholder": "Hacia las 7 de la noche…",
+    "sending": "Enviando…",
+    "openWa": "Abrir WhatsApp con tu mensaje",
+    "waMessage": "Hola Kaonashi 🌙 Quiero reservar: {date}, {time}, {n} personas, a nombre de {name}."
   },
   "footer": {
-    "tagline": "Restaurante japonés familiar inspirado en Studio Ghibli."
+    "tagline": "Restaurante japonés familiar inspirado en Studio Ghibli.",
+    "findUs": "Encuéntranos",
+    "explore": "Recorre",
+    "staff": "Acceso del equipo"
   },
   "rewards": {
     "title": "Recompensas",
@@ -1498,5 +1566,36 @@
     "partsSaved": "Turnos guardados.",
     "partsOverlap": "Dos turnos se cruzan: ajusta las horas.",
     "partsInvalid": "Revisa los turnos: cada uno necesita nombre, inicio y fin."
+  },
+  "cocina": {
+    "restingTitle": "La cocina está descansando",
+    "restingBody": "Cada día tiene su propio ritmo. Nuestra cocina está viva."
+  },
+  "redeem": {
+    "title": "Canjear un detalle",
+    "body": "Escribe el código que encontraste en tu portavasos, volante o invitación.",
+    "label": "Código",
+    "placeholder": "ABRAZO-15…",
+    "checking": "Revisando…",
+    "cta": "Guardar mi detalle",
+    "doneTitle": "Tu detalle está guardado",
+    "doneBody": "Se aplica solo cuando hagas tu pedido.",
+    "goMenu": "Ver la carta"
+  },
+  "unsub": {
+    "title": "Tus mensajes y tus datos",
+    "body": "Tú decides qué recibes de nosotros.",
+    "explain": "Con un solo toque dejas de recibir nuestros mensajes de noticias.",
+    "cta": "Dejar de recibir mensajes",
+    "doneTitle": "Listo, no te escribiremos más",
+    "doneBody": "Ya no recibirás noticias de la cocina.",
+    "eraseAsk": "¿Quieres que borremos también tus datos de contacto?",
+    "eraseCta": "Borrar mis datos",
+    "erasedTitle": "Tus datos de contacto fueron borrados",
+    "erasedBody": "Los quitamos de nuestra lista de mensajes.",
+    "back": "Volver al inicio"
+  },
+  "legal": {
+    "other": "Lee también"
   }
 }
