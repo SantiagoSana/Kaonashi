@@ -1682,5 +1682,27 @@
     "preguntaPortada": "今日のあなたは、どの一皿？",
     "invitacion": "三つの質問で、メニューから一皿と、ストーリーで分かち合える一言を。",
     "descubrir": "見つける"
+  },
+  "portada": {
+    "desliza": "スクロール",
+    "pedir": "注文する",
+    "inicio": "カオナシ、ホーム",
+    "frase1": "ひと皿は、避難所に、",
+    "frase2": "思い出に、",
+    "frase3": "そして抱擁になる。",
+    "fraseCuerpo": "ボゴタの家族経営の日本料理店。いちばん速くはありませんが、いちばん良いものを届けたいと思っています。",
+    "nuevo": "新作",
+    "elegir": "選ぶ",
+    "elegirPlato": "{plato}を選ぶ",
+    "vistazo": "メニューをひと目で",
+    "vistazoTodo": "メニューをすべて見る",
+    "desde": "{p}から",
+    "compartir": "みんなで分け合う",
+    "venTitulo": "会いに来てください",
+    "venCuerpo": "毎日にそれぞれのリズムがあります。私たちの厨房は生きています。今日の営業時間はいつも Google マップに。",
+    "horarioLlegar": "営業時間と行き方",
+    "reservarWa": "WhatsApp で予約",
+    "nuevaPestana": "（新しいタブで開きます）",
+    "fachadaAlt": "赤い提灯と壁画のあるカオナシの外観"
   }
 }

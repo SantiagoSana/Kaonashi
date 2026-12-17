@@ -1682,5 +1682,27 @@
     "preguntaPortada": "which dish are you today?",
     "invitacion": "Three questions, one dish from the menu and a line to share in your stories.",
     "descubrir": "Find out"
+  },
+  "portada": {
+    "desliza": "Scroll",
+    "pedir": "Order",
+    "inicio": "Kaonashi, home",
+    "frase1": "a dish can be refuge,",
+    "frase2": "memory",
+    "frase3": "and embrace.",
+    "fraseCuerpo": "Family Japanese cooking in Bogotá. We know we are not the fastest, but what matters to us is bringing you our best.",
+    "nuevo": "new",
+    "elegir": "Choose",
+    "elegirPlato": "Choose {plato}",
+    "vistazo": "the menu at a glance",
+    "vistazoTodo": "See the whole menu",
+    "desde": "from {p}",
+    "compartir": "to share",
+    "venTitulo": "come and see us",
+    "venCuerpo": "Every day has its own rhythm; our kitchen is alive. Today’s hours are always on Google Maps.",
+    "horarioLlegar": "Hours and directions",
+    "reservarWa": "Book on WhatsApp",
+    "nuevaPestana": "(opens in a new tab)",
+    "fachadaAlt": "Kaonashi’s front with red lanterns and murals"
   }
 }

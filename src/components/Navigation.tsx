@@ -6,7 +6,7 @@ import { useSitio } from './SitioCliente';
 import { ShoppingBag, User, Home as HomeIcon, BookOpen, CalendarDays, ShieldAlert, ExternalLink, LogOut, Ticket } from 'lucide-react';
 import { Locale } from '../lib/types';
 
-const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
+export const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
   { value: 'es', label: 'ES', lang: 'es' },
   { value: 'en', label: 'EN', lang: 'en' },
   { value: 'ja', label: '日本語', lang: 'ja' },
@@ -28,6 +28,8 @@ export const Navigation: React.FC = () => {
   }, []);
 
   const cuentaHref = session?.kind === 'staff' ? '/admin/dashboard' : session ? '/account' : '/account/login';
+  // The home page («La carta que cobra vida») draws its own header inside the hero.
+  const portada = location === '/';
   const activo = (href: string) => (href === '/' ? location === '/' : location.startsWith(href));
 
   const enlacesEscritorio = [
@@ -86,6 +88,7 @@ export const Navigation: React.FC = () => {
         </div>
       )}
 
+      {!portada && (
       <header className="sticky top-0 z-30 bg-fondo/95 backdrop-blur-sm border-b border-divisor">
         <div className="max-w-6xl mx-auto px-margen h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2 min-h-toque foco-linterna rounded-campo">
@@ -157,11 +160,14 @@ export const Navigation: React.FC = () => {
           </div>
         </div>
       </header>
+      )}
 
       {/* Phones: bottom navigation, thumb-reachable */}
       <nav
         aria-label={t('nav.mainLabel')}
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-superficie border-t border-divisor pb-[env(safe-area-inset-bottom)]"
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] ${
+          portada ? 'carta-viva bg-papel text-tinta font-carta border-t border-niebla' : 'bg-superficie border-t border-divisor'
+        }`}
       >
         <ul className="grid grid-cols-4">
           {enlacesMovil.map(({ href, label, icon: Icon }) => {
@@ -172,9 +178,11 @@ export const Navigation: React.FC = () => {
                 <Link
                   href={destino}
                   aria-current={actual ? 'page' : undefined}
-                  className={`flex flex-col items-center justify-center gap-0.5 min-h-16 text-nota foco-linterna ${
-                    actual ? 'text-acento-texto font-bold' : 'text-texto'
-                  }`}
+                  className={
+                    portada
+                      ? `flex flex-col items-center justify-center gap-0.5 min-h-16 text-etiqueta foco-carta ${actual ? 'font-semibold underline underline-offset-4' : ''}`
+                      : `flex flex-col items-center justify-center gap-0.5 min-h-16 text-nota foco-linterna ${actual ? 'text-acento-texto font-bold' : 'text-texto'}`
+                  }
                 >
                   <Icon size={22} aria-hidden="true" />
                   <span>{label}</span>

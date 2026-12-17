@@ -87,20 +87,22 @@ Tres familias de Google Fonts, con `display=swap` y solo los pesos que se usan:
 
 Los efectos del inicio son los del prototipo. Ninguno más:
 
-1. **Portada:** los fideos se acercan (escala 1,3 → 1 con el scroll); KAONASHI se arma (el espaciado se cierra al cargar); «DESLIZA» con una línea que oscila.
+1. **Portada:** los fideos se acercan (escala 1,3 → 1 con el scroll); KAONASHI aparece al cargar (opacidad y una escala de 1,12 a 1: el prototipo cerraba el espaciado, pero animar `letter-spacing` rompe la regla de solo `transform` y `opacity`); «DESLIZA» con una línea que oscila cuatro veces.
 2. **La frase** «un plato puede ser refugio, recuerdo y abrazo» sube línea por línea.
-3. **Capítulo ramen en tinta:** kanji 拉麺 gigante con paralaje; los platos entran girando desde los lados; vapor sobre el bowl.
+3. **Capítulo ramen en tinta:** kanji 拉麺 gigante con paralaje; los platos entran girando desde los lados; vapor sobre el bowl (una sola vez, cuando la sección se ve).
 4. **«La carta, de un vistazo»:** una sección fija con un carril horizontal que avanza con el scroll vertical.
 5. **Para compartir:** el bao y las alitas llegan desde los lados.
 6. **La tarjeta violeta** sube al entrar.
-7. **«Ven a vernos»:** el fondo pasa de cielo a tinta (la única animación que no es de `transform` ni `opacity`) y los faroles se mecen.
+7. **«Ven a vernos»:** el fondo pasa de cielo a tinta y los faroles se mecen dos veces. El cielo es una capa que se desvanece (`opacity`), así que no hace falta la excepción de color; el texto aparece cuando ya es de noche, para que nunca quede sobre un fondo a medio camino.
+
+Los movimientos que se repiten solos (vapor, faroles, «DESLIZA») empiezan cuando se ven y se detienen antes de 5 segundos.
 
 **Reglas técnicas:**
 
 - **Scroll:** animaciones de CSS nativas (`animation-timeline: view()` / `scroll()`) dentro de `@supports (animation-timeline: view())`. Sin soporte, todo se ve completo y quieto. Sin GSAP, Lenis ni otras librerías de scroll.
 - **Ancestros:** ningún ancestro de una animación de scroll o de un `sticky` lleva `overflow: hidden`; se usa `overflow: clip`.
 - **Rangos:** cada elemento termina de aparecer dentro de su rango de entrada (por ejemplo `entry 0% entry 75%`). Nada queda a medio aparecer al llegar al fondo.
-- **Solo `transform` y `opacity`.** La única excepción es el fondo de «ven a vernos».
+- **Solo `transform` y `opacity`.** Sin excepciones: el fondo de «ven a vernos» también se hace con opacidad.
 - **Microinteracciones:** con `motion` (ya instalado) o transiciones de CSS.
   - Al presionar, `scale(0.97)` en 160 ms con `--ease-toque` (ease-out fuerte).
   - El hover, solo con mouse (`@media (hover: hover)`).
@@ -115,7 +117,7 @@ Los efectos del inicio son los del prototipo. Ninguno más:
 - **Kanji de color solo en tamaño grande** (24 px o más). Los textos pequeños van siempre en tinta o en papel.
 - **Objetivos táctiles de 48 px como mínimo.**
 - **Teclado:** todo se usa con el teclado, con un anillo de foco visible (`foco-carta`: tinta sobre claro y papel sobre tinta o violeta, con `.sobre-tinta` / `.sobre-violeta`).
-- **Texto sobre foto, solo en la portada,** con un oscurecido de al menos 60 % (el prototipo usa 66 %).
+- **Texto sobre foto, solo en la portada,** con un oscurecido de al menos 60 %. La portada usa 70 % (el prototipo, 66 %), para que el texto blanco de lectura pase de 7:1 sobre la zona más clara de la foto.
 - **Imágenes:** WebP en dos tamaños (`src/lib/imagenesCarta.ts`), con `width` y `height` explícitos, y `loading="lazy"` salvo en la portada.
 
 ## 7. Contenido

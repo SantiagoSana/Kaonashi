@@ -1682,5 +1682,27 @@
     "preguntaPortada": "¿qué plato eres hoy?",
     "invitacion": "Tres preguntas, un plato de la carta y una frase para compartir en tus historias.",
     "descubrir": "Descubrirlo"
+  },
+  "portada": {
+    "desliza": "Desliza",
+    "pedir": "Pedir",
+    "inicio": "Kaonashi, inicio",
+    "frase1": "un plato puede ser refugio,",
+    "frase2": "recuerdo",
+    "frase3": "y abrazo.",
+    "fraseCuerpo": "Cocina japonesa familiar en Bogotá. Sabemos que no somos los más rápidos, pero lo que nos importa es entregarte lo mejor.",
+    "nuevo": "nuevo",
+    "elegir": "Elegir",
+    "elegirPlato": "Elegir {plato}",
+    "vistazo": "la carta, de un vistazo",
+    "vistazoTodo": "Ver toda la carta",
+    "desde": "desde {p}",
+    "compartir": "para compartir",
+    "venTitulo": "ven a vernos",
+    "venCuerpo": "Cada día tiene su propio ritmo; nuestra cocina está viva. El horario de hoy está siempre en Google Maps.",
+    "horarioLlegar": "Horario y cómo llegar",
+    "reservarWa": "Reservar por WhatsApp",
+    "nuevaPestana": "(se abre en una pestaña nueva)",
+    "fachadaAlt": "Fachada de Kaonashi con faroles rojos y murales"
   }
 }

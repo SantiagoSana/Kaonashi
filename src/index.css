@@ -26,7 +26,8 @@
       radial-gradient(ellipse 50% 35% at 90% 0%, rgb(var(--accent) / 0.10), transparent 70%);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    /* clip, not hidden: a hidden ancestor would break sticky and scroll timelines (DESIGN.md §5). */
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-display {

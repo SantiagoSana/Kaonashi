@@ -1,3 +1,4 @@
+import { useLocation } from 'wouter';
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
@@ -17,6 +18,9 @@ interface ChatMessage {
 export const AiConciergeDrawer: React.FC = () => {
   const { locale, t, addToCart } = useApp();
   const { barraPedido } = useSitio();
+  // Home page («La carta que cobra vida»): ink pill, and only its icon on phones so it covers less of the page.
+  const [ubicacion] = useLocation();
+  const portada = ubicacion === '/';
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -133,11 +137,15 @@ export const AiConciergeDrawer: React.FC = () => {
           onClick={() => setIsOpen(true)}
           aria-label={t('concierge.title')}
           aria-haspopup="dialog"
-          className="foco-linterna flex items-center gap-2 min-h-toque min-w-toque px-3 rounded-pildora bg-superficie-alta border border-borde text-texto shadow-hoja hover:bg-superficie motion-safe:transition-colors duration-(--duracion-rapida)"
+          className={
+            portada
+              ? 'carta-viva foco-carta flex items-center justify-center gap-2 size-12 lg:size-auto lg:min-h-12 lg:px-4 rounded-full bg-tinta text-papel font-carta border border-papel/30 shadow-[0_6px_24px_rgba(22,22,22,0.25)] touch-manipulation motion-safe:transition-transform motion-safe:duration-160 motion-safe:active:scale-[0.97] [@media(hover:hover)]:hover:bg-tinta-suave'
+              : 'foco-linterna flex items-center gap-2 min-h-toque min-w-toque px-3 rounded-pildora bg-superficie-alta border border-borde text-texto shadow-hoja hover:bg-superficie motion-safe:transition-colors duration-(--duracion-rapida)'
+          }
         >
           <Sparkles size={20} aria-hidden="true" />
           {/* Over the order bar on phones it shrinks to its icon, so it covers less of the menu. */}
-          <span className={`font-bold text-nota ${barraPedido ? 'hidden lg:inline' : ''}`} aria-hidden="true">
+          <span className={`${portada ? 'font-semibold text-etiqueta hidden lg:inline' : 'font-bold text-nota'} ${barraPedido ? 'hidden lg:inline' : ''}`} aria-hidden="true">
             {t('concierge.title')}
           </span>
         </button>

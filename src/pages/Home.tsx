@@ -1,37 +1,71 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
+import { ShoppingBag, User } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
-import { FotoPlato } from '../components/FotoPlato';
-import { CocinaDescansa } from '../components/CocinaDescansa';
-import { MenuItem } from '../lib/types';
-import { MapPin, MessageCircle, Instagram, Truck, Wallet, ArrowRight, ExternalLink } from 'lucide-react';
+import { useCocina, useSitio } from '../components/SitioCliente';
+import { IDIOMAS } from '../components/Navigation';
+import { botonBorde, botonPapel, botonTinta, rotulo, COLOR_CAPITULO, kanjiCapitulo, PlatoRecortado } from '../components/carta-viva/ui';
+import { FOTOS, srcSet } from '../lib/imagenesCarta';
+import type { Locale, MenuItem } from '../lib/types';
 
-const botonPrincipal =
-  'inline-flex items-center justify-center gap-2 min-h-toque px-6 rounded-pildora border-2 border-acento-borde bg-acento text-sobre-acento text-precio font-bold foco-linterna hover:bg-acento-hover motion-safe:transition-colors duration-(--duracion-rapida)';
-const botonSecundario =
-  'inline-flex items-center justify-center gap-2 min-h-toque px-5 rounded-pildora border border-borde text-texto font-bold foco-linterna hover:bg-superficie-alta motion-safe:transition-colors duration-(--duracion-rapida)';
+/**
+ * Home page, «La carta que cobra vida» (DESIGN.md, prototype docs/referencias/carta-viva).
+ * Every dish, price and the kitchen status come from the server. With the kitchen closed there is
+ * no button to order: the page points to today's hours on Google Maps instead.
+ * Motion lives in styles/carta-viva.css (scroll timelines inside @supports, still under reduced motion).
+ */
 
-/** Decorative kanji over a section title: large, on laca, so the soft tone keeps its contrast. */
-const Kanji: React.FC<{ children: string }> = ({ children }) => (
-  <p className="font-titulo font-semibold text-seccion text-texto-grande-suave tracking-[0.3em]" lang="ja" aria-hidden="true">
-    {children}
-  </p>
-);
+const PROTAGONISTA = 'ramen_kaonashi';
+const COMBO = 'combo_totoro_alitas';
+const COMBO_FOTOS = ['dish_totoro_bao', 'dish_alitas_howl'];
+/** The strip follows the printed menu: one dish per chapter that has its own cut-out. */
+const VISTAZO = [
+  'dish_gyozas_nausicaa', 'dish_calcifer_maki', 'ramen_kodama', 'dish_totoro_bao',
+  'dish_arroz_porco_rosso', 'dish_alitas_howl', 'dish_mochis', 'drink_soda_arrietty',
+];
+
+/** Marks the element with data-vivo the first time it is seen, so its ambient loop starts then. */
+function useVivo<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          el.setAttribute('data-vivo', '');
+          io.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+
+const tieneVariantes = (d: MenuItem) => (d.modifiers || []).some((m) => m.priceMinor > 0);
 
 export const Home: React.FC = () => {
-  const { t, locale, activeBranch, activeCoupon } = useApp();
-  const [dishes, setDishes] = useState<MenuItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const visitRef = useRef<HTMLElement>(null);
+  const { t, locale, setLocale, activeBranch, activeCoupon, cartTotalCount, session } = useApp();
+  const { abrirPedido } = useSitio();
+  const status = useCocina();
+  const cerrada = status?.kitchenOpen === false;
+  const [platos, setPlatos] = useState<MenuItem[]>([]);
+  const [cargado, setCargado] = useState(false);
+  const visitaRef = useRef<HTMLElement>(null);
+  const tramoRef = useRef<HTMLElement>(null);
+  const ramenRef = useVivo<HTMLElement>();
+  const nocheRef = useVivo<HTMLDivElement>();
 
   useEffect(() => {
     fetch('/api/menu')
       .then((r) => r.json())
-      .then((d) => setDishes(d.items || []))
+      .then((d) => setPlatos(d.items || []))
       .catch(() => {})
-      .finally(() => setLoading(false));
-
+      .finally(() => setCargado(true));
     fetch('/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -39,189 +73,357 @@ export const Home: React.FC = () => {
     }).catch(() => {});
   }, [activeCoupon]);
 
-  // The schedule QR (/?ver=horario) lands straight on the "visit us" section.
-  // Waits for the menu so the layout above has settled before scrolling.
+  // The schedule QR (/?ver=horario) lands on "ven a vernos", once the menu has settled the layout above.
   useEffect(() => {
-    if (loading || new URLSearchParams(window.location.search).get('ver') !== 'horario') return;
+    if (!cargado || new URLSearchParams(window.location.search).get('ver') !== 'horario') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = setTimeout(() => visitRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), 150);
+    const id = setTimeout(() => visitaRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), 150);
     return () => clearTimeout(id);
-  }, [loading]);
+  }, [cargado]);
 
-  const name = (d: MenuItem) => d.names[locale] || d.names.es;
-  const desc = (d: MenuItem) => d.descriptions[locale] || d.descriptions.es;
-  const featured = dishes.find((d) => d.isNew) || dishes.find((d) => d.category === 'ramen' && d.imageUrl);
-  const rituals = dishes.filter((d) => d.category === 'sharing').slice(0, 4);
-  const mapsUrl = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
+  const porId = (id: string) => platos.find((p) => p.id === id);
+  const nombre = (d: MenuItem) => d.names[locale] || d.names.es;
+  const descripcion = (d: MenuItem) => d.descriptions[locale] || d.descriptions.es;
+  const protagonistas = [porId(PROTAGONISTA), platos.find((p) => p.isNew && p.category === 'ramen') || porId('ramen_porco_pagot')].filter(
+    (d, i, a): d is MenuItem => !!d && a.findIndex((x) => x?.id === d.id) === i
+  );
+  const vistazo = VISTAZO.map(porId).filter((d): d is MenuItem => !!d);
+  const combo = porId(COMBO);
+  const comboFotos = COMBO_FOTOS.map(porId).filter((d): d is MenuItem => !!d);
+
+  const maps = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
   const wa = `https://wa.me/${activeBranch.whatsapp || '573193978815'}?text=${encodeURIComponent(t('home.whatsappMsg'))}`;
-  const igUser = activeBranch.instagram || 'kaonashi_co';
-  const ig = `https://instagram.com/${igUser}`;
+  const cuentaHref = session?.kind === 'staff' ? '/admin/dashboard' : session ? '/account' : '/account/login';
+
+  const precio = (d: MenuItem, clase: string) =>
+    tieneVariantes(d) ? (
+      <span className={clase}>
+        {t('portada.desde', { p: '\u0000' })
+          .split('\u0000')
+          .map((parte, i) => (i === 0 ? <React.Fragment key={i}>{parte}</React.Fragment> : <React.Fragment key={i}><Price linterna amountMinor={d.price} />{parte}</React.Fragment>))}
+      </span>
+    ) : (
+      <Price linterna amountMinor={d.price} className={clase} />
+    );
+
+  /** Keyboard in the pinned strip: bring the focused card on screen by scrolling the page to its point. */
+  const enfocarTarjeta = (i: number) => {
+    const tramo = tramoRef.current;
+    if (!tramo || !CSS.supports('animation-timeline: view()') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const inicio = tramo.getBoundingClientRect().top + window.scrollY;
+    const recorrido = tramo.offsetHeight - window.innerHeight;
+    const destino = inicio + (vistazo.length > 1 ? i / (vistazo.length - 1) : 0) * recorrido;
+    if (Math.abs(window.scrollY - destino) > 4) window.scrollTo({ top: destino, behavior: 'auto' });
+  };
+
+  const fraseClase = 'font-light text-frase text-balance';
 
   return (
-    <div className="pb-seccion">
-      {/* Hero: a table in low light. The only amber fill on this screen is "See the menu". */}
-      <section className="px-margen pt-seccion lg:pt-24 pb-seccion">
-        <div className="max-w-3xl mx-auto text-center space-y-5">
-          <p className="text-nota font-bold">{t('home.heroEyebrow')}</p>
-          <Kanji>カオナシ</Kanji>
-          <h1 className="font-titulo font-semibold text-titulo lg:text-[3.5rem] text-balance">{t('home.heroTitle')}</h1>
-          <p className="max-w-[48ch] mx-auto text-pretty">{t('home.heroSubhead')}</p>
+    <div className="carta-viva bg-papel text-tinta font-carta font-normal text-lectura overflow-x-clip">
+      {/* ---------- Hero: noodles in low light, the brand opening ---------- */}
+      <section className="sobre-tinta relative h-[max(36rem,min(100svh,51.25rem))] bg-tinta text-papel overflow-clip">
+        <img
+          className="cv-zoom absolute inset-0 size-full object-cover"
+          src={FOTOS.fideos.src}
+          srcSet={srcSet(FOTOS.fideos)}
+          sizes="100vw"
+          width={FOTOS.fideos.w}
+          height={FOTOS.fideos.h}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+        />
+        {/* 70 % ink over the photo (the rule asks 60 % or more): white reading text stays above 7:1 on the lightest noodles.
+            The only text on a photograph in the whole site (DESIGN.md §6). */}
+        <div aria-hidden="true" className="absolute inset-0 bg-tinta/70" />
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-            <Link href="/menu" className={botonPrincipal}>
-              {t('home.exploreMenu')}
+        <header className="relative max-w-6xl mx-auto px-orilla pt-4 flex items-center justify-between gap-1.5 sm:gap-2">
+          <Link href="/" aria-label={t('portada.inicio')} className="inline-flex items-center min-h-12 foco-carta rounded-sm" translate="no">
+            <span className="font-marca font-light text-[0.875rem] tracking-[0.24em] sm:text-[0.9375rem] sm:tracking-[0.3em]">KAONASHI</span>
+          </Link>
+          <nav aria-label={t('nav.mainLabel')} className="hidden lg:flex items-center gap-8">
+            {[
+              ['/menu', t('nav.menu')],
+              ['/reservations', t('nav.reserve')],
+              ['/rewards', t('nav.rewards')],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} className="inline-flex items-center min-h-12 font-normal foco-carta rounded-sm underline-offset-8 [@media(hover:hover)]:hover:underline">
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <label className="sr-only" htmlFor="portada-idioma">
+              {t('nav.language')}
+            </label>
+            <select
+              id="portada-idioma"
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as Locale)}
+              className="min-h-12 rounded-full border border-papel/60 bg-transparent px-2.5 sm:px-3 text-etiqueta font-semibold text-papel foco-carta cursor-pointer"
+            >
+              {IDIOMAS.map((i) => (
+                <option key={i.value} value={i.value} lang={i.lang} className="bg-tinta text-papel">
+                  {i.label}
+                </option>
+              ))}
+            </select>
+            <Link href={cuentaHref} aria-label={session ? session.name : t('nav.signIn')} className="hidden lg:inline-flex items-center justify-center size-12 rounded-full border border-papel/60 foco-carta [@media(hover:hover)]:hover:bg-papel/10">
+              <User size={20} aria-hidden="true" />
             </Link>
-            <Link href="/reservations" className={botonSecundario}>
-              {t('home.bookTable')}
-            </Link>
+            <button
+              type="button"
+              onClick={abrirPedido}
+              aria-label={cartTotalCount > 0 ? t('nav.cartCount', { n: cartTotalCount }) : t('nav.cartOpen')}
+              className="inline-flex items-center justify-center gap-1 min-w-12 h-12 px-3 rounded-full border border-papel/60 foco-carta touch-manipulation motion-safe:active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-160 [@media(hover:hover)]:hover:bg-papel/10"
+            >
+              <ShoppingBag size={20} aria-hidden="true" />
+              {cartTotalCount > 0 && (
+                <span className="text-etiqueta font-semibold tabular-nums" aria-hidden="true">
+                  {cartTotalCount}
+                </span>
+              )}
+            </button>
+            {!cerrada && (
+              <Link href="/menu" className={`${botonPapel} min-h-12 px-4 sm:px-5`}>
+                {t('portada.pedir')}
+              </Link>
+            )}
           </div>
+        </header>
 
-          <CocinaDescansa className="mt-bloque" />
+        <div className="relative h-[calc(100%-9rem)] flex flex-col items-center justify-center gap-3.5 text-center px-5">
+          <span lang="ja" className="font-kanji text-[2rem]" translate="no">
+            カオナシ
+          </span>
+          <h1 className="cv-marca m-0 font-marca font-light text-marca leading-none tracking-(--tracking-marca) pl-[0.28em]" translate="no">
+            KAONASHI
+          </h1>
+          <p className="font-marca font-light uppercase text-[0.9375rem] tracking-(--tracking-lema) pl-[0.55em]">{t('nav.tagline')}</p>
+
+          {cerrada && (
+            <div role="status" className="mt-6 flex flex-col items-center gap-3 max-w-md">
+              <p className="font-semibold text-lectura-grande">{t('cocina.restingTitle')}</p>
+              <p>{t('cocina.restingBody')}</p>
+              {status?.kitchenNote && <p>{status.kitchenNote}</p>}
+              <a href={maps} target="_blank" rel="noopener" className={botonPapel}>
+                {t('home.rhythmCta')}
+                <span className="sr-only"> {t('portada.nuevaPestana')}</span>
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-7 flex flex-col items-center gap-2 text-[0.8125rem] tracking-[0.3em] uppercase">
+          <span>{t('portada.desliza')}</span>
+          <span className="cv-pista block w-px h-9 bg-papel" />
         </div>
       </section>
 
-      {/* New in the kitchen: the protagonist photo carries the one glow of the page */}
-      {featured && (
-        <section aria-labelledby="nuevo-titulo" className="px-margen">
-          <div className={`mx-auto grid gap-bloque md:items-center md:gap-12 ${featured.imageUrl ? 'max-w-5xl md:grid-cols-2' : 'max-w-2xl'}`}>
-            {/* Without a real photo there is no protagonist image: nothing is drawn in its place. */}
-            {featured.imageUrl && (
-              <div className="relative">
-                <div className="absolute inset-4 rounded-foto shadow-linterna motion-safe:animate-respirar" aria-hidden="true" />
-                <FotoPlato dish={featured} forma="ficha" className="relative" />
+      {/* ---------- The phrase from the printed menu ---------- */}
+      <section className="max-w-[68.75rem] mx-auto px-orilla py-aire flex flex-col gap-7">
+        <p className={`cv-sube ${fraseClase}`}>{t('portada.frase1')}</p>
+        <p className={`cv-sube ${fraseClase} text-cap-ramen`}>{t('portada.frase2')}</p>
+        <p className={`cv-sube ${fraseClase}`}>{t('portada.frase3')}</p>
+        <p className="cv-sube mt-3 max-w-[32.5rem] text-lectura-grande leading-relaxed text-pretty">{t('portada.fraseCuerpo')}</p>
+      </section>
+
+      {/* ---------- Ramen: the house bowl and the new one ---------- */}
+      {protagonistas.length > 0 && (
+        <section ref={ramenRef} aria-labelledby={`plato-${protagonistas[0].id}`} className="sobre-tinta relative bg-tinta text-papel px-orilla py-aire overflow-clip">
+          <span
+            aria-hidden="true"
+            lang="ja"
+            className="cv-paralaje absolute -right-[2%] top-10 font-kanji font-bold text-[clamp(11.25rem,34vw,30rem)] leading-none text-cap-ramen opacity-22 select-none"
+          >
+            {kanjiCapitulo('ramen')}
+          </span>
+          <div className="relative max-w-[73.75rem] mx-auto flex flex-col gap-30">
+            {protagonistas.map((d, i) => {
+              const derecha = i % 2 === 1;
+              return (
+                <article key={d.id} className={`flex flex-wrap items-center gap-12 ${derecha ? 'flex-wrap-reverse' : ''}`}>
+                  <div className={`relative flex-[1_1_21.25rem] flex justify-center ${derecha ? 'order-2' : ''}`}>
+                    {!derecha && (
+                      <>
+                        <span aria-hidden="true" className="cv-vapor absolute -top-8 left-[38%] w-15 h-28 rounded-full bg-papel/45 blur-[16px]" />
+                        <span aria-hidden="true" className="cv-vapor absolute -top-2 left-[52%] w-12 h-25 rounded-full bg-papel/40 blur-[16px] [animation-delay:0.6s]" />
+                        <span aria-hidden="true" className="cv-vapor absolute -top-10 left-[46%] w-18 h-30 rounded-full bg-papel/35 blur-[18px] [animation-delay:1.2s]" />
+                      </>
+                    )}
+                    <PlatoRecortado
+                      dish={d}
+                      alt={nombre(d)}
+                      sizes="(min-width: 64rem) 460px, 86vw"
+                      className={`${derecha ? 'cv-der w-[min(26.25rem,80vw)]' : 'cv-izq w-[min(28.75rem,86vw)]'} relative`}
+                    />
+                  </div>
+                  <div className="cv-sube flex-[1_1_20rem] flex flex-col gap-3">
+                    {d.isNew ? (
+                      <span className="self-start text-etiqueta font-semibold bg-cap-ramen rounded-full px-3 py-1">{t('portada.nuevo')}</span>
+                    ) : (
+                      <span lang="ja" className="font-kanji text-[1.375rem] text-brasa" aria-hidden="true">
+                        {kanjiCapitulo(d.category)}
+                      </span>
+                    )}
+                    <h2 id={`plato-${d.id}`} className="m-0 font-light text-titulo-plato leading-none nombre-plato text-balance">
+                      {nombre(d)}
+                    </h2>
+                    <p className="text-lectura leading-relaxed text-niebla max-w-[36rem] text-pretty">{descripcion(d)}</p>
+                    <div className="flex flex-wrap items-center gap-5 mt-2">
+                      {precio(d, 'font-semibold text-precio tabular-nums')}
+                      {!cerrada && (
+                        <Link href={`/menu?plato=${d.id}`} className={botonPapel} aria-label={t('portada.elegirPlato', { plato: nombre(d) })}>
+                          {t('portada.elegir')}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ---------- The menu at a glance: a strip that slides as you scroll ---------- */}
+      {vistazo.length > 0 && (
+        <section ref={tramoRef} id="carta" aria-labelledby="vistazo-titulo" className="cv-tramo bg-madera-clara">
+          <div className="cv-fijo pt-20 pb-10 flex flex-col gap-8">
+            <div className="max-w-[77.5rem] w-full mx-auto px-orilla flex flex-wrap items-end justify-between gap-4">
+              <h2 id="vistazo-titulo" className="m-0 font-light text-titulo">
+                {t('portada.vistazo')}
+              </h2>
+              <Link href="/menu" className={botonBorde}>
+                {t('portada.vistazoTodo')}
+              </Link>
+            </div>
+            <ul className="cv-carril list-none m-0">
+              {vistazo.map((d, i) => (
+                <li key={d.id} className="flex-[0_0_16.25rem]">
+                  <Link
+                    href={`/menu?plato=${d.id}`}
+                    onFocus={() => enfocarTarjeta(i)}
+                    className="h-full bg-papel rounded-tarjeta p-5.5 flex flex-col gap-1.5 foco-carta touch-manipulation motion-safe:transition-transform motion-safe:duration-160 motion-safe:ease-(--ease-toque) motion-safe:active:scale-[0.97] [@media(hover:hover)]:hover:-translate-y-0.5"
+                  >
+                    <PlatoRecortado dish={d} alt="" sizes="220px" className="w-full h-37.5!" />
+                    <span lang="ja" aria-hidden="true" className={`font-kanji font-bold text-plato leading-tight ${COLOR_CAPITULO[d.category] || ''}`}>
+                      {kanjiCapitulo(d.category)}
+                    </span>
+                    <span className="font-light text-plato nombre-plato leading-tight">{nombre(d)}</span>
+                    {precio(d, 'font-semibold tabular-nums')}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- A ritual to share ---------- */}
+      {combo && (
+        <section aria-labelledby="compartir-titulo" className="bg-papel px-orilla py-aire overflow-clip">
+          <div className="max-w-[73.75rem] mx-auto flex flex-col gap-10">
+            <div className="cv-sube flex flex-wrap items-baseline gap-4">
+              <span lang="ja" aria-hidden="true" className="font-kanji text-[2.5rem] text-cap-rituales">
+                {kanjiCapitulo('sharing')}
+              </span>
+              <h2 id="compartir-titulo" className="m-0 font-light text-titulo-plato">
+                {t('portada.compartir')}
+              </h2>
+            </div>
+            {comboFotos.length > 0 && (
+              <div className="flex flex-wrap justify-center items-center gap-6">
+                {comboFotos.map((d, i) => (
+                  <PlatoRecortado
+                    key={d.id}
+                    dish={d}
+                    alt={nombre(d)}
+                    sizes={i === 0 ? '(min-width: 64rem) 440px, 84vw' : '(min-width: 64rem) 300px, 64vw'}
+                    className={i === 0 ? 'cv-izq w-[min(27.5rem,84vw)]' : 'cv-der w-[min(18.75rem,64vw)]'}
+                  />
+                ))}
               </div>
             )}
-            <div className="space-y-4">
-              <p className="text-nota font-bold">{featured.isNew ? t('home.newDishLabel') : t('home.featuredLabel')}</p>
-              <h2 id="nuevo-titulo" className="font-titulo font-semibold text-seccion text-balance">
-                {name(featured)}
-              </h2>
-              <p className="max-w-[65ch] text-pretty">{desc(featured)}</p>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
-                <Price linterna amountMinor={featured.price} className="text-precio font-bold text-acento-texto" />
-                <Link href="/menu" className={botonSecundario}>
-                  {t('home.newDishCta')} <ArrowRight size={18} aria-hidden="true" />
-                </Link>
+            <div className="cv-sube flex flex-wrap justify-between items-end gap-5">
+              <div className="flex flex-col gap-1.5 max-w-[32.5rem]">
+                {combo.serves && <span className="text-etiqueta font-semibold text-tinta-suave">{t('menu.serves', { n: combo.serves })}</span>}
+                <h3 className="m-0 font-light text-combo nombre-plato leading-tight">{nombre(combo)}</h3>
+                <p className="leading-relaxed text-pretty">{descripcion(combo)}</p>
+              </div>
+              <div className="flex items-center gap-4.5">
+                <Price linterna amountMinor={combo.price} className="font-semibold text-precio tabular-nums" />
+                {!cerrada && (
+                  <Link href={`/menu?plato=${combo.id}`} className={botonTinta} aria-label={t('portada.elegirPlato', { plato: nombre(combo) })}>
+                    {t('portada.elegir')}
+                  </Link>
+                )}
               </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* Shared rituals: a quiet list, easy to scan on a phone */}
-      <section aria-labelledby="rituales-titulo" className="px-margen mt-seccion lg:mt-24">
-        <div className="max-w-5xl mx-auto">
-          <Kanji>共の儀</Kanji>
-          <h2 id="rituales-titulo" className="font-titulo font-semibold text-seccion mt-1 text-balance">
-            {t('home.todaySpecials')}
-          </h2>
-          <p className="mt-2 max-w-[65ch]">{t('home.todaySpecialsHint')}</p>
-
-          {loading ? (
-            <ul className="mt-bloque grid gap-4 md:grid-cols-2" aria-busy="true">
-              {[1, 2, 3, 4].map((i) => (
-                <li key={i} className="h-36 bg-superficie rounded-hoja" />
-              ))}
-            </ul>
-          ) : (
-            <ul className="mt-bloque grid gap-4 md:grid-cols-2">
-              {rituals.map((dish) => (
-                <li key={dish.id} className="bg-superficie rounded-hoja p-5 flex flex-col gap-2">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="font-titulo font-semibold text-plato text-balance min-w-0">{name(dish)}</h3>
-                    {dish.serves && (
-                      <span className="shrink-0 text-nota font-bold border border-borde rounded-pildora px-3 py-1">
-                        {t('menu.serves', { n: dish.serves })}
-                      </span>
-                    )}
-                  </div>
-                  <p className="max-w-[65ch] line-clamp-3">{desc(dish)}</p>
-                  <Price linterna amountMinor={dish.price} className="mt-auto pt-1 text-precio font-bold text-acento-texto" />
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <Link href="/menu" className={`${botonSecundario} mt-bloque`}>
-            {t('home.ritualsLink')} <ArrowRight size={18} aria-hidden="true" />
+      {/* ---------- Eres lo que comes ---------- */}
+      <section className="px-orilla pb-aire">
+        <div className="cv-sube sobre-violeta max-w-[73.75rem] mx-auto bg-violeta text-papel rounded-bloque px-10 py-16 max-sm:px-7 max-sm:py-12 flex flex-col gap-4">
+          <p className={rotulo}>{t('quiz.titulo')}</p>
+          <h2 className="m-0 font-light text-titulo leading-[1.05] text-balance">{t('quiz.preguntaPortada')}</h2>
+          <p className="max-w-[32.5rem] leading-relaxed text-pretty">{t('quiz.invitacion')}</p>
+          <Link href="/eres-lo-que-comes" className={`${botonPapel} self-start`}>
+            {t('quiz.descubrir')}
           </Link>
         </div>
       </section>
 
-      {/* Quality, not speed */}
-      <section aria-labelledby="calma-titulo" className="px-margen mt-seccion lg:mt-24">
-        <div className="max-w-2xl mx-auto text-center space-y-3">
-          <Kanji>ゆっくり</Kanji>
-          <h2 id="calma-titulo" className="font-titulo font-semibold text-seccion text-balance">
-            {t('home.slowTitle')}
-          </h2>
-          <p className="max-w-[55ch] mx-auto text-pretty">{t('home.slowBody')}</p>
+      {/* ---------- Ven a vernos: evening falls on the sky-blue wall ---------- */}
+      <section id="visitanos" ref={visitaRef} aria-labelledby="visita-titulo" className="cv-noche sobre-tinta relative bg-tinta text-papel px-orilla pt-50 pb-aire overflow-clip scroll-mt-4">
+        <div aria-hidden="true" className="cv-cielo absolute inset-0 bg-cielo pointer-events-none" />
+        <div ref={nocheRef} aria-hidden="true" className="absolute top-0 inset-x-0 flex justify-around pointer-events-none">
+          {[
+            { cuerda: 'h-17.5', farol: 'w-16 h-21', retraso: '0s' },
+            { cuerda: 'h-7.5', farol: 'w-14 h-18.5', retraso: '0.6s' },
+            { cuerda: 'h-25', farol: 'w-16 h-21', retraso: '0.3s' },
+          ].map((f, i) => (
+            <div key={i} className="cv-mece flex flex-col items-center" style={{ animationDelay: f.retraso }}>
+              <span className={`w-0.5 ${f.cuerda} bg-[#3a3632]`} />
+              <span className="w-4.5 h-2 rounded-[3px] bg-[#2a2622]" />
+              <span className={`${f.farol} rounded-[40%] bg-[repeating-linear-gradient(var(--color-farol)_0_11px,var(--color-farol-sombra)_11px_13px)] shadow-[0_0_60px_rgba(255,120,60,0.55)]`} />
+              <span className="w-4.5 h-2 rounded-[3px] bg-[#2a2622]" />
+            </div>
+          ))}
         </div>
-      </section>
-
-      {/* Visit us: the schedule lives on Google Maps */}
-      <section
-        id="visitanos"
-        ref={visitRef}
-        aria-labelledby="visita-titulo"
-        className="px-margen mt-seccion lg:mt-24 scroll-mt-20"
-      >
-        <div className="max-w-5xl mx-auto">
-          <div className="bg-superficie rounded-hoja shadow-hoja p-6 md:p-10 grid gap-bloque md:grid-cols-2 md:gap-12">
-            <div className="space-y-4">
-              <h2 id="visita-titulo" className="font-titulo font-semibold text-seccion text-balance">
-                {t('home.rhythmTitle')}
-              </h2>
-              <p className="max-w-[50ch]">{t('home.rhythmBody')}</p>
-              <a href={mapsUrl} target="_blank" rel="noopener" className={botonSecundario}>
-                {t('home.rhythmCta')} <ExternalLink size={18} aria-hidden="true" />
+        <div className="cv-amanece relative max-w-[73.75rem] mx-auto flex flex-wrap items-center gap-12">
+          <img
+            src={FOTOS.fachada.src}
+            srcSet={srcSet(FOTOS.fachada)}
+            sizes="(min-width: 64rem) 580px, 92vw"
+            width={FOTOS.fachada.w}
+            height={FOTOS.fachada.h}
+            alt={t('portada.fachadaAlt')}
+            loading="lazy"
+            decoding="async"
+            className="flex-[1_1_26.25rem] min-w-0 w-full h-[27.5rem] max-sm:h-72 object-cover rounded-foto"
+          />
+          <div className="flex-[1_1_21.25rem] flex flex-col gap-4.5">
+            <h2 id="visita-titulo" className="m-0 font-light text-titulo-plato leading-none">
+              {t('portada.venTitulo')}
+            </h2>
+            <p className="text-lectura-grande leading-relaxed text-pretty">
+              {activeBranch.address}. {t('portada.venCuerpo')}
+            </p>
+            <div className="flex flex-wrap gap-3.5">
+              <a href={maps} target="_blank" rel="noopener" className={botonPapel}>
+                {t('portada.horarioLlegar')}
+                <span className="sr-only"> {t('portada.nuevaPestana')}</span>
+              </a>
+              <a href={wa} target="_blank" rel="noopener noreferrer" className={`${botonBorde} [@media(hover:hover)]:hover:bg-papel/10`}>
+                {t('portada.reservarWa')}
+                <span className="sr-only"> {t('portada.nuevaPestana')}</span>
               </a>
             </div>
-            <ul className="divide-y divide-divisor">
-              {[
-                { href: mapsUrl, icon: MapPin, title: activeBranch.address, hint: t('home.howToArrive') },
-                { href: wa, icon: MessageCircle, title: activeBranch.phone || '319 397 8815', hint: t('home.whatsapp') },
-                { href: ig, icon: Instagram, title: `@${igUser}`, hint: t('home.instagram') },
-              ].map(({ href, icon: Icon, title, hint }) => (
-                <li key={hint}>
-                  <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-start gap-4 py-4 min-h-toque foco-linterna rounded-campo group">
-                    <Icon size={22} className="shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>
-                      <span className="block font-bold group-hover:underline underline-offset-4">{title}</span>
-                      <span className="block text-nota">{hint}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 mt-4">
-            {[
-              { icon: Truck, title: t('home.deliveryTitle'), body: t('home.deliveryBody') },
-              { icon: Wallet, title: t('home.cardTitle'), body: t('home.cardBody') },
-            ].map(({ icon: Icon, title, body }) => (
-              <div key={title} className="bg-superficie rounded-hoja p-5 flex gap-4">
-                <Icon size={22} className="shrink-0 mt-1" aria-hidden="true" />
-                <div>
-                  <h3 className="font-titulo font-semibold text-plato">{title}</h3>
-                  <p className="mt-1 max-w-[60ch]">{body}</p>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
-      </section>
-
-      {/* Closing, as the printed menu does */}
-      <section className="px-margen mt-seccion lg:mt-24">
-        <figure className="max-w-2xl mx-auto text-center space-y-4">
-          <blockquote className="font-titulo font-semibold text-seccion text-balance">“{t('home.careQuote')}”</blockquote>
-          <figcaption className="max-w-[55ch] mx-auto text-pretty">{t('home.careQuestion')}</figcaption>
-          <a href={ig} target="_blank" rel="noopener noreferrer" className={botonSecundario}>
-            <Instagram size={18} aria-hidden="true" /> @{igUser}
-          </a>
-        </figure>
       </section>
     </div>
   );
