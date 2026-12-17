@@ -100,16 +100,20 @@ export const OmikujiModal: React.FC<OmikujiModalProps> = ({ isOpen, onClose }) =
             </button>
           </div>
         ) : (
-          <div className="space-y-5 pt-6" aria-live="polite">
-            <p className="font-titulo font-semibold text-[3rem] leading-none tracking-widest" lang="ja">
-              {result.kanji}
-            </p>
-            <h2 id="omikuji-titulo" className="font-titulo font-semibold text-seccion">
-              {result.label[locale] || result.label.es}
-            </h2>
-            <blockquote className="max-w-[36ch] mx-auto text-pretty">“{result.waka[locale] || result.waka.es}”</blockquote>
+          <div className="space-y-5 pt-14" aria-live="polite">
+            {/* The paper slip unrolls from the top (clip-path, see .omikuji-papel). Only the fortune is
+                clipped: the coupon code and the buttons below are always in place. */}
+            <div className="omikuji-papel bg-superficie-alta shadow-marco rounded-hoja px-5 py-6 space-y-4">
+              <p className="font-titulo font-semibold text-[3rem] leading-none tracking-widest" lang="ja">
+                {result.kanji}
+              </p>
+              <h2 id="omikuji-titulo" className="font-titulo font-semibold text-seccion">
+                {result.label[locale] || result.label.es}
+              </h2>
+              <blockquote className="max-w-[36ch] mx-auto text-pretty">“{result.waka[locale] || result.waka.es}”</blockquote>
+            </div>
 
-            <div className="bg-superficie-alta rounded-hoja p-4 space-y-1">
+            <div className="border border-borde rounded-hoja p-4 space-y-1">
               <p className="inline-flex items-center gap-2 font-bold">
                 <Gift size={18} aria-hidden="true" /> {result.discountDesc.replace(` · ${result.coupon.code}`, '')}
               </p>

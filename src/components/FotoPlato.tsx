@@ -1,6 +1,7 @@
 import React from 'react';
 import { MenuItem, fondoFotoDe } from '../lib/types';
 import { useApp } from '../context/AppContext';
+import { Vapor } from './interactivo/Vapor';
 
 /**
  * Dish photo for Linterna screens (docs/DISENO.md §8).
@@ -36,7 +37,8 @@ export const FotoPlato: React.FC<{
 
   const luna = fondoFotoDe(dish) === 'oscuro';
   return (
-    <div className={`${proporcion} ${luna ? 'foto-luna' : 'foto-marco'} ${className}`}>
+    <div className={`relative ${proporcion} ${luna ? 'foto-luna' : 'foto-marco'} ${className}`}>
+      {dish.category === 'ramen' && <Vapor />}
       <img
         src={dish.imageUrl}
         alt={nombre}

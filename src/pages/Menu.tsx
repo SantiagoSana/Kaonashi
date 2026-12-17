@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
+import { TarjetaLuz } from '../components/interactivo/TarjetaLuz';
 import { FotoPlato } from '../components/FotoPlato';
 import { CocinaDescansa } from '../components/CocinaDescansa';
 import { useCocina, useSitio } from '../components/SitioCliente';
 import { MenuItem, Locale } from '../lib/types';
 import { resolveModifiers, SelectedModifier } from '../lib/modifiers';
+import { volarAlPedido } from '../lib/volarAlPedido';
 import { Search, Flame, AlertTriangle, X, Plus, Film, ShoppingBag, ExternalLink, SlidersHorizontal, Check } from 'lucide-react';
 
 const CATEGORIES = ['sharing', 'ramen', 'sushi', 'starters', 'specials', 'desserts', 'drinks'] as const;
@@ -117,6 +119,17 @@ export const Menu: React.FC = () => {
     setChoices(resolveModifiers({ ...dish, modifiers: (dish.modifiers || []).filter((m) => !out.includes(m.id)) }, []).map((m) => m.id));
   };
 
+  // ?plato=<id> (from the quiz or a shared link) opens that dish's sheet once the menu is here.
+  const platoDeUrl = useRef(new URLSearchParams(window.location.search).get('plato'));
+  useEffect(() => {
+    const id = platoDeUrl.current;
+    if (!id || !dishes.length) return;
+    platoDeUrl.current = null;
+    const dish = dishes.find((d) => d.id === id);
+    if (dish) openDish(dish, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dishes]);
+
   const closeDish = () => {
     setSelectedDish(null);
     // Focus goes back to whatever opened the sheet.
@@ -173,24 +186,25 @@ export const Menu: React.FC = () => {
     });
   };
 
-  const agregar = (dish: MenuItem, mods: SelectedModifier[]) => {
+  const agregar = (dish: MenuItem, mods: SelectedModifier[], origen?: Element | DOMRect | null) => {
     addToCart(dish, 1, mods);
     avisar(t('menu.added'));
+    volarAlPedido(origen);
   };
 
   /** Returns true when the dish went into the order (false if it waits for the allergen check). */
-  const commitAdd = (dish: MenuItem, mods: SelectedModifier[]) => {
+  const commitAdd = (dish: MenuItem, mods: SelectedModifier[], origen?: Element | DOMRect | null) => {
     if (excludedAllergens.some((a) => dish.allergens.includes(a))) {
       setAllergenWarning({ dish, mods });
       return false;
     }
-    agregar(dish, mods);
+    agregar(dish, mods, origen);
     return true;
   };
 
   const quickAdd = (dish: MenuItem, origen: HTMLElement) => {
     if (dish.modifierGroups?.length) return openDish(dish, origen);
-    commitAdd(dish, []);
+    commitAdd(dish, [], origen);
   };
 
   const selectedMods = selectedDish ? resolveModifiers(selectedDish, choices) : [];
@@ -340,7 +354,7 @@ export const Menu: React.FC = () => {
               {g.items.map((dish) => {
                 const conOpciones = !!dish.modifierGroups?.length;
                 return (
-                  <li key={dish.id} className="bg-superficie rounded-hoja p-4 flex gap-4">
+                  <TarjetaLuz key={dish.id} encenderId={dish.id} className="bg-superficie rounded-hoja p-4 flex gap-4">
                     {dish.imageUrl && (
                       <button
                         type="button"
@@ -400,7 +414,7 @@ export const Menu: React.FC = () => {
                         )}
                       </div>
                     </div>
-                  </li>
+                  </TarjetaLuz>
                 );
               })}
             </ul>
@@ -423,7 +437,8 @@ export const Menu: React.FC = () => {
               <button
                 type="button"
                 onClick={abrirPedido}
-                className={`${botonPrincipal} w-full justify-between shadow-hoja`}
+                data-destino-pedido
+                className={`${botonPrincipal} relative w-full justify-between shadow-hoja`}
               >
                 <span className="inline-flex items-center gap-2 whitespace-nowrap">
                   <ShoppingBag size={20} aria-hidden="true" />
@@ -574,9 +589,10 @@ export const Menu: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
                     const dish = selectedDish;
-                    if (commitAdd(dish, selectedMods)) closeDish();
+                    // Measured before the sheet closes: the light leaves from where the button was.
+                    if (commitAdd(dish, selectedMods, e.currentTarget.getBoundingClientRect())) closeDish();
                     else setSelectedDish(null);
                   }}
                   className={`${botonPrincipal} w-full justify-between`}
