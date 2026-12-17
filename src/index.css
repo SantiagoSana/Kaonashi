@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/linterna.css";
+@import "./styles/carta-viva.css";
 
 @layer base {
   /* Legacy theme (Aburaya). Screens move to the Linterna tokens in styles/linterna.css one by one; see docs/DISENO.md. */

@@ -1,0 +1,102 @@
+/*
+ * «La carta que cobra vida»: Kaonashi design tokens (Tailwind 4).
+ * Source of truth: DESIGN.md (approved prototype in docs/referencias/carta-viva/).
+ * Change DESIGN.md first, then these values.
+ *
+ * The names do not collide with the old Linterna tokens (styles/linterna.css), so both
+ * systems live side by side until every customer screen has moved; then Linterna is deleted.
+ */
+
+@theme static {
+  /* ---------- Palette ---------- */
+  --color-tinta: #161616;          /* ink: dark grounds, reading text on light */
+  --color-papel: #ffffff;          /* paper: light ground, text on ink and violet */
+  --color-tinta-suave: #333333;    /* ink button on hover (pointer only) */
+  --color-madera-clara: #f4f1ec;   /* light wood: ground behind cut-out dishes */
+  --color-cielo: #a9c3e8;          /* sky wall of the restaurant ("ven a vernos") */
+  --color-violeta: #6e4a86;        /* "Eres lo que comes" */
+  --color-farol: #c8372d;          /* paper lanterns (decor) */
+  --color-farol-sombra: #a82c24;   /* lantern ribs (decor) */
+  --color-niebla: #e9e6e1;         /* secondary reading text on ink (14.5:1) */
+  --color-brasa: #ff7a6e;          /* accent text on ink only (7.1:1) */
+  --color-trazo: #767069;          /* control borders on paper and wood (>= 3:1) */
+
+  /* Chapter colours: kanji and large words only (>= 24px). 3:1 or more on paper and wood. */
+  --color-cap-entradas: #d9661a;
+  --color-cap-rituales: #2f6fc4;
+  --color-cap-sushi: #2e8f4d;
+  --color-cap-ramen: #d23a2e;
+  --color-cap-especiales: #7a45b8;
+  --color-cap-mochis: #c93f75;
+  --color-cap-bebidas: #2f6fc4;
+
+  /* ---------- Type ---------- */
+  --font-marca: 'Josefin Sans', system-ui, sans-serif;     /* 300, spaced capitals: brand and short lines */
+  --font-carta: 'Poppins', system-ui, sans-serif;           /* 300 / 400 / 600: everything else */
+  --font-kanji: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif; /* chapter kanji */
+
+  --text-etiqueta: 0.875rem;        /* 14px, weight 600: labels, pills, legends */
+  --text-etiqueta--line-height: 1.4;
+  --text-lectura: 1.0625rem;        /* 17px: descriptions and body */
+  --text-lectura--line-height: 1.65;
+  --text-lectura-grande: 1.125rem;  /* 18px: intro paragraphs */
+  --text-lectura-grande--line-height: 1.6;
+  --text-precio: 1.375rem;          /* 22px, weight 600 */
+  --text-precio--line-height: 1.2;
+  --text-plato: 1.5rem;             /* 24px, weight 300: dish name on a card */
+  --text-plato--line-height: 1.2;
+  --text-combo: 2.125rem;           /* 34px, weight 300: a ritual's name */
+  --text-combo--line-height: 1.15;
+  --text-titulo: clamp(2.5rem, 6vw, 4.5rem);      /* 40-72px, 300: section titles */
+  --text-titulo--line-height: 1.05;
+  --text-pregunta: clamp(2rem, 4.5vw, 3rem);      /* 32-48px, 300: a quiz question */
+  --text-pregunta--line-height: 1.1;
+  --text-titulo-plato: clamp(2.75rem, 6vw, 4.75rem); /* 44-76px, 300: a featured dish */
+  --text-titulo-plato--line-height: 1;
+  --text-frase: clamp(2.375rem, 6.5vw, 5.5rem);   /* 38-88px, 300: the home sentence */
+  --text-frase--line-height: 1.1;
+  --text-marca: clamp(2.75rem, 9vw, 7.5rem);      /* 44-120px, Josefin 300 */
+  --text-marca--line-height: 1;
+
+  --tracking-marca: 0.28em;
+  --tracking-lema: 0.55em;
+  --tracking-rotulo: 0.4em;
+
+  /* ---------- Space ---------- */
+  --spacing-orilla: 1.5rem;         /* 24px: page side margin */
+  --spacing-aire: 8.75rem;          /* 140px: between chapters */
+  --spacing-boton: 3.125rem;        /* 50px: button height (never under 48px) */
+
+  /* ---------- Radii ---------- */
+  --radius-tarjeta: 1.75rem;        /* 28px: dish cards */
+  --radius-foto: 2rem;              /* 32px: photographs */
+  --radius-bloque: 2.25rem;         /* 36px: big colour blocks (violet card) */
+
+  /* ---------- Motion ---------- */
+  --ease-carta: cubic-bezier(0.2, 0.7, 0.2, 1);   /* scroll and entrances */
+  --ease-toque: cubic-bezier(0.23, 1, 0.32, 1);   /* press and hover (strong ease-out) */
+}
+
+/* Keyboard focus on carta viva screens: ink ring on light, paper ring on ink (.sobre-tinta). */
+@utility foco-carta {
+  &:focus-visible {
+    outline: 3px solid var(--color-tinta);
+    outline-offset: 3px;
+  }
+  .sobre-tinta &:focus-visible,
+  .sobre-violeta &:focus-visible {
+    outline-color: var(--color-papel);
+  }
+}
+
+/* Lowercase dish names, as printed on the menu. Screen readers still get the proper name in aria-label when needed. */
+@utility nombre-plato {
+  text-transform: lowercase;
+}
+
+/* Carta viva screens: put .carta-viva on their root. Headings take Poppins from the root instead of
+   the legacy serif rule in index.css (deleted with Linterna). */
+.carta-viva :is(h1, h2, h3, h4) {
+  font-family: inherit;
+  letter-spacing: normal;
+}
