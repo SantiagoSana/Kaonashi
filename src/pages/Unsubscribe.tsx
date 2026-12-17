@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRoute, Link } from 'wouter';
 import { Check, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -9,16 +9,36 @@ export const Unsubscribe: React.FC = () => {
   const token = params?.token;
   const { t } = useApp();
 
-  const [unsubscribed, setUnsubscribed] = useState(false);
-  const [erased, setErased] = useState(false);
+  // The server decides: the screen only changes once the opt-out or the erasure is saved.
+  const [estado, setEstado] = useState<'cargando' | 'invalido' | 'subscribed' | 'unsubscribed' | 'erased'>('cargando');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleUnsubscribe = () => {
-    setUnsubscribed(true);
+  useEffect(() => {
+    if (!token) return setEstado('invalido');
+    fetch(`/api/u/${encodeURIComponent(token)}`)
+      .then(async (r) => (r.ok ? setEstado((await r.json()).state) : setEstado(r.status === 404 ? 'invalido' : 'subscribed')))
+      .catch(() => setEstado('subscribed'));
+  }, [token]);
+
+  const enviar = async (accion: 'unsubscribe' | 'erase') => {
+    if (!token || enviando) return;
+    setEnviando(true);
+    setError('');
+    try {
+      const r = await fetch(`/api/u/${encodeURIComponent(token)}/${accion}`, { method: 'POST' });
+      if (r.status === 404) return setEstado('invalido');
+      if (!r.ok) throw new Error(String(r.status));
+      setEstado((await r.json()).state);
+    } catch {
+      setError(t('unsub.error'));
+    } finally {
+      setEnviando(false);
+    }
   };
 
-  const handleEraseData = () => {
-    setErased(true);
-  };
+  const unsubscribed = estado === 'unsubscribed';
+  const erased = estado === 'erased';
 
   return (
     <div className="max-w-md mx-auto px-margen pt-bloque lg:pt-seccion pb-seccion space-y-bloque">
@@ -27,7 +47,14 @@ export const Unsubscribe: React.FC = () => {
       </EncabezadoPagina>
 
       <section className={`${hoja} p-6 space-y-4`} aria-live="polite">
-        {erased ? (
+        {estado === 'cargando' ? (
+          <p>{t('unsub.loading')}</p>
+        ) : estado === 'invalido' ? (
+          <div className="space-y-2">
+            <h2 className="font-titulo font-semibold text-plato">{t('unsub.invalidTitle')}</h2>
+            <p>{t('unsub.invalidBody')}</p>
+          </div>
+        ) : erased ? (
           <div className="space-y-2 text-center">
             <Check size={32} className="mx-auto text-exito" aria-hidden="true" />
             <h2 className="font-titulo font-semibold text-plato">{t('unsub.erasedTitle')}</h2>
@@ -42,18 +69,23 @@ export const Unsubscribe: React.FC = () => {
             </div>
             <div className="pt-4 border-t border-divisor space-y-3">
               <p>{t('unsub.eraseAsk')}</p>
-              <button type="button" onClick={handleEraseData} className={`${botonSecundario} w-full`}>
-                {t('unsub.eraseCta')}
+              <button type="button" onClick={() => enviar('erase')} disabled={enviando} className={`${botonSecundario} w-full`}>
+                {enviando ? t('unsub.saving') : t('unsub.eraseCta')}
               </button>
             </div>
           </>
         ) : (
           <>
             <p>{t('unsub.explain')}</p>
-            <button type="button" onClick={handleUnsubscribe} className={`${botonSecundario} w-full`}>
-              {t('unsub.cta')}
+            <button type="button" onClick={() => enviar('unsubscribe')} disabled={enviando} className={`${botonSecundario} w-full`}>
+              {enviando ? t('unsub.saving') : t('unsub.cta')}
             </button>
           </>
+        )}
+        {error && (
+          <p role="alert" className="text-error font-bold">
+            {error}
+          </p>
         )}
       </section>
 
