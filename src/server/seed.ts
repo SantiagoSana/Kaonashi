@@ -35,8 +35,30 @@ const REAL_INPUT_COLLECTIONS = ['orders', 'reservations', 'leads', 'customers', 
   'employees', 'shifts', 'shiftSwaps', 'timeEntries', 'kiosks', 'laborParams', 'holidays', 'holidayYears',
   'payrollParams', 'payrollPeriods', 'payrollNovelties', 'payrollSettings', 'terminationDrafts'];
 
-export async function ensureSeeded(store: Store): Promise<void> {
+/**
+ * What boot may do with the database it finds. In production it may only seed an EMPTY database:
+ * whatever is stored stays, even if SEED_VERSION or SEED_PROFILE changed (a real restaurant's
+ * orders must never disappear because of a deploy). Menu changes go through the panel or an
+ * explicit migration, never through a new SEED_VERSION.
+ */
+export type DecisionSemilla = 'sembrar' | 'conservar' | 'reemplazar' | 'conservar-produccion';
+
+export function decidirSemilla(
+  appEnv: string,
+  deseado: SeedProfile,
+  guardado: { profile: SeedProfile; version?: string } | null
+): DecisionSemilla {
+  if (!guardado) return 'sembrar';
+  if (guardado.profile === 'kaonashi') return 'conservar';
+  if (deseado === 'demo-academico' && guardado.version === SEED_VERSION) return 'conservar';
+  if (appEnv === 'production') return 'conservar-produccion';
+  return 'reemplazar';
+}
+
+/** `opciones.appEnv` exists for tests; the server always uses APP_ENV. */
+export async function ensureSeeded(store: Store, opciones: { appEnv?: string } = {}): Promise<void> {
   const env = getEnv();
+  const appEnv = opciones.appEnv ?? env.APP_ENV;
   const profile: SeedProfile = env.SEED_PROFILE;
   const db = await store.db();
   const meta = await db.query(`SELECT value FROM system_meta WHERE key = 'seed_version'`);
@@ -53,6 +75,15 @@ export async function ensureSeeded(store: Store): Promise<void> {
       return;
     }
     if (profile === 'demo-academico' && v.version === SEED_VERSION) {
+      await ensureBase(store, env.RESTAURANT_ID);
+      return;
+    }
+    if (decidirSemilla(appEnv, profile, { profile: stored, version: v.version }) === 'conservar-produccion') {
+      // Production never wipes or reseeds on its own: keep everything and say why in the logs.
+      console.error(
+        `[seed] APP_ENV=production: the stored data (${stored}, ${v.version}) does not match ${profile} / ${SEED_VERSION}. ` +
+          'Nothing was deleted or reseeded. Change the menu from the panel or with an explicit migration.'
+      );
       await ensureBase(store, env.RESTAURANT_ID);
       return;
     }
