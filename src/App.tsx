@@ -8,6 +8,8 @@ import { SitioCliente } from './components/SitioCliente';
 
 // Customer Pages
 import { Home } from './pages/Home';
+// The quiz (with motion) loads only when someone opens it, so other pages do not pay for it.
+const EresLoQueComes = React.lazy(() => import('./pages/EresLoQueComes').then((m) => ({ default: m.EresLoQueComes })));
 import { Menu } from './pages/Menu';
 import { Checkout } from './pages/Checkout';
 import { OrderTracking } from './pages/OrderTracking';
@@ -223,6 +225,11 @@ export function App() {
               <Switch>
                 <Route path="/" component={Home} />
                 <Route path="/menu" component={Menu} />
+                <Route path="/eres-lo-que-comes">
+                  <React.Suspense fallback={<div className="min-h-[60vh] bg-papel" />}>
+                    <EresLoQueComes />
+                  </React.Suspense>
+                </Route>
                 <Route path="/checkout" component={Checkout} />
                 <Route path="/order/:id" component={OrderTracking} />
                 <Route path="/c/:slug" component={CampaignLanding} />
