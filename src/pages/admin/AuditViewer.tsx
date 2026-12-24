@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 
 export const AuditViewer: React.FC = () => {
-  const { t } = useApp();
+  const { t, config } = useApp();
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [integrity, setIntegrity] = useState<any>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -76,6 +76,7 @@ export const AuditViewer: React.FC = () => {
             <span>{isVerifying ? 'Verificando...' : 'Verificar Integridad de Cadena'}</span>
           </button>
 
+          {config?.demoTools && (
           <button
             onClick={handleTamperDemo}
             className="px-3 py-2 bg-[rgb(var(--surface))] border border-white/10 text-xs text-red-400 hover:border-red-500/40 rounded-xl"
@@ -83,6 +84,7 @@ export const AuditViewer: React.FC = () => {
           >
             Simular Alteración (Demo)
           </button>
+          )}
         </div>
       </div>
 
