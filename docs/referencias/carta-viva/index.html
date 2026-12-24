@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaonashi · prototipo «Ensō»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Josefin+Sans:wght@300;400&family=Poppins:wght@300;400;500&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--sumi:#141414;--washi:#F1EBE1;--hueso:#FAF6EF;--violeta:#5B3F73;--noche:#2A2034;--bermellon:#B8322A;--oro:#A8894F;--texto:#57524B}
+body{margin:0;background:var(--sumi)}
+.k{font-family:'Poppins',sans-serif;font-weight:300;color:var(--sumi);-webkit-font-smoothing:antialiased;font-size:16px}
+.k *{box-sizing:border-box}
+.k a{color:inherit;text-decoration:none}
+.k img{display:block}
+.k p{margin:0;line-height:1.75}
+.k section{position:relative;overflow:clip}
+.cont{position:relative;max-width:1200px;margin:0 auto}
+.washi{background:#F1EBE1 url(imagenes/washi.webp) repeat;background-size:768px}
+.disp{font-family:'Cormorant Garamond',serif;font-weight:300;letter-spacing:-0.012em;line-height:1.02;margin:0;font-variant-numeric:lining-nums}
+.disp em{font-style:italic}
+.ceja{font-family:'Josefin Sans',sans-serif;font-weight:400;font-size:12px;letter-spacing:.34em;text-transform:uppercase}
+.kanji{font-family:'Shippori Mincho',serif;font-weight:500}
+.filete{display:block;width:56px;height:1px;background:var(--oro)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;border:1px solid currentColor;font-weight:400;font-size:14px;letter-spacing:.03em;transition:background-color .35s,color .35s,border-color .35s}
+.btn:hover{background:var(--sumi);border-color:var(--sumi);color:var(--hueso)}
+.btn-claro:hover{background:var(--hueso);border-color:var(--hueso);color:var(--sumi)}
+.k .btn-lleno{background:var(--hueso);color:var(--sumi);border-color:var(--hueso)}
+.k .btn-lleno:hover{background:transparent;color:var(--hueso);border-color:var(--hueso)}
+.sello{display:inline-block;writing-mode:vertical-rl;font-family:'Shippori Mincho',serif;font-weight:700;font-size:15px;line-height:1;letter-spacing:.1em;background:var(--bermellon);color:var(--hueso);padding:10px 7px;border-radius:3px;transform:rotate(-3deg);box-shadow:inset 0 0 0 1.5px rgba(250,246,239,.35)}
+.precio-fila{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:28px}
+.precio{font-size:32px;font-weight:400;letter-spacing:0}
+
+/* portada */
+.portada{height:clamp(620px,100svh,900px);background:var(--sumi);color:var(--hueso);display:grid;place-items:center}
+.portada .z{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,20,20,.62),rgba(20,20,20,.42) 45%,rgba(20,20,20,.88))}
+.nav{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:26px clamp(22px,4vw,48px);z-index:2}
+.logo{font-family:'Josefin Sans',sans-serif;font-weight:300;font-size:14px;letter-spacing:.42em}
+.nav-der{display:flex;align-items:center;gap:26px;font-size:14px}
+.nav-der .btn{min-height:42px;padding:0 22px}
+.portada-centro{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;padding:0 20px}
+.kana{font-size:15px;letter-spacing:.6em;padding-left:.6em;opacity:.85}
+.marca{margin:0;font-family:'Josefin Sans',sans-serif;font-weight:300;font-size:clamp(40px,8vw,112px);letter-spacing:.32em;padding-left:.32em;line-height:1}
+.pista{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;font-size:10px;opacity:.8}
+.pista i{display:block;width:1px;height:46px;background:linear-gradient(var(--hueso),transparent);transform-origin:top;animation:pista 2.4s ease-in-out infinite}
+
+/* manifiesto */
+.manifiesto{padding:clamp(110px,13vw,190px) clamp(22px,4vw,48px)}
+.man-grid{display:grid;gap:64px;align-items:center}
+.man-txt{display:flex;flex-direction:column;gap:30px}
+.man-txt .ceja{color:var(--texto)}
+.man-h{font-size:clamp(46px,6.2vw,96px)}
+.man-h em{color:var(--violeta)}
+.man-p{max-width:460px;font-size:17px;color:var(--texto)}
+.man-arte{position:relative;width:min(100%,560px);aspect-ratio:1;justify-self:center}
+.enso{position:absolute;inset:0;width:100%;height:100%}
+.cuenco{position:absolute;left:19%;top:19%;width:62%;filter:drop-shadow(0 30px 28px rgba(70,48,26,.30))}
+
+/* ramen */
+.ramen{background:var(--sumi);color:var(--hueso);padding:clamp(110px,13vw,180px) clamp(22px,4vw,48px)}
+.ramen-kanji{position:absolute;top:90px;right:2%;writing-mode:vertical-rl;font-size:clamp(130px,17vw,250px);line-height:1;color:rgba(241,235,225,.055);pointer-events:none}
+.ramen-cab{display:flex;align-items:flex-end;gap:22px;margin-bottom:clamp(56px,7vw,96px)}
+.ramen-cab .ceja{display:block;margin-bottom:14px;color:rgba(250,246,239,.65)}
+.ramen-h{font-size:clamp(64px,9vw,140px)}
+.plato{display:grid;gap:40px;align-items:center}
+.plato+.plato{margin-top:clamp(80px,10vw,140px)}
+.plato-arte{position:relative;width:min(100%,520px);aspect-ratio:1;justify-self:center}
+.plato-img{position:absolute;left:17%;top:17%;width:66%;filter:drop-shadow(0 30px 40px rgba(0,0,0,.55))}
+.plato-solo{left:6%;top:6%;width:88%}
+.plato-txt{display:flex;flex-direction:column;gap:18px;max-width:480px}
+.plato-k{font-size:14px;letter-spacing:.3em;color:rgba(250,246,239,.6)}
+.plato-n{font-size:clamp(52px,6vw,88px)}
+.plato-txt p{color:rgba(250,246,239,.78);font-size:16px}
+.nuevo{color:#E36A5E}
+.vapor{position:absolute;top:4%;width:70px;height:150px;border-radius:50%;background:radial-gradient(closest-side,rgba(250,246,239,.30),transparent);filter:blur(10px);animation:vapor 5s ease-in-out infinite;pointer-events:none}
+
+/* carta: la mesa que gira */
+@property --giro{syntax:'<angle>';inherits:true;initial-value:0deg}
+.carta{padding:clamp(110px,13vw,180px) clamp(22px,4vw,48px)}
+.carta-cab{display:flex;flex-direction:column;gap:20px;margin-bottom:clamp(64px,8vw,104px)}
+.carta-cab .ceja{display:block;margin-bottom:16px;color:var(--texto)}
+.carta-h{font-size:clamp(56px,7.5vw,116px)}
+.carta-p{max-width:380px;color:var(--texto)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.mesa{position:relative;display:grid;gap:56px;align-items:center;--giro:-154.286deg;transition:--giro 1.15s cubic-bezier(.65,0,.25,1)}
+.bandeja{position:relative;width:min(100%,600px);aspect-ratio:1;justify-self:center;container-type:inline-size}
+.b-fondo{position:absolute;inset:2%;border-radius:50%;background:#E8DFD0 url(imagenes/washi.webp) repeat;background-size:768px;box-shadow:inset 0 0 0 1px rgba(168,137,79,.6),inset 0 0 0 9px rgba(250,246,239,.4),inset 0 0 0 10px rgba(168,137,79,.3),0 40px 70px rgba(70,48,26,.18);transform:rotate(var(--giro))}
+.b-marcas{position:absolute;inset:2%;border-radius:50%;background:repeating-conic-gradient(from -.6deg,rgba(20,20,20,.3) 0 1.2deg,transparent 1.2deg 25.714deg);-webkit-mask:radial-gradient(circle,transparent 86%,#000 86.5%,#000 89.5%,transparent 90%);mask:radial-gradient(circle,transparent 86%,#000 86.5%,#000 89.5%,transparent 90%);transform:rotate(var(--giro))}
+.b-frente{position:absolute;left:50%;top:-30px;width:1px;height:34px;background:var(--bermellon)}
+.b-frente::before{content:"";position:absolute;left:-3.5px;top:-8px;width:8px;height:8px;border-radius:50%;background:var(--bermellon)}
+.b-centro{position:absolute;left:25%;top:25%;width:50%;aspect-ratio:1;display:grid;place-items:center}
+.b-enso{position:absolute;inset:0;width:100%;height:100%;display:none;opacity:.72}
+.c-i{grid-area:1/1;display:none;flex-direction:column;align-items:center;gap:1.4cqi;text-align:center}
+.c-k{font-size:8cqi;line-height:1}
+.c-n{font-size:5.4cqi}
+.c-num{font-size:max(11px,1.9cqi);color:var(--texto)}
+.pl{position:absolute;left:38.5%;top:38.5%;width:23%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transform:rotate(calc(var(--ang) + var(--giro))) translateY(-34.5cqi) rotate(calc(-1 * (var(--ang) + var(--giro))))}
+.pl img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(70,48,26,.26));transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .6s}
+.pl:hover img{transform:translateY(-4px) scale(1.08)}
+.panel{display:grid;min-height:460px;align-content:center}
+.det{grid-area:1/1;display:none;flex-direction:column;gap:22px;max-width:500px}
+.det-cab{display:flex;align-items:flex-start;gap:18px}
+.det-cab .ceja{display:block;margin-bottom:10px;color:var(--texto)}
+.det-n{font-size:clamp(52px,5.6vw,84px)}
+.det p{color:var(--texto)}
+.det-nota{font-size:14px}
+.det-btn{align-self:flex-start;gap:10px}
+.todo-link{display:inline-flex;gap:10px;margin-top:clamp(56px,7vw,88px);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:26px;border-bottom:1px solid rgba(20,20,20,.3);padding-bottom:4px;transition:border-color .3s}
+.todo-link:hover{border-color:var(--sumi)}
+.mesa:has(#cap1:checked){--giro:0.000deg}.mesa:has(#cap1:checked) .p1 img{transform:scale(1.34);filter:drop-shadow(0 18px 16px rgba(70,48,26,.34))}.mesa:has(#cap1:checked) .e1{display:block}.mesa:has(#cap1:checked) .c1,.mesa:has(#cap1:checked) .d1{display:flex}.mesa:has(#cap1:focus-visible) .p1{outline:2px solid var(--violeta);outline-offset:4px}
+.mesa:has(#cap2:checked){--giro:-51.429deg}.mesa:has(#cap2:checked) .p2 img{transform:scale(1.34);filter:drop-shadow(0 18px 16px rgba(70,48,26,.34))}.mesa:has(#cap2:checked) .e2{display:block}.mesa:has(#cap2:checked) .c2,.mesa:has(#cap2:checked) .d2{display:flex}.mesa:has(#cap2:focus-visible) .p2{outline:2px solid var(--violeta);outline-offset:4px}
+.mesa:has(#cap3:checked){--giro:-102.857deg}.mesa:has(#cap3:checked) .p3 img{transform:scale(1.34);filter:drop-shadow(0 18px 16px rgba(70,48,26,.34))}.mesa:has(#cap3:checked) .e3{display:block}.mesa:has(#cap3:checked) .c3,.mesa:has(#cap3:checked) .d3{display:flex}.mesa:has(#cap3:focus-visible) .p3{outline:2px solid var(--violeta);outline-offset:4px}
+.mesa:has(#cap4:checked){--giro:-154.286deg}.mesa:has(#cap4:checked) .p4 img{transform:scale(1.34);filter:drop-shadow(0 18px 16px rgba(70,48,26,.34))}.mesa:has(#cap4:checked) .e4{display:block}.mesa:has(#cap4:checked) .c4,.mesa:has(#cap4:checked) .d4{display:flex}.mesa:has(#cap4:focus-visible) .p4{outline:2px solid var(--violeta);outline-offset:4px}
+.mesa:has(#cap5:checked){--giro:-205.714deg}.mesa:has(#cap5:checked) .p5 img{transform:scale(1.34);filter:drop-shadow(0 18px 16px rgba(70,48,26,.34))}.mesa:has(#cap5:checked) .e5{display:block}.mesa:has(#cap5:checked) .c5,.mesa:has(#cap5:checked) .d5{display:flex}.mesa:has(#cap5:focus-visible) .p5{outline:2px solid var(--violeta);outline-offset:4px}
+.mesa:has(#cap6:checked){--giro:-257.143deg}.mesa:has(#cap6:checked) .p6 img{transform:scale(1.34);filter:drop-shadow(0 18px 16px rgba(70,48,26,.34))}.mesa:has(#cap6:checked) .e6{display:block}.mesa:has(#cap6:checked) .c6,.mesa:has(#cap6:checked) .d6{display:flex}.mesa:has(#cap6:focus-visible) .p6{outline:2px solid var(--violeta);outline-offset:4px}
+.mesa:has(#cap7:checked){--giro:-308.571deg}.mesa:has(#cap7:checked) .p7 img{transform:scale(1.34);filter:drop-shadow(0 18px 16px rgba(70,48,26,.34))}.mesa:has(#cap7:checked) .e7{display:block}.mesa:has(#cap7:checked) .c7,.mesa:has(#cap7:checked) .d7{display:flex}.mesa:has(#cap7:focus-visible) .p7{outline:2px solid var(--violeta);outline-offset:4px}
+@keyframes aparece{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sellar{from{opacity:0;transform:scale(1.7) rotate(-14deg)}to{opacity:1;transform:rotate(-3deg)}}
+.b-enso{-webkit-mask-image:conic-gradient(from 32deg,#000 var(--a),transparent calc(var(--a) + 10deg));mask-image:conic-gradient(from 32deg,#000 var(--a),transparent calc(var(--a) + 10deg));animation:traza 1.2s cubic-bezier(.45,0,.2,1) .2s both}
+.c-i{animation:aparece .7s .25s both}
+.det{animation:aparece .6s both}
+.det .sello{animation:sellar .5s cubic-bezier(.3,1.4,.5,1) .35s both}
+
+/* compartir */
+.compartir{background:var(--hueso);padding:clamp(110px,13vw,180px) clamp(22px,4vw,48px)}
+.comp-grid{display:grid;gap:56px;align-items:center}
+.comp-arte{position:relative;width:min(100%,600px);aspect-ratio:1;justify-self:center}
+.comp-disco{position:absolute;inset:6%;border-radius:50%;background:#EEE6D9;box-shadow:inset 0 0 0 1px rgba(168,137,79,.45)}
+.comp-bao{position:absolute;left:0;top:16%;width:74%;transform:rotate(-7deg);filter:drop-shadow(0 26px 24px rgba(70,48,26,.28))}
+.comp-alitas{position:absolute;right:2%;bottom:4%;width:50%;filter:drop-shadow(0 26px 24px rgba(70,48,26,.30))}
+.comp-txt{display:flex;flex-direction:column;gap:44px;max-width:520px}
+.comp-cab{display:flex;align-items:flex-start;gap:20px}
+.comp-cab .ceja{display:block;margin-bottom:12px;color:var(--texto)}
+.comp-h{font-size:clamp(52px,6vw,92px)}
+.destacado{display:flex;flex-direction:column;gap:12px}
+.destacado .ceja{color:var(--texto)}
+.comp-n{font-size:clamp(32px,3.2vw,42px);font-weight:400}
+.destacado p{color:var(--texto)}
+.destacado .precio-fila{margin-top:14px}
+.lista{list-style:none;margin:0;padding:0;border-top:1px solid rgba(20,20,20,.14)}
+.lista a,.lista .fila{display:flex;align-items:baseline;gap:14px;padding:18px 0;border-bottom:1px solid rgba(20,20,20,.14);transition:padding .4s}
+.lista a:hover{padding-left:10px}
+.lista .nom{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:400}
+.lista i{white-space:nowrap;font-style:normal;font-size:13px;color:var(--texto);margin-left:8px;font-family:'Poppins',sans-serif;font-weight:300}
+.puntos{flex:1;min-width:16px;border-bottom:1px dotted rgba(20,20,20,.35);transform:translateY(-5px)}
+.lista .val{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:500;font-variant-numeric:lining-nums;white-space:nowrap}
+
+/* juego */
+.juego{background:radial-gradient(ellipse at 50% 45%,#47355A 0%,#2A2034 62%,#1C1624 100%);color:var(--hueso);padding:clamp(150px,16vw,220px) 24px;display:grid;place-items:center;text-align:center}
+.juego-arte{position:absolute;left:50%;top:50%;width:min(150vw,920px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.22}
+.juego-txt{position:relative;display:flex;flex-direction:column;align-items:center;gap:24px;max-width:520px}
+.juego-txt .ceja{color:rgba(250,246,239,.7)}
+.juego-h{font-size:clamp(50px,6.4vw,96px)}
+.juego-txt p{color:rgba(250,246,239,.8)}
+
+/* visita */
+.visita{background:var(--sumi);color:var(--hueso);padding:clamp(110px,13vw,180px) clamp(22px,4vw,48px)}
+.visita::before{content:"";position:absolute;width:900px;height:900px;left:-200px;top:0;background:radial-gradient(closest-side,rgba(184,50,42,.16),transparent);pointer-events:none}
+.visita-grid{display:grid;gap:56px;align-items:center}
+.arco{position:relative;width:min(100%,460px);aspect-ratio:4/5;border-radius:999px 999px 6px 6px;overflow:hidden;justify-self:center;box-shadow:0 0 0 1px rgba(168,137,79,.5),0 40px 120px rgba(184,50,42,.22)}
+.arco img{width:100%;height:100%;object-fit:cover}
+.visita-txt{display:flex;flex-direction:column;gap:24px;max-width:480px}
+.visita-txt .ceja{color:rgba(250,246,239,.65)}
+.visita-h{font-size:clamp(54px,6.4vw,100px)}
+.dir{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:400;font-variant-numeric:lining-nums}
+.visita-txt p:not(.dir){color:rgba(250,246,239,.75)}
+.botones{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.pie{background:var(--sumi);color:rgba(250,246,239,.7);border-top:1px solid rgba(250,246,239,.1);padding:40px clamp(22px,4vw,48px);display:flex;flex-wrap:wrap;gap:14px 40px;justify-content:space-between;align-items:center;font-size:13px}
+.pie .logo{color:var(--hueso)}
+
+@media (min-width:900px){
+ .man-grid{grid-template-columns:1.15fr .85fr;gap:80px}
+ .plato{grid-template-columns:1fr 1fr;gap:80px}
+ .plato-inv .plato-arte{order:2}
+ .carta-cab{flex-direction:row;justify-content:space-between;align-items:flex-end}
+ .mesa{grid-template-columns:1.05fr .95fr;gap:80px}
+ .comp-grid{grid-template-columns:1fr 1fr;gap:80px}
+ .visita-grid{grid-template-columns:.9fr 1.1fr;gap:96px}
+ .juego-arte{opacity:.42}
+}
+@media (max-width:520px){ .nav-der .nav-link{display:none} .ceja{letter-spacing:.26em} }
+
+@property --a{syntax:'<angle>';inherits:false;initial-value:360deg}
+@keyframes zoom{from{transform:scale(1.22)}to{transform:scale(1)}}
+@keyframes abre{from{letter-spacing:.9em;opacity:0}to{letter-spacing:.32em;opacity:1}}
+@keyframes pista{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@keyframes vapor{0%{opacity:0;transform:translateY(30px) scaleX(1)}40%{opacity:.8}100%{opacity:0;transform:translateY(-120px) scaleX(1.7)}}
+@keyframes rv{from{opacity:0;transform:translateY(44px)}to{opacity:1;transform:none}}
+@keyframes traza{from{--a:0deg}to{--a:360deg}}
+@keyframes asienta{from{opacity:0;transform:rotate(-28deg) scale(.86)}to{opacity:1;transform:none}}
+@keyframes par{from{transform:translateY(-14%)}to{transform:translateY(14%)}}
+@keyframes baol{from{transform:translate(-10%,6%) rotate(-16deg)}to{transform:rotate(-7deg)}}
+@keyframes alr{from{transform:translate(12%,12%) rotate(10deg)}to{transform:none}}
+@keyframes acerca{from{transform:scale(1.25)}to{transform:scale(1)}}
+.marca{animation:abre 1.8s cubic-bezier(.2,.7,.2,1) both}
+@supports (animation-timeline: view()){
+ .z{animation:zoom linear both;animation-timeline:scroll(root);animation-range:0 900px}
+ .rv{animation:rv linear both;animation-timeline:view();animation-range:entry 0% entry 65%}
+ .traza{-webkit-mask-image:conic-gradient(from 32deg,#000 var(--a),transparent calc(var(--a) + 10deg));mask-image:conic-gradient(from 32deg,#000 var(--a),transparent calc(var(--a) + 10deg));animation:traza linear both;animation-timeline:view();animation-range:entry 30% cover 52%}
+ .asienta{animation:asienta linear both;animation-timeline:view();animation-range:entry 0% cover 45%}
+ .par{animation:par linear both;animation-timeline:view();animation-range:cover}
+ .comp-bao{animation:baol linear both;animation-timeline:view();animation-range:entry 0% cover 50%}
+ .comp-alitas{animation:alr linear both;animation-timeline:view();animation-range:entry 0% cover 50%}
+ .arco img{animation:acerca linear both;animation-timeline:view();animation-range:entry 0% exit 20%}
+}
+@media (prefers-reduced-motion: reduce){
+ .z,.rv,.traza,.asienta,.par,.comp-bao,.comp-alitas,.arco img,.marca,.vapor,.pista i,.b-enso,.c-i,.det,.det .sello{animation:none!important;-webkit-mask-image:none!important;mask-image:none!important}
+ .mesa{transition:none}
+ .det .sello{transform:rotate(-3deg)}
+ .comp-bao{transform:rotate(-7deg)}
+}
+</style>
+</head>
+<body>
+<div class="k">
+
+  <section class="portada">
+    <img class="z" src="imagenes/fideos.jpg" alt="" aria-hidden="true">
+    <div class="velo" aria-hidden="true"></div>
+    <nav class="nav">
+      <span class="logo">KAONASHI</span>
+      <div class="nav-der"><a class="nav-link" href="#carta">La carta</a><a class="btn btn-claro" href="#carta">Pedir</a></div>
+    </nav>
+    <div class="portada-centro">
+      <span class="kanji kana">カオナシ</span>
+      <h1 class="marca">KAONASHI</h1>
+      <span class="filete"></span>
+      <span class="ceja">eres lo que comes</span>
+    </div>
+    <div class="pista ceja"><span>desliza</span><i aria-hidden="true"></i></div>
+  </section>
+
+  <section class="washi manifiesto">
+    <div class="cont man-grid">
+      <div class="man-txt">
+        <span class="ceja rv">cocina japonesa familiar · bogotá</span>
+        <h2 class="disp man-h rv">un plato puede ser <em>refugio</em>, <em>recuerdo</em> y&nbsp;<em>abrazo</em>.</h2>
+        <p class="man-p rv">Sabemos que no somos los más rápidos, pero lo que nos importa es entregarte lo mejor.</p>
+      </div>
+      <div class="man-arte" aria-hidden="true">
+        <img class="enso traza" src="imagenes/enso-tinta.webp" alt="">
+        <img class="cuenco asienta" src="imagenes/kodama.webp" alt="">
+      </div>
+    </div>
+  </section>
+
+  <section class="ramen">
+    <span class="kanji ramen-kanji par" aria-hidden="true">拉麺</span>
+    <div class="cont">
+      <header class="ramen-cab rv">
+        <div><span class="ceja">capítulo 04</span><h2 class="disp ramen-h">ramen</h2></div>
+        <span class="sello" style="margin-bottom: 18px">拉麺</span>
+      </header>
+      <article class="plato">
+        <div class="plato-arte">
+          <img class="enso traza" src="imagenes/enso-hueso.webp" alt="" aria-hidden="true">
+          <span class="vapor" aria-hidden="true" style="left: 36%"></span>
+          <span class="vapor" aria-hidden="true" style="left: 50%; animation-delay: 1.6s"></span>
+          <span class="vapor" aria-hidden="true" style="left: 43%; animation-delay: 3.1s"></span>
+          <img class="plato-img asienta" src="imagenes/ramen-kaonashi.webp" alt="Ramen Kaonashi">
+        </div>
+        <div class="plato-txt rv">
+          <span class="kanji plato-k">拉麺 · カオナシ</span>
+          <h3 class="disp plato-n">kaonashi</h3>
+          <p>Cerdo, pollo, camarones y rabas tempura en caldo tonkotsu-miso. Completo y lleno de matices. Elige tu picante: bajo, medio o alto.</p>
+          <div class="precio-fila"><span class="disp precio">$40.900</span><a class="btn btn-claro" href="#carta">Elegir</a></div>
+        </div>
+      </article>
+      <article class="plato plato-inv">
+        <div class="plato-arte"><img class="plato-img plato-solo asienta" src="imagenes/porco-pagot.webp" alt="Ramen Porco Pagot"></div>
+        <div class="plato-txt rv">
+          <span class="ceja nuevo">nuevo</span>
+          <h3 class="disp plato-n">porco pagot</h3>
+          <p>Panceta enrollada, braseada en el caldo, cortada en medallones y dorada en gratinador.</p>
+          <div class="precio-fila"><span class="disp precio">$41.900</span><a class="btn btn-claro" href="#carta">Elegir</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="carta" class="washi carta">
+    <div class="cont">
+      <header class="carta-cab">
+        <div class="rv"><span class="ceja">siete capítulos</span><h2 class="disp carta-h">nuestra carta</h2></div>
+        <p class="carta-p rv">Selecciona un capítulo para ver sus platos y precios.</p>
+      </header>
+      <div class="mesa" role="radiogroup" aria-label="Capítulos de la carta">
+        <input class="sr" type="radio" name="cap" id="cap1" aria-label="01 entradas"><input class="sr" type="radio" name="cap" id="cap2" aria-label="02 rituales"><input class="sr" type="radio" name="cap" id="cap3" aria-label="03 sushi"><input class="sr" type="radio" name="cap" id="cap4" aria-label="04 ramen" checked><input class="sr" type="radio" name="cap" id="cap5" aria-label="05 especiales"><input class="sr" type="radio" name="cap" id="cap6" aria-label="06 mochis"><input class="sr" type="radio" name="cap" id="cap7" aria-label="07 bebidas">
+        <div class="bandeja">
+          <span class="b-fondo" aria-hidden="true"></span>
+          <span class="b-marcas" aria-hidden="true"></span>
+          <span class="b-frente" aria-hidden="true"></span>
+          <div class="b-centro" aria-hidden="true"><img class="b-enso e1" src="imagenes/enso-tinta.webp" alt="" style="rotate: 20deg"><img class="b-enso e2" src="imagenes/enso-tinta.webp" alt="" style="rotate: -35deg"><img class="b-enso e3" src="imagenes/enso-tinta.webp" alt="" style="rotate: 60deg"><img class="b-enso e4" src="imagenes/enso-tinta.webp" alt="" style="rotate: 5deg"><img class="b-enso e5" src="imagenes/enso-tinta.webp" alt="" style="rotate: -70deg"><img class="b-enso e6" src="imagenes/enso-tinta.webp" alt="" style="rotate: 40deg"><img class="b-enso e7" src="imagenes/enso-tinta.webp" alt="" style="rotate: -15deg"><div class="c-i c1"><span class="kanji c-k">前菜</span><span class="disp c-n">entradas</span><span class="ceja c-num">01 / 07</span></div><div class="c-i c2"><span class="kanji c-k">共の儀</span><span class="disp c-n">rituales</span><span class="ceja c-num">02 / 07</span></div><div class="c-i c3"><span class="kanji c-k">寿司</span><span class="disp c-n">sushi</span><span class="ceja c-num">03 / 07</span></div><div class="c-i c4"><span class="kanji c-k">拉麺</span><span class="disp c-n">ramen</span><span class="ceja c-num">04 / 07</span></div><div class="c-i c5"><span class="kanji c-k">特別</span><span class="disp c-n">especiales</span><span class="ceja c-num">05 / 07</span></div><div class="c-i c6"><span class="kanji c-k">餅</span><span class="disp c-n">mochis</span><span class="ceja c-num">06 / 07</span></div><div class="c-i c7"><span class="kanji c-k">飲み物</span><span class="disp c-n">bebidas</span><span class="ceja c-num">07 / 07</span></div></div>
+          <label for="cap1" class="pl p1" style="--ang: 0.000deg"><img src="imagenes/gyozas.webp" alt=""></label><label for="cap2" class="pl p2" style="--ang: 51.429deg"><img src="imagenes/bao.webp" alt=""></label><label for="cap3" class="pl p3" style="--ang: 102.857deg"><img src="imagenes/maki.webp" alt=""></label><label for="cap4" class="pl p4" style="--ang: 154.286deg"><img src="imagenes/kodama.webp" alt=""></label><label for="cap5" class="pl p5" style="--ang: 205.714deg"><img src="imagenes/arroz.webp" alt=""></label><label for="cap6" class="pl p6" style="--ang: 257.143deg"><img src="imagenes/mochis.webp" alt=""></label><label for="cap7" class="pl p7" style="--ang: 308.571deg"><img src="imagenes/bebidas.webp" alt=""></label>
+        </div>
+        <div class="panel" aria-live="polite">
+        <article class="det d1">
+          <div class="det-cab"><span class="sello">前菜</span><div><span class="ceja">capítulo 01</span><h3 class="disp det-n">entradas</h3></div></div>
+          <p>Para abrir la mesa: gyozas doradas al sartén, rabas y alitas.</p>
+          <ul class="lista"><li><div class="fila"><span class="nom">gyozas nausicaä<i>5 u</i></span><span class="puntos"></span><span class="val">$20.900</span></div></li><li><div class="fila"><span class="nom">rabas fujimoto<i>5 + 5 u</i></span><span class="puntos"></span><span class="val">$22.900</span></div></li><li><div class="fila"><span class="nom">alitas howl<i>8 u</i></span><span class="puntos"></span><span class="val">desde $20.900</span></div></li></ul>
+          <a class="btn det-btn" href="#">ver las 3 entradas <span aria-hidden="true">→</span></a>
+        </article><article class="det d2">
+          <div class="det-cab"><span class="sello">共の儀</span><div><span class="ceja">capítulo 02</span><h3 class="disp det-n">rituales</h3></div></div>
+          <p>Combos para compartir, pensados para una, dos o cuatro personas.</p>
+          <ul class="lista"><li><div class="fila"><span class="nom">sushi &amp; gyozas<i>para 1</i></span><span class="puntos"></span><span class="val">$59.800</span></div></li><li><div class="fila"><span class="nom">totoro bao &amp; alitas howl<i>para 2</i></span><span class="puntos"></span><span class="val">$85.700</span></div></li><li><div class="fila"><span class="nom">banquete porco rosso<i>para 4</i></span><span class="puntos"></span><span class="val">$138.600</span></div></li></ul>
+          <a class="btn det-btn" href="#">ver los 7 rituales <span aria-hidden="true">→</span></a>
+        </article><article class="det d3">
+          <div class="det-cab"><span class="sello">寿司</span><div><span class="ceja">capítulo 03</span><h3 class="disp det-n">sushi</h3></div></div>
+          <p>Rollos de 10 piezas, clásicos o en tempura.</p>
+          <ul class="lista"><li><div class="fila"><span class="nom">calcifer maki<i>10 u</i></span><span class="puntos"></span><span class="val">$30.900</span></div></li><li><div class="fila"><span class="nom">nabo maki<i>10 u</i></span><span class="puntos"></span><span class="val">$33.500</span></div></li><li><div class="fila"><span class="nom">haku maki<i>10 u</i></span><span class="puntos"></span><span class="val">$33.500</span></div></li></ul>
+          <a class="btn det-btn" href="#">ver los 4 rollos <span aria-hidden="true">→</span></a>
+        </article><article class="det d4">
+          <div class="det-cab"><span class="sello">拉麺</span><div><span class="ceja">capítulo 04</span><h3 class="disp det-n">ramen</h3></div></div>
+          <p>Caldo tonkotsu-miso, fideos artesanales y el picante a tu medida.</p>
+          <ul class="lista"><li><div class="fila"><span class="nom">kodama<i>cerdo o pollo</i></span><span class="puntos"></span><span class="val">desde $30.900</span></div></li><li><div class="fila"><span class="nom">kaonashi</span><span class="puntos"></span><span class="val">$40.900</span></div></li><li><div class="fila"><span class="nom">porco pagot<i>nuevo</i></span><span class="puntos"></span><span class="val">$41.900</span></div></li></ul>
+          <a class="btn det-btn" href="#">ver los 5 ramen <span aria-hidden="true">→</span></a>
+        </article><article class="det d5">
+          <div class="det-cab"><span class="sello">特別</span><div><span class="ceja">capítulo 05</span><h3 class="disp det-n">especiales</h3></div></div>
+          <p>Arroz salteado, pan bao al vapor y kimchi artesanal.</p>
+          <ul class="lista"><li><div class="fila"><span class="nom">arroz porco rosso</span><span class="puntos"></span><span class="val">$40.900</span></div></li><li><div class="fila"><span class="nom">totoro bao<i>cerdo o pollo</i></span><span class="puntos"></span><span class="val">$22.900</span></div></li><li><div class="fila"><span class="nom">kimchi artesanal<i>50 g</i></span><span class="puntos"></span><span class="val">$4.900</span></div></li></ul>
+          <a class="btn det-btn" href="#">ver los 3 especiales <span aria-hidden="true">→</span></a>
+        </article><article class="det d6">
+          <div class="det-cab"><span class="sello">餅</span><div><span class="ceja">capítulo 06</span><h3 class="disp det-n">mochis</h3></div></div>
+          <p>Cuatro piezas de arroz glutinoso, con hasta dos rellenos a elección.</p>
+          <ul class="lista"><li><div class="fila"><span class="nom">mochis<i>4 u</i></span><span class="puntos"></span><span class="val">$22.900</span></div></li></ul><p class="det-nota">Rellenos: fresas con crema de chocolate, frutos del bosque, cheesecake de mora, arequipe con queso crema, o maracuyá y mango.</p>
+          <a class="btn det-btn" href="#">ver los mochis <span aria-hidden="true">→</span></a>
+        </article><article class="det d7">
+          <div class="det-cab"><span class="sello">飲み物</span><div><span class="ceja">capítulo 07</span><h3 class="disp det-n">bebidas</h3></div></div>
+          <p>Limonadas, jugos naturales, sodas y jarritas para compartir.</p>
+          <ul class="lista"><li><div class="fila"><span class="nom">limonada natural</span><span class="puntos"></span><span class="val">$6.400</span></div></li><li><div class="fila"><span class="nom">sodas arrietty<i>con perlas</i></span><span class="puntos"></span><span class="val">$14.900</span></div></li><li><div class="fila"><span class="nom">jarrita de té o café<i>4 tazas</i></span><span class="puntos"></span><span class="val">$12.900</span></div></li></ul>
+          <a class="btn det-btn" href="#">ver las 16 bebidas <span aria-hidden="true">→</span></a>
+        </article>
+        </div>
+      </div>
+      <a class="todo-link" href="#">ver toda la carta · 39 platos <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="compartir">
+    <div class="cont comp-grid">
+      <div class="comp-arte" aria-hidden="true">
+        <span class="comp-disco"></span>
+        <img class="comp-bao" src="imagenes/bao.webp" alt="">
+        <img class="comp-alitas" src="imagenes/alitas.webp" alt="">
+      </div>
+      <div class="comp-txt">
+        <div class="comp-cab rv"><div><span class="ceja">rituales</span><h2 class="disp comp-h">para compartir</h2></div><span class="sello">共の儀</span></div>
+        <div class="destacado rv">
+          <span class="ceja">para 2</span>
+          <h3 class="disp comp-n">totoro bao &amp; alitas howl</h3>
+          <p>Dos Totoro Bao, alitas (8 u) con papas, dos mochis y dos limonadas.</p>
+          <div class="precio-fila"><span class="disp precio">$85.700</span><a class="btn" href="#carta">Elegir</a></div>
+        </div>
+        <ul class="lista rv">
+          <li><a href="#"><span class="nom">sushi &amp; gyozas<i>para 1</i></span><span class="puntos"></span><span class="val">$59.800</span></a></li>
+          <li><a href="#"><span class="nom">sushi &amp; kodama<i>para 2</i></span><span class="puntos"></span><span class="val">$104.700</span></a></li>
+          <li><a href="#"><span class="nom">banquete porco rosso<i>para 4</i></span><span class="puntos"></span><span class="val">$138.600</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="juego">
+    <div class="juego-arte" aria-hidden="true"><img class="enso traza" src="imagenes/enso-hueso.webp" alt=""></div>
+    <div class="juego-txt rv">
+      <span class="ceja">un juego de tres preguntas</span>
+      <h2 class="disp juego-h"><em>¿qué plato eres hoy?</em></h2>
+      <p>Tres preguntas, un plato de la carta y una frase para compartir en tus historias.</p>
+      <a class="btn btn-lleno" href="#">Descubrirlo</a>
+    </div>
+  </section>
+
+  <section class="visita">
+    <div class="cont visita-grid">
+      <div class="arco rv"><img src="imagenes/fachada.jpg" alt="Fachada de Kaonashi con faroles rojos y murales"></div>
+      <div class="visita-txt rv">
+        <span class="ceja">visítanos</span>
+        <h2 class="disp visita-h">ven a vernos</h2>
+        <span class="filete"></span>
+        <p class="dir">Dg. 61 Sur # 68A-03 Sur, Bogotá</p>
+        <p>Cada día tiene su propio ritmo; nuestra cocina está viva. El horario de hoy está siempre en Google Maps.</p>
+        <div class="botones">
+          <a class="btn btn-lleno" href="https://maps.app.goo.gl/oWPBRTTv9H7WweCMA">Horario y cómo llegar</a>
+          <a class="btn btn-claro" href="#">Reservar por WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="pie">
+    <span class="logo">KAONASHI</span>
+    <span>Dg. 61 Sur # 68A-03 Sur, Bogotá</span>
+    <span>319 397 8815 · @kaonashi_co</span>
+  </footer>
+</div>
+</body>
+</html>

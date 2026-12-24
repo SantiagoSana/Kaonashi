@@ -3,6 +3,7 @@
 // signature, "transaction.updated" events signed with the events secret, the transactions API and the refunds API.
 // The browser never confirms a payment: only a verified event does.
 import crypto from 'crypto';
+import { demoFeaturesOn } from '../lib/security/demo-features';
 
 export type GatewayStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'VOIDED' | 'ERROR';
 
@@ -198,7 +199,8 @@ export class SimulatedGateway implements PaymentGateway {
 let gateway: PaymentGateway | null | undefined;
 /**
  * PAYMENT_GATEWAY=wompi needs WOMPI_PUBLIC_KEY, WOMPI_PRIVATE_KEY, WOMPI_EVENTS_SECRET and WOMPI_INTEGRITY_SECRET of
- * the same environment. simulated works only outside production. Without a usable gateway, online payment is hidden.
+ * the same environment. simulated works only outside production and where the demo features are on
+ * (lib/security/demo-features: on Vercel that needs SEED_PROFILE=demo-academico). Without a usable gateway, online payment is hidden.
  */
 export function getPaymentGateway(): PaymentGateway | null {
   if (gateway !== undefined) return gateway;
@@ -212,7 +214,7 @@ export function getPaymentGateway(): PaymentGateway | null {
     } catch {
       console.warn('[payments] Wompi keys missing or from different environments: online payment disabled');
     }
-  } else if (choice === 'simulated' && !prod) {
+  } else if (choice === 'simulated' && !prod && demoFeaturesOn()) {
     gateway = new SimulatedGateway(process.env.WEBHOOK_HMAC_SECRET || 'kaonashi_dev_webhook_hmac_secret_key_12345');
   }
   return gateway;

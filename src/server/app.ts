@@ -8,6 +8,7 @@ import { getEnv } from '../lib/env';
 import { getCookieName } from '../lib/cookies';
 import { verifyQrSignature, computeQrSignature, generateShortCode } from '../lib/qr';
 import { verifyPassword, hashPassword } from '../lib/security/password';
+import { isBurnedPassword, isRealDeployment } from '../lib/security/burned-passwords';
 import { computePricing } from '../lib/pricing';
 import { DISH_PHOTOS, defaultRestaurantSettings } from '../lib/data/seed-data';
 import { quoteDelivery, quoteForDistance, resolutionAmounts, waitSecondsLeft } from '../lib/delivery';
@@ -16,10 +17,12 @@ import { cardAdjustmentMinor } from '../lib/business';
 import { baseDueMinor, differenceByMethod, expectedByMethod, invoiceLinesFor, maskDocNumber, planCharge, settlementOf } from '../lib/pos';
 import { dispatchInvoice, getInvoicingProvider, retryPendingInvoices } from './invoicing';
 import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './payment-gateway';
+import { demoFeaturesOn } from '../lib/security/demo-features';
 import { exportToCsv, parseCsv } from '../lib/csv';
+import { unsubscribeToken, verifyUnsubscribeToken } from '../lib/unsubscribe';
 import type { Permission } from '../lib/security/authorize';
 import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund, InventoryItem, InventoryMovement, RecipeLine } from '../lib/types';
-import { TILL_METHODS, WASTE_REASONS } from '../lib/types';
+import { TILL_METHODS, WASTE_REASONS, fondoFotoDe } from '../lib/types';
 import type { TenderInput } from '../lib/pos';
 import { getStore, Store } from './store';
 import { resetDemoData } from './seed';
@@ -53,6 +56,8 @@ export async function createApp() {
     res.setHeader('x-request-id', rid);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'private, no-store');
     next();
@@ -84,9 +89,14 @@ export async function createApp() {
   const demoProfile = env.SEED_PROFILE === 'demo-academico';
 
   // ------------------------------------------------------------------ health / boot
-  api.get('/health', h(async (_req, res) => {
+  // V-03: anonymous callers only learn that the service is up. Backend type and record counts
+  // (useful for reconnaissance) are returned only to signed-in staff with analytics access.
+  api.get('/health', h(async (req, res) => {
     const store = await S();
     const db = await store.db();
+    await store.sql('SELECT 1');
+    const a = req.auth;
+    if (!a || a.kind !== 'staff' || !a.permissions.some((p) => p.startsWith('analytics:'))) return res.json({ ok: true });
     const counts = await store.sql(`SELECT collection, count(*)::int AS n FROM docs GROUP BY 1 ORDER BY 2 DESC`);
     res.json({ ok: true, backend: db.kind, ephemeral: db.ephemeral, demo: env.DEMO_MODE, counts });
   }));
@@ -99,6 +109,7 @@ export async function createApp() {
       ephemeral: db.ephemeral,
       googleClientId: env.GOOGLE_CLIENT_ID || null,
       emailSimulated: emailIsSimulated(),
+      demoTools: demoFeaturesOn(),
       privacyContact: env.PRIVACY_CONTACT_EMAIL || null,
     });
   }));
@@ -243,6 +254,14 @@ export async function createApp() {
       await audit(store, { actor: username || 'unknown', role: 'customer', action: 'login.locked', resource: 'staff_portal', outcome: 'denied', ipHash });
       return tooMany(res, r);
     }
+    // The published demo passwords never open a session on a real deployment, whatever the account.
+    // It counts as a failed attempt and is audited; nothing about the account is changed.
+    if (isRealDeployment() && isBurnedPassword(password)) {
+      await rateLimit(store, `login:ip:${ipHash}`, 5, 15 * 60000, { lockout: true });
+      await rateLimit(store, `login:user:${username}`, 5, 15 * 60000, { lockout: true });
+      await audit(store, { actor: username || 'unknown', role: 'customer', action: 'login.burned_password', resource: 'staff_portal', outcome: 'denied', ipHash });
+      return res.status(401).json({ error: 'BURNED_PASSWORD', message: 'Esta contraseña fue publicada y ya no sirve. Pide al administrador que la restablezca.' });
+    }
     const user = username ? await store.staffUsers.findOne({ username }) : null;
     // Always run the hash so unknown and known usernames take the same time.
     const ok = verifyPassword(password, user?.passwordHash || DUMMY_HASH.hash, user?.salt || DUMMY_HASH.salt) && !!user && !(user as any).disabled;
@@ -318,7 +337,7 @@ export async function createApp() {
     const id = req.cookies[getCookieName('challenge')];
     const c = id ? (await store.sql(`SELECT * FROM login_challenges WHERE id = $1`, [id]))[0] : null;
     if (!c || new Date(c.expires_at) < new Date()) return res.json({ challenge: null });
-    res.json({ challenge: { maskedEmail: maskEmail(c.email), attemptsLeft: c.attempts_left, resendsLeft: c.resends_left, expiresAt: c.expires_at, lastSentAt: c.last_sent_at, simulatedCode: c.simulated_code || undefined } });
+    res.json({ challenge: { maskedEmail: maskEmail(c.email), attemptsLeft: c.attempts_left, resendsLeft: c.resends_left, expiresAt: c.expires_at, lastSentAt: c.last_sent_at, simulatedCode: (emailIsSimulated() && c.simulated_code) || undefined } });
   }));
 
   api.post('/auth/otp/verify', h(async (req, res) => {
@@ -365,7 +384,7 @@ export async function createApp() {
       } catch (err: any) {
         return res.status(401).json({ error: err?.message === 'EMAIL_NOT_VERIFIED' ? 'EMAIL_NOT_VERIFIED' : 'GOOGLE_TOKEN_INVALID' });
       }
-    } else if (env.DEMO_MODE && !env.GOOGLE_CLIENT_ID && typeof req.body?.simulatedIdentity === 'string') {
+    } else if (demoFeaturesOn() && !env.GOOGLE_CLIENT_ID && typeof req.body?.simulatedIdentity === 'string') {
       const demo: Record<string, { sub: string; email: string; name: string }> = {
         a: { sub: 'sim-google-a', email: 'mia_guest@example.com', name: 'Mia Larsson' },
         b: { sub: 'sim-google-b', email: 'kenji.tanaka@example.com', name: 'Kenji Tanaka' },
@@ -419,6 +438,7 @@ export async function createApp() {
     // Photos are static assets: fill them in for menus seeded before the photos existed.
     const items = (await store.menuItems.find({ restaurantId: RID }, { orderBy: 'category' }))
       .map((i) => (i.imageUrl || !DISH_PHOTOS[i.id] ? i : { ...i, imageUrl: DISH_PHOTOS[i.id] }))
+      .map((i) => (i.imageUrl && !i.fondoFoto ? { ...i, fondoFoto: fondoFotoDe(i) } : i))
       .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
     const isStaff = req.auth?.kind === 'staff';
     // "Sold out today": computed from the counted stock, never stored, so a purchase or a count brings the dish back.
@@ -877,6 +897,76 @@ export async function createApp() {
     }
     // Same response for new and known contacts: nothing reveals who is already a lead.
     res.json({ ok: true, coupon: coupon ? publicCoupon(coupon) : null });
+  }));
+
+  // ------------------------------------------------------------------ Unsubscribe and erasure (/u/:token)
+  // The link carries a signed lead id. Opting out covers every lead with the same contact (one person,
+  // several campaigns). Erasure removes the contact data from those leads and their coupon claims.
+  const leadsOfContact = async (store: Store, lead: any) => {
+    const mismos = [
+      ...(lead.emailNormalized ? await store.leads.find({ emailNormalized: lead.emailNormalized }) : []),
+      ...(lead.phoneNormalized ? await store.leads.find({ phoneNormalized: lead.phoneNormalized }) : []),
+    ];
+    return [...new Map([lead, ...mismos].map((l: any) => [l.id, l])).values()];
+  };
+  const unsubState = (lead: any) => (lead.erasedAt ? 'erased' : lead.status === 'unsubscribed' ? 'unsubscribed' : 'subscribed');
+  const leadFromToken = async (req: Request, res: Response) => {
+    const store = await S();
+    const ipHash = ipHashOf(req);
+    const rl = await rateLimit(store, `unsub:${ipHash}`, 30, 60 * 60000);
+    if (!rl.allowed) {
+      tooMany(res, rl);
+      return null;
+    }
+    const leadId = verifyUnsubscribeToken(String(req.params.token || ''), getEnv().SESSION_SECRET);
+    const lead = leadId ? await store.leads.get(leadId) : null;
+    if (!lead) {
+      await audit(store, { actor: 'anonymous', role: 'guest', action: 'lead.unsubscribe_link', resource: 'lead', outcome: 'denied', ipHash });
+      res.status(404).json({ error: 'LINK_INVALID' });
+      return null;
+    }
+    return { store, lead: lead as any, ipHash };
+  };
+
+  api.get('/u/:token', h(async (req, res) => {
+    const r = await leadFromToken(req, res);
+    if (r) res.json({ state: unsubState(r.lead) });
+  }));
+
+  api.post('/u/:token/unsubscribe', h(async (req, res) => {
+    const r = await leadFromToken(req, res);
+    if (!r) return;
+    const nowIso = new Date().toISOString();
+    const leads = await leadsOfContact(r.store, r.lead);
+    for (const l of leads) {
+      if (l.status === 'unsubscribed' && l.consent?.marketing === false) continue;
+      await r.store.leads.update(l.id, { status: 'unsubscribed', unsubscribedAt: l.unsubscribedAt || nowIso, consent: { ...l.consent, marketing: false, timestamp: nowIso } } as any);
+    }
+    await audit(r.store, { actor: r.lead.id, role: 'guest', action: 'lead.unsubscribe', resource: r.lead.id, outcome: 'success', ipHash: r.ipHash, details: { leads: leads.length } });
+    res.json({ ok: true, state: r.lead.erasedAt ? 'erased' : 'unsubscribed' });
+  }));
+
+  api.post('/u/:token/erase', h(async (req, res) => {
+    const r = await leadFromToken(req, res);
+    if (!r) return;
+    const nowIso = new Date().toISOString();
+    const leads = await leadsOfContact(r.store, r.lead);
+    let claims = 0;
+    for (const l of leads) {
+      await r.store.leads.update(l.id, {
+        // null, not undefined: update() merges JSON, and undefined keys would keep the old value.
+        name: null, emailNormalized: null, phoneNormalized: null,
+        status: 'unsubscribed', unsubscribedAt: l.unsubscribedAt || nowIso, erasedAt: l.erasedAt || nowIso,
+        consent: { ...l.consent, marketing: false, timestamp: nowIso, ipHash: 'erased' },
+      } as any);
+      for (const c of await r.store.couponClaims.find({ leadId: l.id })) {
+        await r.store.couponClaims.update(c.id, { emailNormalized: null, phoneNormalized: null } as any);
+        claims++;
+      }
+    }
+    // No contact data in the audit entry: only how many records were cleared.
+    await audit(r.store, { actor: r.lead.id, role: 'guest', action: 'lead.erase', resource: r.lead.id, outcome: 'success', ipHash: r.ipHash, details: { leads: leads.length, claims } });
+    res.json({ ok: true, state: 'erased' });
   }));
 
   // ------------------------------------------------------------------ Orders (§6.4, §8.1)
@@ -2020,7 +2110,9 @@ export async function createApp() {
     const rl = await rateLimit(store, `resv:${ipHashOf(req)}`, 5, 60 * 60000);
     if (!rl.allowed) return tooMany(res, rl);
     const b = z.object({
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), timeSlot: z.string().regex(/^\d{2}:\d{2}$/), partySize: z.number().int().min(1).max(12),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      // Approximate time in the guest's words ("hacia las 7"): the family confirms it by WhatsApp.
+      timeSlot: z.string().trim().min(1).max(40), partySize: z.number().int().min(1).max(12),
       tableId: z.string().max(30).optional(),
       guestInfo: z.object({ name: z.string().min(1).max(80), email: z.string().max(200), phone: z.string().max(30).optional().default(''), specialRequests: z.string().max(300).optional() }),
       branchId: z.string().max(40).optional(),
@@ -2032,8 +2124,8 @@ export async function createApp() {
     const r = await store.reservations.create({
       id: `res_${crypto.randomUUID()}`, restaurantId: RID, token: crypto.randomBytes(16).toString('base64url'), branchId: b.data.branchId || 'branch_central', date: b.data.date, timeSlot: b.data.timeSlot,
       partySize: b.data.partySize, area: 'main_room', tableId: b.data.tableId || 'por_asignar', guestInfo: { ...b.data.guestInfo, email },
-      // No deposit: the family confirms by WhatsApp. Large groups wait for that confirmation.
-      depositAmountMinor: 0, depositStatus: 'waived', status: b.data.partySize > 6 ? 'held' : 'confirmed', createdAt: nowIso, updatedAt: nowIso,
+      // No deposit and no automatic confirmation: every request waits until the family confirms it by WhatsApp.
+      depositAmountMinor: 0, depositStatus: 'waived', status: 'held', createdAt: nowIso, updatedAt: nowIso,
     } as any);
     res.json({ ok: true, reservation: r });
   }));
@@ -2197,7 +2289,7 @@ export async function createApp() {
     res.json({ integrity: await verifyAuditChain(await S()) });
   }));
   api.post('/audit/tamper-demo', perm('audit:verify'), h(async (_req, res) => {
-    if (!env.DEMO_MODE) return res.status(403).json({ error: 'DEMO_ONLY' });
+    if (!demoFeaturesOn()) return res.status(403).json({ error: 'DEMO_ONLY' });
     await (await S()).sql(`UPDATE audit_log SET actor = actor || ' (alterado)' WHERE seq = (SELECT min(seq) FROM audit_log)`);
     res.json({ ok: true });
   }));
@@ -2233,6 +2325,7 @@ export async function createApp() {
     csvSend(res, 'kaonashi-leads.csv', exportToCsv(leads as any[], [
       { key: 'id', header: 'Lead_ID' }, { key: 'name', header: 'Nombre' }, { key: 'email', header: 'Email', format: (_: any, r: any) => r.emailNormalized || '' }, { key: 'phone', header: 'Telefono', format: (_: any, r: any) => r.phoneNormalized || '' },
       { key: 'campaignId', header: 'Campana' }, { key: 'status', header: 'Estado' }, { key: 'consent', header: 'Consentimiento_marketing', format: (_: any, r: any) => (r.consent?.marketing ? 'SI' : 'NO') }, { key: 'createdAt', header: 'Fecha' },
+      { key: 'unsub', header: 'Enlace_baja', format: (_: any, r: any) => `${(getEnv().APP_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')}/u/${unsubscribeToken(r.id, getEnv().SESSION_SECRET)}` },
     ] as any));
   }));
   api.get('/admin/export/stats.csv', perm('data_hub:export_all', 'data_hub:export_metrics'), h(async (req, res) => {

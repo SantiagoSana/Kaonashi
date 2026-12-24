@@ -22,9 +22,11 @@ Tiempo estimado: 10 minutos. No necesitas instalar nada en tu computador.
 
 | Variable | Valor | Por qué |
 | :--- | :--- | :--- |
-| `ENV_MASTER_SEED` | una contraseña larga tuya | Contraseña de `kaonashi_sysmaster`. Sin ella queda la del README, que es pública. |
-| `DEMO_STAFF_PASSWORD` | otra contraseña larga | Contraseña de las otras cuentas de personal de demostración. |
+| `ENV_MASTER_SEED` | una contraseña larga tuya (12 caracteres o más) | Contraseña inicial de `kaonashi_sysmaster`. |
+| `DEMO_STAFF_PASSWORD` | otra contraseña larga (12 caracteres o más) | Contraseña inicial de las otras cuentas de personal. |
 | `CRON_SECRET` | cualquier texto aleatorio largo | Protege `/api/cron/tick`. |
+
+> **Obligatorias en Production y en Preview.** Si `VERCEL_ENV` es `production` o `preview` y falta alguna de las dos, es más corta de 12 caracteres o es una de las contraseñas demo publicadas, la app no arranca y el registro de la función dice qué falta. Además, en esos entornos ninguna cuenta puede iniciar sesión con una contraseña demo publicada: se rechaza y queda en la auditoría como `login.burned_password`.
 
 > Las contraseñas se aplican **la primera vez** que se crea la base de datos. Si las cambias después, usa "Reset demo data" desde una sesión sysmaster o crea una base nueva.
 
@@ -50,7 +52,17 @@ Para un histórico más chico o más grande, define `SEED_DAYS` (7–365) antes 
 - `https://TU-PROYECTO.vercel.app/login` → acceso del personal (`kaonashi_sysmaster` + tu `ENV_MASTER_SEED`).
 - `/admin/analytics` → **Análisis de datos** (ventas, marketing BTL, clientes, inventario).
 - `/account/login` → clientes: código por e-mail o Google.
-- `/api/health` → muestra `"backend":"neon"` y el número de registros por colección.
+- `/api/health` → responde `{"ok":true}`. Con sesión de sysmaster abierta muestra además `"backend":"neon"` y el número de registros por colección.
+
+Para revisar un despliegue sin tocar sus datos (sirve contra producción):
+
+```bash
+APP_BASE_URL=https://TU-PROYECTO.vercel.app npm run verify:lectura
+# con --produccion además exige DEMO_MODE=false, base persistente, correo real y ningún plato viejo de la demo
+APP_BASE_URL=https://TU-PROYECTO.vercel.app npm run verify:lectura -- --produccion
+```
+
+Solo hace GET anónimos: no inicia sesión, no escanea QR ni crea pedidos, leads o campañas. `npm run verify` (sin `APP_BASE_URL`) sí crea datos, pero en una base temporal en memoria; no lo apuntes a producción.
 
 Para comprobar el circuito completo desde tu computador:
 

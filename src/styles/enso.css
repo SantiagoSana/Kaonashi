@@ -1,0 +1,371 @@
+/*
+ * «Ensō»: Kaonashi design system (approved 24 dec 2026, replaces «La carta que cobra vida»).
+ * Source of truth: DESIGN.md and the prototype docs/referencias/carta-viva/index.html (+ LEEME.md).
+ * Change DESIGN.md first, then these values.
+ *
+ * Sober and editorial, like a fine Japanese menu: washi paper, sumi ink, a vermilion seal and a lot
+ * of air. The thread is the ensō, the brush circle, that paints itself with the scroll.
+ */
+
+@theme static {
+  /* ---------- Palette ---------- */
+  --color-sumi: #141414;          /* ink: dark sections, text on light */
+  --color-washi: #f1ebe1;         /* paper (with the washi texture) */
+  --color-hueso: #faf6ef;         /* bone: plain light ground, text on dark */
+  --color-kao: #5b3f73;           /* Kaonashi violet: italic words */
+  --color-noche-1: #47355a;       /* violet night (quiz), centre */
+  --color-noche-2: #2a2034;       /* violet night, middle */
+  --color-noche-3: #1c1624;       /* violet night, edge */
+  --color-bermellon: #b8322a;     /* the seal and chapter kanji */
+  --color-oro: #a8894f;           /* old gold: 1px rules */
+  --color-texto-washi: #57524b;   /* secondary text on washi */
+  --color-disco: #eee6d9;         /* the plate disc behind the ritual */
+  --color-bandeja: #e8dfd0;       /* the turning tray of «nuestra carta» */
+  --color-nuevo: #e36a5e;         /* "nuevo" on sumi */
+
+  /* ---------- Type ---------- */
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif; /* 300/400/500 + italic: titles, dish names, prices */
+  --font-texto: 'Poppins', system-ui, sans-serif;                 /* 300/400: text and buttons */
+  --font-ceja: 'Josefin Sans', system-ui, sans-serif;             /* 400 spaced capitals; the brand in 300 */
+  --font-mincho: 'Shippori Mincho', 'Hiragino Mincho ProN', serif; /* 500/700: kanji and katakana */
+
+  /* ---------- Motion ---------- */
+  --ease-enso: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ======================================================================
+   Home page («/»), section by section as the prototype.
+   Everything is scoped to .enso so nothing leaks into the other screens.
+   ====================================================================== */
+.enso {
+  font-family: var(--font-texto);
+  font-weight: 300;
+  font-size: 16px;
+  color: var(--color-sumi);
+  background: var(--color-sumi);
+  -webkit-font-smoothing: antialiased;
+}
+.enso :where(h1, h2, h3, p) { margin: 0; }
+.enso p { line-height: 1.75; }
+.enso img { display: block; }
+.enso section { position: relative; overflow: clip; }
+.enso :where(a, button, select):focus-visible { outline: 2px solid var(--color-sumi); outline-offset: 3px; }
+.enso .en-oscuro :where(a, button, select):focus-visible { outline-color: var(--color-hueso); }
+
+.en-cont { position: relative; max-width: 1200px; margin: 0 auto; }
+.en-washi { background: var(--color-washi) url('/images/carta/washi-768.webp') repeat; background-size: 768px; }
+.en-disp {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+}
+.en-disp em { font-style: italic; }
+.en-ceja { font-family: var(--font-ceja); font-weight: 400; font-size: 12px; letter-spacing: 0.34em; text-transform: uppercase; }
+.en-kanji { font-family: var(--font-mincho); font-weight: 500; }
+.en-filete { display: block; width: 56px; height: 1px; background: var(--color-oro); }
+.en-minus { text-transform: lowercase; }
+
+/* Buttons: 48px pill with a 1px border; they fill on hover (pointer only). */
+.en-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 26px; border-radius: 999px; border: 1px solid currentColor;
+  font-family: var(--font-texto); font-weight: 400; font-size: 14px; letter-spacing: 0.03em;
+  background: transparent; color: inherit; cursor: pointer; text-decoration: none;
+  touch-action: manipulation;
+  transition: background-color 0.35s, color 0.35s, border-color 0.35s;
+}
+.en-btn-icono { padding: 0; width: 48px; gap: 4px; }
+.en-btn-icono:has(.en-num) { width: auto; padding: 0 16px; }
+@media (hover: hover) {
+  .en-btn:hover { background: var(--color-sumi); border-color: var(--color-sumi); color: var(--color-hueso); }
+  .en-btn-claro:hover { background: var(--color-hueso); border-color: var(--color-hueso); color: var(--color-sumi); }
+}
+.enso .en-btn-lleno { background: var(--color-hueso); color: var(--color-sumi); border-color: var(--color-hueso); }
+@media (hover: hover) {
+  .enso .en-btn-lleno:hover { background: transparent; color: var(--color-hueso); border-color: var(--color-hueso); }
+}
+
+/* Seal: vermilion rectangle, chapter kanji written vertically, turned -3deg. */
+.en-sello {
+  display: inline-block; flex: none; writing-mode: vertical-rl;
+  font-family: var(--font-mincho); font-weight: 700; font-size: 15px; line-height: 1; letter-spacing: 0.1em;
+  background: var(--color-bermellon); color: var(--color-hueso); padding: 10px 7px; border-radius: 3px;
+  transform: rotate(-3deg); box-shadow: inset 0 0 0 1.5px rgb(250 246 239 / 0.35);
+}
+.en-precio-fila { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 28px; }
+.enso .en-precio { font-family: var(--font-display); font-size: 32px; font-weight: 400; letter-spacing: 0; font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- Portada ---------- */
+.en-portada { height: clamp(620px, 100svh, 900px); background: var(--color-sumi); color: var(--color-hueso); display: grid; place-items: center; }
+.en-portada .en-z { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.en-velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 20 20 / 0.62), rgb(20 20 20 / 0.42) 45%, rgb(20 20 20 / 0.88)); }
+.en-nav { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px clamp(18px, 4vw, 48px); z-index: 2; }
+.en-logo { font-family: var(--font-ceja); font-weight: 300; font-size: 14px; letter-spacing: 0.42em; display: inline-flex; align-items: center; min-height: 48px; color: inherit; text-decoration: none; }
+.en-nav-der { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.en-nav-link { display: inline-flex; align-items: center; min-height: 48px; padding: 0 8px; color: inherit; text-decoration: none; text-underline-offset: 8px; }
+@media (hover: hover) { .en-nav-link:hover { text-decoration: underline; text-decoration-thickness: 1px; } }
+.en-idioma {
+  min-height: 48px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(250 246 239 / 0.55);
+  background: transparent; color: var(--color-hueso); font-family: var(--font-ceja); font-size: 14px; letter-spacing: 0.16em; cursor: pointer;
+}
+.en-idioma { color-scheme: dark; }
+.en-idioma option { background: var(--color-sumi); color: var(--color-hueso); }
+.en-num { font-family: var(--font-texto); font-size: 14px; font-variant-numeric: tabular-nums; }
+.en-portada-centro { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; padding: 0 20px; }
+.en-kana { font-size: 15px; letter-spacing: 0.6em; padding-left: 0.6em; opacity: 0.85; }
+.en-marca { font-family: var(--font-ceja); font-weight: 300; font-size: clamp(40px, 8vw, 112px); letter-spacing: 0.32em; padding-left: 0.32em; line-height: 1; }
+.en-descanso { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 420px; margin-top: 10px; }
+.en-descanso .en-disp { font-size: 30px; }
+.en-descanso p { color: rgb(250 246 239 / 0.8); }
+.en-pista {
+  position: absolute; bottom: calc(92px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 12px; opacity: 0.8;
+}
+.en-pista i { display: block; width: 1px; height: 46px; background: linear-gradient(var(--color-hueso), transparent); transform-origin: top; }
+
+/* ---------- Manifiesto ---------- */
+.en-manifiesto { padding: clamp(110px, 13vw, 190px) clamp(22px, 4vw, 48px); }
+.en-man-grid { display: grid; gap: 64px; align-items: center; }
+.en-man-txt { display: flex; flex-direction: column; gap: 30px; }
+.en-man-txt .en-ceja { color: var(--color-texto-washi); }
+.en-man-h { font-size: clamp(46px, 6.2vw, 96px); }
+.en-man-h em { color: var(--color-kao); }
+.en-man-p { max-width: 460px; font-size: 17px; color: var(--color-texto-washi); }
+.en-man-arte { position: relative; width: min(100%, 560px); aspect-ratio: 1; justify-self: center; }
+.en-enso { position: absolute; inset: 0; width: 100%; height: 100%; }
+.en-cuenco { position: absolute; left: 19%; top: 19%; width: 62%; height: auto; filter: drop-shadow(0 30px 28px rgb(70 48 26 / 0.3)); }
+
+/* ---------- Ramen ---------- */
+.en-ramen { background: var(--color-sumi); color: var(--color-hueso); padding: clamp(110px, 13vw, 180px) clamp(22px, 4vw, 48px); }
+.en-ramen-kanji { position: absolute; top: 90px; right: 2%; writing-mode: vertical-rl; font-size: clamp(130px, 17vw, 250px); line-height: 1; color: rgb(241 235 225 / 0.055); pointer-events: none; user-select: none; }
+.en-ramen-cab { display: flex; align-items: flex-end; gap: 22px; margin-bottom: clamp(56px, 7vw, 96px); }
+.en-ramen-cab .en-ceja { display: block; margin-bottom: 14px; color: rgb(250 246 239 / 0.65); }
+.en-ramen-cab .en-sello { margin-bottom: 18px; }
+.en-ramen-h { font-size: clamp(64px, 9vw, 140px); }
+.en-plato { display: grid; gap: 40px; align-items: center; }
+.en-plato + .en-plato { margin-top: clamp(80px, 10vw, 140px); }
+.en-plato-arte { position: relative; width: min(100%, 520px); aspect-ratio: 1; justify-self: center; }
+.en-plato-img { position: absolute; left: 17%; top: 17%; width: 66%; height: auto; filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.55)); }
+.en-plato-solo { left: 6%; top: 6%; width: 88%; }
+.en-plato-txt { display: flex; flex-direction: column; gap: 18px; max-width: 480px; }
+.en-plato-k { font-size: 14px; letter-spacing: 0.3em; color: rgb(250 246 239 / 0.6); }
+.en-plato-n { font-size: clamp(52px, 6vw, 88px); }
+.en-plato-txt p { color: rgb(250 246 239 / 0.78); font-size: 16px; text-wrap: pretty; }
+.en-nuevo { color: var(--color-nuevo); }
+/* Labels that inform (new, servings, units and notes by a dish) read at 14px; the decorative ones stay at 12px. */
+.enso .en-ceja-info { font-size: 14px; letter-spacing: 0.24em; }
+.en-vapor {
+  position: absolute; top: 4%; width: 70px; height: 150px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(250 246 239 / 0.3), transparent); filter: blur(10px);
+  opacity: 0; pointer-events: none;
+}
+
+/* ---------- La carta ---------- */
+.en-carta { padding: clamp(110px, 13vw, 180px) clamp(22px, 4vw, 48px); scroll-margin-top: 16px; }
+.en-carta-cab { display: flex; flex-direction: column; gap: 20px; margin-bottom: clamp(64px, 8vw, 104px); }
+.en-carta-cab .en-ceja { display: block; margin-bottom: 16px; color: var(--color-texto-washi); }
+.en-carta-h { font-size: clamp(56px, 7.5vw, 116px); }
+.en-carta-p { max-width: 380px; color: var(--color-texto-washi); }
+
+/* «nuestra carta»: a round tray with the seven chapters around it. Choosing one turns the tray
+   (the registered --en-giro, which only feeds transforms) until that dish sits at the top, by the
+   vermilion mark. The centre repaints the ensō; the panel stamps the seal. */
+.en-mesa { position: relative; display: grid; gap: 56px; align-items: center; transition: --en-giro 1.15s cubic-bezier(0.65, 0, 0.25, 1); }
+.en-bandeja { position: relative; width: min(100%, 600px); aspect-ratio: 1; justify-self: center; container-type: inline-size; border: 0; margin: 0; padding: 0; min-width: 0; }
+.en-b-fondo {
+  position: absolute; inset: 2%; border-radius: 50%;
+  background: var(--color-bandeja) url('/images/carta/washi-768.webp') repeat; background-size: 768px;
+  box-shadow: inset 0 0 0 1px rgb(168 137 79 / 0.6), inset 0 0 0 9px rgb(250 246 239 / 0.4), inset 0 0 0 10px rgb(168 137 79 / 0.3), 0 40px 70px rgb(70 48 26 / 0.18);
+  transform: rotate(var(--en-giro));
+}
+.en-b-marcas {
+  position: absolute; inset: 2%; border-radius: 50%;
+  background: repeating-conic-gradient(from -0.6deg, rgb(20 20 20 / 0.3) 0 1.2deg, transparent 1.2deg 25.714deg);
+  -webkit-mask: radial-gradient(circle, transparent 86%, #000 86.5%, #000 89.5%, transparent 90%);
+  mask: radial-gradient(circle, transparent 86%, #000 86.5%, #000 89.5%, transparent 90%);
+  transform: rotate(var(--en-giro));
+}
+.en-b-frente { position: absolute; left: 50%; top: -30px; width: 1px; height: 34px; background: var(--color-bermellon); }
+.en-b-frente::before { content: ''; position: absolute; left: -3.5px; top: -8px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-bermellon); }
+.en-b-centro { position: absolute; left: 25%; top: 25%; width: 50%; aspect-ratio: 1; display: grid; place-items: center; pointer-events: none; }
+.en-b-enso { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.72; }
+.en-c-i { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 1.4cqi; text-align: center; }
+.en-c-k { font-size: 8cqi; line-height: 1; }
+.en-c-n { font-size: 5.4cqi; }
+.en-c-num { font-size: max(12px, 1.9cqi); color: var(--color-texto-washi); }
+.en-pl {
+  position: absolute; left: 38.5%; top: 38.5%; width: 23%; aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transform: rotate(calc(var(--ang) + var(--en-giro))) translateY(-34.5cqi) rotate(calc(-1 * (var(--ang) + var(--en-giro))));
+}
+.en-pl img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 10px 10px rgb(70 48 26 / 0.26)); transition: transform 0.6s var(--ease-enso); }
+.en-pl[data-on] img { transform: scale(1.34); filter: drop-shadow(0 18px 16px rgb(70 48 26 / 0.34)); }
+.en-pl:has(input:focus-visible) { outline: 2px solid var(--color-kao); outline-offset: 4px; }
+@media (hover: hover) { .en-pl:not([data-on]):hover img { transform: translateY(-4px) scale(1.08); } }
+.en-panel { display: grid; min-height: 460px; align-content: center; }
+.en-det { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 22px; max-width: 500px; }
+.en-det-cab { display: flex; align-items: flex-start; gap: 18px; }
+.en-det-cab .en-ceja { display: block; margin-bottom: 10px; color: var(--color-texto-washi); }
+.en-det-n { font-size: clamp(52px, 5.6vw, 84px); }
+.en-det p { color: var(--color-texto-washi); text-wrap: pretty; }
+.en-det-nota { font-size: 14px; }
+.en-det .en-lista { border-top-color: rgb(20 20 20 / 0.14); }
+.en-fila { display: flex; align-items: baseline; gap: 14px; padding: 18px 0; border-bottom: 1px solid rgb(20 20 20 / 0.14); }
+.en-det-btn { align-self: flex-start; gap: 10px; }
+.en-todo-link {
+  display: inline-flex; gap: 10px; margin-top: clamp(56px, 7vw, 88px); min-height: 48px; align-items: flex-end;
+  font-family: var(--font-display); font-style: italic; font-size: 26px; font-variant-numeric: lining-nums;
+  color: inherit; text-decoration: none; border-bottom: 1px solid rgb(20 20 20 / 0.3); padding-bottom: 4px; transition: border-color 0.3s;
+}
+@media (hover: hover) { .en-todo-link:hover { border-color: var(--color-sumi); } }
+
+/* ---------- Para compartir ---------- */
+.en-compartir { background: var(--color-hueso); padding: clamp(110px, 13vw, 180px) clamp(22px, 4vw, 48px); }
+.en-comp-grid { display: grid; gap: 56px; align-items: center; }
+.en-comp-arte { position: relative; width: min(100%, 600px); aspect-ratio: 1; justify-self: center; }
+.en-comp-disco { position: absolute; inset: 6%; border-radius: 50%; background: var(--color-disco); box-shadow: inset 0 0 0 1px rgb(168 137 79 / 0.45); }
+.en-comp-bao { position: absolute; left: 0; top: 16%; width: 74%; height: auto; transform: rotate(-7deg); filter: drop-shadow(0 26px 24px rgb(70 48 26 / 0.28)); }
+.en-comp-alitas { position: absolute; right: 2%; bottom: 4%; width: 50%; height: auto; filter: drop-shadow(0 26px 24px rgb(70 48 26 / 0.3)); }
+.en-comp-txt { display: flex; flex-direction: column; gap: 44px; max-width: 520px; }
+.en-comp-cab { display: flex; align-items: flex-start; gap: 20px; }
+.en-comp-cab .en-ceja { display: block; margin-bottom: 12px; color: var(--color-texto-washi); }
+.en-comp-h { font-size: clamp(52px, 6vw, 92px); }
+.en-destacado { display: flex; flex-direction: column; gap: 12px; }
+.en-destacado .en-ceja { color: var(--color-texto-washi); }
+.en-comp-n { font-size: clamp(32px, 3.2vw, 42px); font-weight: 400; }
+.en-destacado p { color: var(--color-texto-washi); text-wrap: pretty; }
+.en-destacado .en-precio-fila { margin-top: 14px; }
+.en-lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(20 20 20 / 0.14); }
+.en-lista a { display: flex; align-items: baseline; gap: 14px; padding: 18px 0; min-height: 48px; border-bottom: 1px solid rgb(20 20 20 / 0.14); color: inherit; text-decoration: none; }
+.en-lista a > * { transition: transform 0.4s var(--ease-enso); }
+@media (hover: hover) { .en-lista a:hover > .en-nom { transform: translateX(10px); } }
+.en-nom { min-width: 0; font-family: var(--font-display); font-size: 24px; font-weight: 400; line-height: 1.2; font-variant-numeric: lining-nums; }
+.en-nom i { white-space: nowrap; font-style: normal; font-size: 14px; color: var(--color-texto-washi); margin-left: 8px; font-family: var(--font-texto); font-weight: 300; }
+.en-puntos { flex: 1; min-width: 16px; border-bottom: 1px dotted rgb(20 20 20 / 0.35); transform: translateY(-5px); }
+.enso .en-val { font-family: var(--font-display); font-size: 24px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+/* «desde $…»: the price inside keeps lining figures too (Price adds tabular-nums, which would drop them). */
+.enso :is(.en-val, .en-precio) * { font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- Juego ---------- */
+.en-juego {
+  background: radial-gradient(ellipse at 50% 45%, var(--color-noche-1) 0%, var(--color-noche-2) 62%, var(--color-noche-3) 100%);
+  color: var(--color-hueso); padding: clamp(150px, 16vw, 220px) 24px; display: grid; place-items: center; text-align: center;
+}
+.en-juego-arte { position: absolute; left: 50%; top: 50%; width: min(150vw, 920px); aspect-ratio: 1; transform: translate(-50%, -50%); opacity: 0.22; }
+.en-juego-txt { position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px; max-width: 520px; }
+.en-juego-txt .en-ceja { color: rgb(250 246 239 / 0.7); }
+.en-juego-h { font-size: clamp(50px, 6.4vw, 96px); }
+.en-juego-txt p { color: rgb(250 246 239 / 0.8); }
+
+/* ---------- Visita ---------- */
+.en-visita { background: var(--color-sumi); color: var(--color-hueso); padding: clamp(110px, 13vw, 180px) clamp(22px, 4vw, 48px); scroll-margin-top: 16px; }
+.en-visita::before { content: ''; position: absolute; width: 900px; height: 900px; left: -200px; top: 0; background: radial-gradient(closest-side, rgb(184 50 42 / 0.16), transparent); pointer-events: none; }
+.en-visita-grid { display: grid; gap: 56px; align-items: center; }
+.en-arco { position: relative; width: min(100%, 460px); aspect-ratio: 4 / 5; border-radius: 999px 999px 6px 6px; overflow: clip; justify-self: center; box-shadow: 0 0 0 1px rgb(168 137 79 / 0.5), 0 40px 120px rgb(184 50 42 / 0.22); }
+.en-arco img { width: 100%; height: 100%; object-fit: cover; }
+.en-visita-txt { display: flex; flex-direction: column; gap: 24px; max-width: 480px; }
+.en-visita-txt .en-ceja { color: rgb(250 246 239 / 0.65); }
+.en-visita-h { font-size: clamp(54px, 6.4vw, 100px); }
+.en-dir { font-family: var(--font-display); font-size: 26px; font-weight: 400; font-variant-numeric: lining-nums; line-height: 1.3 !important; }
+.en-visita-txt p:not(.en-dir) { color: rgb(250 246 239 / 0.75); }
+.en-botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+/* ---------- Pie (SiteFooter on «/») ---------- */
+.en-pie {
+  background: var(--color-sumi); color: rgb(250 246 239 / 0.7); border-top: 1px solid rgb(250 246 239 / 0.1);
+  padding: 40px clamp(22px, 4vw, 48px) calc(96px + env(safe-area-inset-bottom));
+  display: flex; flex-wrap: wrap; gap: 14px 40px; justify-content: space-between; align-items: center; font-size: 14px;
+}
+.en-pie .en-logo { color: var(--color-hueso); }
+.en-pie a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 48px; text-underline-offset: 4px; }
+@media (hover: hover) { .en-pie a:hover { text-decoration: underline; } }
+.en-pie-legal { flex-basis: 100%; padding-top: 14px; border-top: 1px solid rgb(250 246 239 / 0.08); }
+.en-pie-legal ul { display: flex; flex-wrap: wrap; gap: 0 22px; list-style: none; margin: 0; padding: 0; }
+
+@media (min-width: 900px) {
+  .en-man-grid { grid-template-columns: 1.15fr 0.85fr; gap: 80px; }
+  .en-plato { grid-template-columns: 1fr 1fr; gap: 80px; }
+  .en-plato-inv .en-plato-arte { order: 2; }
+  .en-carta-cab { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+  .en-mesa { grid-template-columns: 1.05fr 0.95fr; gap: 80px; }
+  .en-comp-grid { grid-template-columns: 1fr 1fr; gap: 80px; }
+  .en-visita-grid { grid-template-columns: 0.9fr 1.1fr; gap: 96px; }
+  .en-juego-arte { opacity: 0.42; }
+}
+@media (min-width: 1024px) {
+  .en-pista { bottom: 30px; }
+  .en-pie { padding-bottom: 40px; }
+}
+@media (max-width: 1023px) {
+  .en-solo-ancho { display: none !important; }
+  /* The phone bar is fixed at the bottom: keep a focused element above it. */
+  html:has(.enso) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 520px) {
+  .en-ceja { letter-spacing: 0.26em; }
+  .en-nav-der { gap: 6px; }
+  .en-nav .en-btn:not(.en-btn-icono) { padding: 0 18px; }
+}
+
+/* ======================================================================
+   Motion: CSS only, transform / opacity / the ensō mask.
+   - Scroll-linked effects live inside @supports (animation-timeline: view());
+     without it the page is complete and still.
+   - Ambient loops (scroll hint, steam) start when seen and rest within 5 s.
+   - prefers-reduced-motion: nothing moves, the ensō is whole, everything is visible.
+   ====================================================================== */
+@property --en-a { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+@property --en-giro { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+@keyframes en-zoom { from { transform: scale(1.22); } to { transform: scale(1); } }
+/* The prototype opens the brand's letter-spacing; here it is opacity and scale (transform and opacity only). */
+@keyframes en-abre { from { opacity: 0; transform: scale(1.14); } to { opacity: 1; transform: none; } }
+@keyframes en-pista { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes en-vapor { 0% { opacity: 0; transform: translateY(30px) scaleX(1); } 40% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-120px) scaleX(1.7); } }
+@keyframes en-rv { from { opacity: 0; transform: translateY(44px); } to { opacity: 1; transform: none; } }
+@keyframes en-traza { from { --en-a: 0deg; } to { --en-a: 360deg; } }
+@keyframes en-asienta { from { opacity: 0; transform: rotate(-28deg) scale(0.86); } to { opacity: 1; transform: none; } }
+@keyframes en-par { from { transform: translateY(-14%); } to { transform: translateY(14%); } }
+@keyframes en-baol { from { transform: translate(-10%, 6%) rotate(-16deg); } to { transform: rotate(-7deg); } }
+@keyframes en-alr { from { transform: translate(12%, 12%) rotate(10deg); } to { transform: none; } }
+@keyframes en-aparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes en-sellar { from { opacity: 0; transform: scale(1.7) rotate(-14deg); } to { opacity: 1; transform: rotate(-3deg); } }
+@keyframes en-acerca { from { transform: scale(1.25); } to { transform: scale(1); } }
+
+.en-marca { animation: en-abre 1.8s var(--ease-enso) both; }
+.en-pista i { animation: en-pista 2.4s ease-in-out 2 both; }
+[data-vivo] .en-vapor { animation: en-vapor 3.4s ease-in-out 1 both; }
+/* «nuestra carta»: replayed on every change (React remounts them by key). */
+.en-b-enso {
+  -webkit-mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+  mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+  animation: en-traza 1.2s cubic-bezier(0.45, 0, 0.2, 1) 0.2s both;
+}
+.en-c-i { animation: en-aparece 0.7s 0.25s both; }
+.en-det { animation: en-aparece 0.6s both; }
+.en-det .en-sello { animation: en-sellar 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.35s both; }
+
+@supports (animation-timeline: view()) {
+  .en-z { animation: en-zoom linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
+  .en-rv { animation: en-rv linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+  .en-traza {
+    -webkit-mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+    mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+    animation: en-traza linear both; animation-timeline: view(); animation-range: entry 30% cover 52%;
+  }
+  .en-asienta { animation: en-asienta linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  .en-par { animation: en-par linear both; animation-timeline: view(); animation-range: cover; }
+  .en-comp-bao { animation: en-baol linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+  .en-comp-alitas { animation: en-alr linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+  .en-arco img { animation: en-acerca linear both; animation-timeline: view(); animation-range: entry 0% exit 20%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enso *, .enso *::before, .enso *::after { animation: none !important; transition: none !important; }
+  .enso .en-traza, .enso .en-b-enso { -webkit-mask-image: none !important; mask-image: none !important; }
+  .enso .en-mesa { transition: none; }
+  .enso .en-vapor { display: none; }
+  .enso .en-lista a:hover > .en-nom, .enso .en-pl:not([data-on]):hover img { transform: none; }
+}

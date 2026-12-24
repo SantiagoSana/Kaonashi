@@ -4,6 +4,7 @@ import React from 'react';
 import { Link } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Locale } from '../lib/types';
+import { enlace } from '../components/linterna';
 
 type Section = { h: string; p: string[] };
 type Doc = { title: string; updated: string; intro: string; sections: Section[] };
@@ -171,7 +172,7 @@ function terms(contact: string): Record<Locale, Doc> {
 }
 
 export const Legal: React.FC<{ kind: 'privacy' | 'terms' }> = ({ kind }) => {
-  const { locale, config } = useApp();
+  const { locale, config, t } = useApp();
   const contact = config?.privacyContact || 'privacidad@kaonashi.co';
   const doc = (kind === 'privacy' ? privacy(contact) : terms(contact))[locale] || (kind === 'privacy' ? privacy(contact) : terms(contact)).es;
   const other = kind === 'privacy' ? { href: '/legal/terms', label: terms(contact)[locale].title } : { href: '/legal/privacy', label: privacy(contact)[locale].title };
@@ -181,22 +182,27 @@ export const Legal: React.FC<{ kind: 'privacy' | 'terms' }> = ({ kind }) => {
   }, [doc.title]);
 
   return (
-    <article className="max-w-2xl mx-auto px-4 py-10 pb-28 space-y-6">
-      <header className="space-y-1">
-        <h1 className="font-display text-3xl font-bold">{doc.title}</h1>
-        <p className="text-xs text-[rgb(var(--muted))]">{doc.updated}</p>
+    <article className="max-w-2xl mx-auto px-margen pt-bloque lg:pt-seccion pb-seccion space-y-6">
+      <header className="space-y-2">
+        <h1 className="font-titulo font-semibold text-titulo text-balance">{doc.title}</h1>
+        <p className="text-nota">{doc.updated}</p>
       </header>
-      <p className="text-sm leading-relaxed">{doc.intro}</p>
+      <p className="text-pretty">{doc.intro}</p>
       {doc.sections.map((s) => (
         <section key={s.h} className="space-y-2">
-          <h2 className="font-display text-lg font-bold">{s.h}</h2>
+          <h2 className="font-titulo font-semibold text-plato">{s.h}</h2>
           {s.p.map((para, i) => (
-            <p key={i} className="text-sm leading-relaxed text-[rgb(var(--text))]/90">{para}</p>
+            <p key={i} className="text-pretty">
+              {para}
+            </p>
           ))}
         </section>
       ))}
-      <p className="text-sm pt-4 border-t border-white/10">
-        <Link href={other.href} className="text-[rgb(var(--primary))] hover:underline">{other.label}</Link>
+      <p className="pt-4 border-t border-divisor">
+        {t('legal.other')}:{' '}
+        <Link href={other.href} className={enlace}>
+          {other.label}
+        </Link>
       </p>
     </article>
   );

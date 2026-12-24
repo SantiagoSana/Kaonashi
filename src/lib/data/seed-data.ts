@@ -23,6 +23,7 @@ import {
 } from '../types';
 import { DELIVERY_POLICY_VERSION } from '../delivery';
 import { hashPassword } from '../security/password';
+import { DEMO_PASSWORDS } from '../security/burned-passwords';
 import { computeQrSignature } from '../qr';
 
 export const KAONASHI_CONTACT = {
@@ -109,7 +110,7 @@ function dish(d: DishSpec): MenuItem {
   };
 }
 
-// Real dish photos (public/images/menu). Dishes without one fall back to DishArt.
+// Real dish photos (public/images/menu). Dishes without one show a plain sheet with their name (FotoPlato).
 export const DISH_PHOTOS: Record<string, string> = {
   dish_gyozas_nausicaa: '/images/menu/gyozas-nausicaa.webp',
   dish_alitas_howl: '/images/menu/alitas-howl.webp',
@@ -518,7 +519,7 @@ export function getMenuItems(): MenuItem[] {
       descriptions: { es: '', en: '', ja: '' }, ingredients: [], allergens: ['gluten'], price: 15000,
     }),
   ];
-  return items.map((item, i) => ({ ...item, sortOrder: i, imageUrl: DISH_PHOTOS[item.id] }));
+  return items.map((item, i) => ({ ...item, sortOrder: i, imageUrl: DISH_PHOTOS[item.id], ...(DISH_PHOTOS[item.id] ? { fondoFoto: 'claro' as const } : {}) }));
 }
 
 export function getSeedData() {
@@ -540,7 +541,6 @@ export function getSeedData() {
       instagram: KAONASHI_CONTACT.instagram,
       mapsUrl: KAONASHI_CONTACT.mapsUrl,
       geo: KAONASHI_CONTACT.geo,
-      theme: 'aburaya',
       isPopUp: false,
       attributionConsentMode: 'implied',
       createdAt: '2026-01-01T00:00:00Z',
@@ -548,7 +548,7 @@ export function getSeedData() {
     },
   ];
 
-  // Demo staff accounts (credentials documented in CLAUDE.md / README).
+  // Demo staff accounts. Their default passwords are burned (lib/security/burned-passwords): local use only.
   const staffSpec: [string, string, string, StaffUser['role']][] = [
     ['user_sysmaster', 'kaonashi_sysmaster', 'Administración', 'sysmaster'],
     ['user_kitchen', 'itamae_lead', 'Cocina', 'kitchen_manager'],
@@ -556,13 +556,7 @@ export function getSeedData() {
     ['user_ops', 'ops_lead', 'Operaciones', 'ops_subadmin'],
     ['user_reception', 'reception_lead', 'Recepción', 'reception'],
   ];
-  const passwords: Record<string, string> = {
-    sysmaster: 'KaonashiMaster2026!',
-    kitchen_manager: 'ItamaeKitchen2026!',
-    marketing_manager: 'BtlMarketing2026!',
-    ops_subadmin: 'OpsLogistics2026!',
-    reception: 'HostReception2026!',
-  };
+  const passwords: Record<string, string> = DEMO_PASSWORDS;
   const staffUsers: StaffUser[] = staffSpec.map(([id, username, name, role]) => {
     const p = hashPassword(passwords[role]);
     return {

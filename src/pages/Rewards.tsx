@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { useApp } from '../context/AppContext';
-import { Sparkles, Leaf } from 'lucide-react';
+import { Leaf } from 'lucide-react';
+import { botonPrincipal, botonSecundario, hoja, EncabezadoPagina } from '../components/linterna';
 import { OmikujiModal } from '../components/OmikujiModal';
 
 // Tiers mirror the server (src/server/app.ts → updateTier): 0 / 2.000 / 6.000 rolling points.
@@ -12,7 +13,8 @@ const TIERS = [
 ] as const;
 
 export const Rewards: React.FC = () => {
-  const { t, session } = useApp();
+  const { t, session, locale } = useApp();
+  const num = (n: number) => new Intl.NumberFormat(locale === 'ja' ? 'ja-JP' : locale === 'en' ? 'en-US' : 'es-CO').format(n);
   const [omikujiOpen, setOmikujiOpen] = useState(false);
   const [loyalty, setLoyalty] = useState<{ pointsBalance: number; rolling12mPoints: number; tier: string } | null>(null);
 
@@ -30,85 +32,106 @@ export const Rewards: React.FC = () => {
   const progress = next ? Math.min(100, Math.round(((points - TIERS[tierIdx].from) / (next.from - TIERS[tierIdx].from)) * 100)) : 100;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10 pb-24 space-y-8">
-      <header className="space-y-2">
-        <p className="text-xs tracking-[0.3em] uppercase text-[rgb(var(--primary))] font-display">特典</p>
-        <h1 className="font-display text-3xl font-bold">{t('rewards.title')}</h1>
-        <p className="text-sm text-[rgb(var(--muted))] max-w-xl">{t('rewards.subtitle')}</p>
-      </header>
+    <div className="max-w-4xl mx-auto px-margen pt-bloque lg:pt-seccion pb-seccion space-y-bloque">
+      <EncabezadoPagina kanji="特典" titulo={t('rewards.title')}>
+        <p>{t('rewards.subtitle')}</p>
+      </EncabezadoPagina>
 
       {/* Your progress */}
-      <div className="card-lacquer rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
-        <div className="absolute inset-0 bg-koshi opacity-40 pointer-events-none" />
-        <div className="space-y-3 text-center md:text-left relative">
+      <section aria-labelledby="progreso-titulo" className={`${hoja} shadow-hoja p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-8`}>
+        <div className="space-y-3 text-center md:text-left">
           {loyalty ? (
             <>
-              <span className="text-[10px] uppercase font-bold tracking-widest text-[rgb(var(--primary))]">{t('account.tier')}</span>
-              <h2 className="font-display text-3xl font-bold">{t(`account.${TIERS[tierIdx].id}`)}</h2>
-              <p className="text-xs text-[rgb(var(--muted))]">
-                {t('rewards.points', { n: loyalty.pointsBalance.toLocaleString('es-CO') })}
-                {next && ` · ${t('rewards.toNext', { n: (next.from - points).toLocaleString('es-CO'), tier: t(`account.${next.id}`) })}`}
+              <p className="text-nota font-bold">{t('account.tier')}</p>
+              <h2 id="progreso-titulo" className="font-titulo font-semibold text-seccion">
+                {t(`account.${TIERS[tierIdx].id}`)}
+              </h2>
+              <p>
+                {t('rewards.points', { n: num(loyalty.pointsBalance) })}
+                {next && ` · ${t('rewards.toNext', { n: num(next.from - points), tier: t(`account.${next.id}`) })}`}
               </p>
             </>
           ) : (
             <>
-              <h2 className="font-display text-2xl font-bold">{t('rewards.joinTitle')}</h2>
-              <p className="text-xs text-[rgb(var(--muted))] max-w-sm">{t('rewards.joinBody')}</p>
-              <Link href="/account/login?returnTo=/rewards" className="inline-block mt-2 px-5 py-2.5 bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] text-xs font-bold rounded-full">
+              <h2 id="progreso-titulo" className="font-titulo font-semibold text-seccion text-balance">
+                {t('rewards.joinTitle')}
+              </h2>
+              <p className="max-w-[45ch]">{t('rewards.joinBody')}</p>
+              <Link href="/account/login?returnTo=/rewards" className={`${botonPrincipal} mt-2`}>
                 {t('nav.signIn')}
               </Link>
             </>
           )}
         </div>
 
-        <div className="relative w-36 h-36 flex items-center justify-center shrink-0">
-          <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="40" fill="none" stroke="rgb(var(--text) / 0.08)" strokeWidth="7" />
+        <div
+          className="relative size-36 flex items-center justify-center shrink-0"
+          role={loyalty ? 'img' : undefined}
+          aria-label={loyalty && next ? `${progress} %` : undefined}
+          aria-hidden={loyalty ? undefined : true}
+        >
+          <svg className="size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="40" fill="none" className="stroke-divisor" strokeWidth="7" />
             <circle
-              cx="50" cy="50" r="40" fill="none" stroke="rgb(var(--primary))" strokeWidth="7"
-              strokeDasharray="251.2" strokeDashoffset={251.2 - (251.2 * (loyalty ? progress : 0)) / 100}
-              strokeLinecap="round" className="transition-all duration-1000"
+              cx="50"
+              cy="50"
+              r="40"
+              fill="none"
+              className="stroke-indicador motion-safe:transition-[stroke-dashoffset] duration-(--duracion-lenta)"
+              strokeWidth="7"
+              strokeDasharray="251.2"
+              strokeDashoffset={251.2 - (251.2 * (loyalty ? progress : 0)) / 100}
+              strokeLinecap="round"
             />
           </svg>
-          <span className="absolute font-display text-3xl text-[rgb(var(--primary))]">{TIERS[tierIdx].kanji}</span>
+          <span className="absolute font-titulo font-semibold text-seccion" lang="ja" aria-hidden="true">
+            {TIERS[tierIdx].kanji}
+          </span>
         </div>
-      </div>
+      </section>
 
       {/* Omikuji */}
-      <div className="card-lacquer rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-6 border-[rgb(var(--accent))]/30">
+      <section aria-labelledby="omikuji-seccion" className={`${hoja} p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-6`}>
         <div className="space-y-2 text-center sm:text-left">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgb(var(--accent))]/15 text-[rgb(var(--accent))] text-xs font-semibold uppercase tracking-wider">
-            <Sparkles size={14} /> {t('omikuji.title')}
-          </div>
-          <p className="text-xs text-[rgb(var(--muted))] max-w-md">{t('omikuji.subtitle')}</p>
+          <h2 id="omikuji-seccion" className="font-titulo font-semibold text-plato">
+            {t('omikuji.title')}
+          </h2>
+          <p className="max-w-md">{t('omikuji.subtitle')}</p>
         </div>
-        <button onClick={() => setOmikujiOpen(true)} className="py-3 px-6 rounded-full bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold text-xs tracking-wider hover:brightness-110 active:scale-95 transition-all whitespace-nowrap shrink-0">
+        <button type="button" onClick={() => setOmikujiOpen(true)} className={`${botonSecundario} shrink-0`}>
           {t('omikuji.shakeCta')}
         </button>
-      </div>
+      </section>
       <OmikujiModal isOpen={omikujiOpen} onClose={() => setOmikujiOpen(false)} />
 
       {/* Tiers */}
-      <div className="space-y-3">
-        <h3 className="font-display text-lg font-bold">{t('rewards.tiersTitle')}</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          {TIERS.map((tier, i) => (
-            <div key={tier.id} className={`rounded-2xl p-5 space-y-2 border ${loyalty && i === tierIdx ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))]/10' : 'card-lacquer'}`}>
-              <div className="flex items-center justify-between">
-                <span className="font-display font-bold text-base">{t(`account.${tier.id}`)}</span>
-                <span className="font-display text-[rgb(var(--primary))]">{tier.kanji}</span>
-              </div>
-              <span className="text-[10px] text-[rgb(var(--muted))]">
-                {tier.to === Infinity ? `${tier.from.toLocaleString('es-CO')}+` : `${tier.from.toLocaleString('es-CO')} – ${tier.to.toLocaleString('es-CO')}`} {t('rewards.pts')}
-              </span>
-              <p className="text-[11px] text-[rgb(var(--muted))] pt-2 border-t border-white/5 flex gap-1.5">
-                <Leaf size={12} className="text-[rgb(var(--jade))] shrink-0 mt-0.5" /> {t(`rewards.benefit_${tier.id}`)}
-              </p>
-            </div>
-          ))}
-        </div>
-        <p className="text-[11px] text-[rgb(var(--muted))]">{t('rewards.howPoints')}</p>
-      </div>
+      <section aria-labelledby="niveles-titulo" className="space-y-4">
+        <h2 id="niveles-titulo" className="font-titulo font-semibold text-seccion">
+          {t('rewards.tiersTitle')}
+        </h2>
+        <ul className="grid gap-4 md:grid-cols-3">
+          {TIERS.map((tier, i) => {
+            const actual = !!loyalty && i === tierIdx;
+            return (
+              <li key={tier.id} aria-current={actual ? 'true' : undefined} className={`rounded-hoja p-5 space-y-2 ${actual ? 'border-2 border-indicador bg-superficie-alta' : hoja}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-titulo font-semibold text-plato">{t(`account.${tier.id}`)}</h3>
+                  <span className="font-titulo font-semibold text-plato" lang="ja" aria-hidden="true">
+                    {tier.kanji}
+                  </span>
+                </div>
+                <p className="text-nota font-bold tabular-nums">
+                  {tier.to === Infinity ? `${num(tier.from)}+` : `${num(tier.from)} – ${num(tier.to)}`} {t('rewards.pts')}
+                </p>
+                <p className="pt-2 border-t border-divisor flex gap-2">
+                  <Leaf size={18} className="shrink-0 mt-1" aria-hidden="true" /> {t(`rewards.benefit_${tier.id}`)}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-nota">{t('rewards.howPoints')}</p>
+      </section>
     </div>
   );
 };

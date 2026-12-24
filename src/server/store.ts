@@ -2,6 +2,7 @@
 // Every entity is a JSONB document in the `docs` table, keyed by (collection, id).
 // Hot paths use `find`/`findOne`, which push filters down to SQL; analytics use raw SQL (analytics.ts).
 import { Db, getDb, SCHEMA_SQL } from './db';
+import { assertDeploymentPasswords } from '../lib/security/burned-passwords';
 import type {
   Branch, StaffUser, Customer, MenuItem, InventoryItem, Campaign, Touchpoint, QrCode, Coupon,
   CouponClaim, CouponRedemption, Lead, ScanEvent, FunnelEvent, Order, StatsDaily, DistributionLog,
@@ -236,6 +237,8 @@ let storePromise: Promise<Store> | null = null;
 export function getStore(): Promise<Store> {
   if (!storePromise) {
     storePromise = (async () => {
+      // A real deployment (Vercel production or preview) never starts without its own staff passwords.
+      assertDeploymentPasswords();
       const db = await getDb();
       for (const stmt of SCHEMA_SQL.split(';').map((s) => s.trim()).filter(Boolean)) {
         await db.query(stmt);
