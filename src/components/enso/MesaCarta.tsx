@@ -44,6 +44,8 @@ const Img: React.FC<{ img: Imagen; sizes: string; className?: string; style?: Re
 );
 
 const dos = (n: number) => String(n).padStart(2, '0');
+/** «capítulo 04» in Spanish and English; Japanese writes the chapter without the leading zero (第4章). */
+export const numCapitulo = (n: number, locale: string) => (locale === 'ja' ? String(n) : dos(n));
 
 export const MesaCarta: React.FC<{
   platos: MenuItem[];
@@ -106,7 +108,7 @@ export const MesaCarta: React.FC<{
                 {kanjiCapitulo(cap.id)}
               </span>
               <div>
-                <span className="en-ceja">{t('portada.capitulo', { n: dos(sel + 1) })}</span>
+                <span className="en-ceja">{t('portada.capitulo', { n: numCapitulo(sel + 1, locale) })}</span>
                 <h3 className="en-disp en-det-n">{nombreCap(cap.id)}</h3>
               </div>
             </div>

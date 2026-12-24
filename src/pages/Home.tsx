@@ -6,7 +6,7 @@ import { Price } from '../components/Price';
 import { useCocina, useSitio } from '../components/SitioCliente';
 import { IDIOMAS } from '../components/Navigation';
 import { kanjiCapitulo } from '../components/carta-viva/ui';
-import { MesaCarta } from '../components/enso/MesaCarta';
+import { MesaCarta, numCapitulo } from '../components/enso/MesaCarta';
 import { ENSO, FOTOS, RECORTES, recorteDe, srcSet, type Imagen } from '../lib/imagenesCarta';
 import type { Locale, MenuItem } from '../lib/types';
 
@@ -226,7 +226,7 @@ export const Home: React.FC = () => {
           <div className="en-cont">
             <header className="en-ramen-cab en-rv">
               <div>
-                <span className="en-ceja">{t('portada.capitulo', { n: '04' })}</span>
+                <span className="en-ceja">{t('portada.capitulo', { n: numCapitulo(4, locale) })}</span>
                 <h2 id="ramen-titulo" className="en-disp en-ramen-h">
                   {t('portada.ramenTitulo')}
                 </h2>
