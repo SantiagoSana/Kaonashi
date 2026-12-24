@@ -17,6 +17,7 @@ import { cardAdjustmentMinor } from '../lib/business';
 import { baseDueMinor, differenceByMethod, expectedByMethod, invoiceLinesFor, maskDocNumber, planCharge, settlementOf } from '../lib/pos';
 import { dispatchInvoice, getInvoicingProvider, retryPendingInvoices } from './invoicing';
 import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './payment-gateway';
+import { demoFeaturesOn } from '../lib/security/demo-features';
 import { exportToCsv, parseCsv } from '../lib/csv';
 import { unsubscribeToken, verifyUnsubscribeToken } from '../lib/unsubscribe';
 import type { Permission } from '../lib/security/authorize';
@@ -108,6 +109,7 @@ export async function createApp() {
       ephemeral: db.ephemeral,
       googleClientId: env.GOOGLE_CLIENT_ID || null,
       emailSimulated: emailIsSimulated(),
+      demoTools: demoFeaturesOn(),
       privacyContact: env.PRIVACY_CONTACT_EMAIL || null,
     });
   }));
@@ -335,7 +337,7 @@ export async function createApp() {
     const id = req.cookies[getCookieName('challenge')];
     const c = id ? (await store.sql(`SELECT * FROM login_challenges WHERE id = $1`, [id]))[0] : null;
     if (!c || new Date(c.expires_at) < new Date()) return res.json({ challenge: null });
-    res.json({ challenge: { maskedEmail: maskEmail(c.email), attemptsLeft: c.attempts_left, resendsLeft: c.resends_left, expiresAt: c.expires_at, lastSentAt: c.last_sent_at, simulatedCode: c.simulated_code || undefined } });
+    res.json({ challenge: { maskedEmail: maskEmail(c.email), attemptsLeft: c.attempts_left, resendsLeft: c.resends_left, expiresAt: c.expires_at, lastSentAt: c.last_sent_at, simulatedCode: (emailIsSimulated() && c.simulated_code) || undefined } });
   }));
 
   api.post('/auth/otp/verify', h(async (req, res) => {
@@ -382,7 +384,7 @@ export async function createApp() {
       } catch (err: any) {
         return res.status(401).json({ error: err?.message === 'EMAIL_NOT_VERIFIED' ? 'EMAIL_NOT_VERIFIED' : 'GOOGLE_TOKEN_INVALID' });
       }
-    } else if (env.DEMO_MODE && !env.GOOGLE_CLIENT_ID && typeof req.body?.simulatedIdentity === 'string') {
+    } else if (demoFeaturesOn() && !env.GOOGLE_CLIENT_ID && typeof req.body?.simulatedIdentity === 'string') {
       const demo: Record<string, { sub: string; email: string; name: string }> = {
         a: { sub: 'sim-google-a', email: 'mia_guest@example.com', name: 'Mia Larsson' },
         b: { sub: 'sim-google-b', email: 'kenji.tanaka@example.com', name: 'Kenji Tanaka' },
@@ -2287,7 +2289,7 @@ export async function createApp() {
     res.json({ integrity: await verifyAuditChain(await S()) });
   }));
   api.post('/audit/tamper-demo', perm('audit:verify'), h(async (_req, res) => {
-    if (!env.DEMO_MODE) return res.status(403).json({ error: 'DEMO_ONLY' });
+    if (!demoFeaturesOn()) return res.status(403).json({ error: 'DEMO_ONLY' });
     await (await S()).sql(`UPDATE audit_log SET actor = actor || ' (alterado)' WHERE seq = (SELECT min(seq) FROM audit_log)`);
     res.json({ ok: true });
   }));

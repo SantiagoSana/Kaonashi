@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { SignJWT, jwtVerify, createRemoteJWKSet } from 'jose';
 import { getEnv } from '../lib/env';
+import { demoFeaturesOn } from '../lib/security/demo-features';
 import { cookieOptions, getCookieName, CookieKind } from '../lib/cookies';
 import { ROLE_PERMISSIONS, Permission } from '../lib/security/authorize';
 import type { StaffRole } from '../lib/types';
@@ -267,9 +268,9 @@ export function emailProvider(): EmailProvider {
   return 'none';
 }
 
-/** The code is shown on screen only in demo mode with no provider. Production never shows it. */
+/** The code is shown on screen only in demo mode with no provider (on Vercel, also only with the demo profile). */
 export function emailIsSimulated() {
-  return emailProvider() === 'none' && getEnv().DEMO_MODE;
+  return emailProvider() === 'none' && demoFeaturesOn();
 }
 
 let smtpTransport: any = null;
