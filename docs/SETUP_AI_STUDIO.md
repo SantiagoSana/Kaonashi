@@ -10,11 +10,11 @@ This guide explains how to run, configure, and deploy the Kaonashi Phygital Plat
 By default in `APP_ENV=development` with `DEMO_MODE=true`, **the app requires ZERO secrets to start**:
 - Cryptographic salts and JWT keys are automatically initialized with secure defaults.
 - Seed data runs automatically on boot with 36 authentic Japanese dishes, 4 BTL campaigns, QR codes, active orders, and inventory lots.
-- Staff demo logins are pre-configured:
-  - **Sysmaster**: `kaonashi_sysmaster` / `KaonashiMaster2026!`
-  - **Itamae (Kitchen)**: `itamae_lead` / `ItamaeKitchen2026!`
-  - **Marketing**: `marketing_lead` / `BtlMarketing2026!`
-  - **Reception / Caja**: `reception_lead` / `HostReception2026!`
+- Staff demo logins are pre-configured (the passwords are not published: ask the project administrator):
+  - **Sysmaster**: `kaonashi_sysmaster`
+  - **Itamae (Kitchen)**: `itamae_lead`
+  - **Marketing**: `marketing_lead`
+  - **Reception / Caja**: `reception_lead`
 
 ---
 
