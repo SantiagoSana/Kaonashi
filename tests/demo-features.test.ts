@@ -1,4 +1,4 @@
-// Demo-only features (code on screen, audit tamper demo, simulated payment gateway): locally they follow
+// Demo-only features (code on screen, simulated Google sign-in, audit tamper demo, simulated payment gateway): locally they follow
 // DEMO_MODE; on Vercel production or preview they also need SEED_PROFILE=demo-academico.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +15,7 @@ delete process.env.PAYMENT_GATEWAY;
 delete process.env.RESEND_API_KEY;
 delete process.env.GMAIL_USER;
 delete process.env.SMTP_HOST;
+delete process.env.GOOGLE_CLIENT_ID;
 // Own passwords, so the test also holds where real deployments refuse the published demo ones.
 process.env.ENV_MASTER_SEED = 'Prueba-Demo-Sysmaster-2026';
 process.env.DEMO_STAFF_PASSWORD = 'Prueba-Demo-Personal-2026';
@@ -36,7 +37,7 @@ test('rule: local follows DEMO_MODE; Vercel also needs the demo profile', () => 
   }
 });
 
-test('the three features follow the current environment', async () => {
+test('the features follow the current environment', async () => {
   const { resetEnvCache } = await import('../src/lib/env');
   const { emailIsSimulated } = await import('../src/server/security');
   const gw = await import('../src/server/payment-gateway');
@@ -61,7 +62,7 @@ test('the three features follow the current environment', async () => {
   }
 });
 
-test('API on a Vercel preview with real data: no code on screen, no tamper demo, no simulated payment', { timeout: 90000 }, async (t) => {
+test('API on a Vercel preview with real data: no code on screen, no simulated Google, no tamper demo, no simulated payment', { timeout: 90000 }, async (t) => {
   process.env.VERCEL_ENV = 'preview';
   const { resetEnvCache } = await import('../src/lib/env');
   const gw = await import('../src/server/payment-gateway');
@@ -91,6 +92,11 @@ test('API on a Vercel preview with real data: no code on screen, no tamper demo,
   assert.equal(otpBody.error, 'EMAIL_NOT_CONFIGURED');
   assert.equal(otpBody.simulatedCode, undefined);
 
+  const google = await post('/api/auth/google', { simulatedIdentity: 'a' });
+  assert.equal(google.status, 400, 'no simulated Google sign-in on real data');
+  assert.equal((await google.json()).error, 'GOOGLE_NOT_CONFIGURED');
+  assert.equal(google.headers.getSetCookie?.().length ?? 0, 0, 'no session');
+
   const status = await (await fetch(`${base}/api/restaurant/status`)).json();
   assert.equal(status.onlinePayments, false, 'no simulated gateway, so online payment is hidden');
   assert.equal(gw.getPaymentGateway(), null);
@@ -103,4 +109,20 @@ test('API on a Vercel preview with real data: no code on screen, no tamper demo,
   const tamper = await post('/api/audit/tamper-demo', {}, { cookie });
   assert.equal(tamper.status, 403);
   assert.equal((await tamper.json()).error, 'DEMO_ONLY');
+});
+
+test('API locally: the simulated Google sign-in still works', { timeout: 90000 }, async (t) => {
+  delete process.env.VERCEL_ENV;
+  const { resetEnvCache } = await import('../src/lib/env');
+  resetEnvCache();
+  const { createApp } = await import('../src/server/app');
+  const app = await createApp();
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const config = await (await fetch(`${base}/api/config`)).json();
+  assert.equal(config.demoTools, true);
+  const r = await fetch(`${base}/api/auth/google`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.6.0.3' }, body: JSON.stringify({ simulatedIdentity: 'a' }) });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).customer.email, 'mia_guest@example.com');
 });

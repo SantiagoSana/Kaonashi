@@ -262,7 +262,7 @@ export const CustomerLogin: React.FC<{ step: 'login' | 'verify' }> = ({ step }) 
 
         {config?.googleClientId ? (
           <div ref={googleDiv} className="flex justify-center min-h-toque" />
-        ) : config?.demoMode ? (
+        ) : config?.demoTools ? (
           chooser ? (
             <fieldset className="space-y-2 rounded-hoja border border-divisor p-3">
               <legend className="px-1 text-nota font-bold">{t('auth.chooseAccount')}</legend>
@@ -292,7 +292,7 @@ export const CustomerLogin: React.FC<{ step: 'login' | 'verify' }> = ({ step }) 
             <GoogleG /> {t('auth.continueGoogle')}
           </button>
         )}
-        {!config?.googleClientId && !config?.demoMode && (
+        {!config?.googleClientId && !config?.demoTools && (
           <p id="google-nota" className="text-nota">
             {t('auth.googleUnavailable')}
           </p>

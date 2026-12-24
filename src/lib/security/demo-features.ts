@@ -1,5 +1,5 @@
-// Demo-only features: the customer's one-time code shown on screen, the audit "tamper" demo and the simulated
-// payment gateway. Locally they follow DEMO_MODE as before. On Vercel (production or preview), DEMO_MODE alone is
+// Demo-only features: the customer's one-time code shown on screen, the simulated Google sign-in, the audit
+// "tamper" demo and the simulated payment gateway. Locally they follow DEMO_MODE as before. On Vercel (production or preview), DEMO_MODE alone is
 // not enough: they also need SEED_PROFILE=demo-academico, so a deployment on real data never shows them.
 import { getEnv } from '../env';
 

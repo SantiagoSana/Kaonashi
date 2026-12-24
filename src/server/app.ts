@@ -375,7 +375,7 @@ export async function createApp() {
       } catch (err: any) {
         return res.status(401).json({ error: err?.message === 'EMAIL_NOT_VERIFIED' ? 'EMAIL_NOT_VERIFIED' : 'GOOGLE_TOKEN_INVALID' });
       }
-    } else if (env.DEMO_MODE && !env.GOOGLE_CLIENT_ID && typeof req.body?.simulatedIdentity === 'string') {
+    } else if (demoFeaturesOn() && !env.GOOGLE_CLIENT_ID && typeof req.body?.simulatedIdentity === 'string') {
       const demo: Record<string, { sub: string; email: string; name: string }> = {
         a: { sub: 'sim-google-a', email: 'mia_guest@example.com', name: 'Mia Larsson' },
         b: { sub: 'sim-google-b', email: 'kenji.tanaka@example.com', name: 'Kenji Tanaka' },
