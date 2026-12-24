@@ -417,6 +417,7 @@
     "signIn": "Ingresar",
     "signingIn": "Ingresando…",
     "invalidCredentials": "Usuario o contraseña incorrectos.",
+    "burnedPassword": "Esta contraseña fue publicada y ya no sirve. Pide al administrador que la restablezca.",
     "attemptsLeft": "Intentos restantes: {n}",
     "locked": "Demasiados intentos. Vuelve a intentarlo en {time}.",
     "networkError": "No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.",

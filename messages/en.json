@@ -417,6 +417,7 @@
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "invalidCredentials": "Incorrect username or password.",
+    "burnedPassword": "This password was published and no longer works. Ask the administrator to reset it.",
     "attemptsLeft": "Attempts left: {n}",
     "locked": "Too many attempts. Try again in {time}.",
     "networkError": "Could not connect. Check your connection and try again.",

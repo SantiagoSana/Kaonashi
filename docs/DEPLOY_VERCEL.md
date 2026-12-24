@@ -22,9 +22,11 @@ Tiempo estimado: 10 minutos. No necesitas instalar nada en tu computador.
 
 | Variable | Valor | Por qué |
 | :--- | :--- | :--- |
-| `ENV_MASTER_SEED` | una contraseña larga tuya | Contraseña de `kaonashi_sysmaster`. Sin ella queda la del README, que es pública. |
-| `DEMO_STAFF_PASSWORD` | otra contraseña larga | Contraseña de las otras cuentas de personal de demostración. |
+| `ENV_MASTER_SEED` | una contraseña larga tuya (12 caracteres o más) | Contraseña inicial de `kaonashi_sysmaster`. |
+| `DEMO_STAFF_PASSWORD` | otra contraseña larga (12 caracteres o más) | Contraseña inicial de las otras cuentas de personal. |
 | `CRON_SECRET` | cualquier texto aleatorio largo | Protege `/api/cron/tick`. |
+
+> **Obligatorias en Production y en Preview.** Si `VERCEL_ENV` es `production` o `preview` y falta alguna de las dos, es más corta de 12 caracteres o es una de las contraseñas demo publicadas, la app no arranca y el registro de la función dice qué falta. Además, en esos entornos ninguna cuenta puede iniciar sesión con una contraseña demo publicada: se rechaza y queda en la auditoría como `login.burned_password`.
 
 > Las contraseñas se aplican **la primera vez** que se crea la base de datos. Si las cambias después, usa "Reset demo data" desde una sesión sysmaster o crea una base nueva.
 
