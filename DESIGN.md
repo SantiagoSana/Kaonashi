@@ -1,11 +1,34 @@
-# DESIGN.md · Kaonashi: «La carta que cobra vida»
+# DESIGN.md · Kaonashi: «Ensō»
 
 Este documento manda en todo lo visual del sitio de clientes y del panel. Si una skill, un componente externo o una instrucción de diseño lo contradice, gana este documento. Para cambiar una regla, primero se actualiza aquí (con aprobación) y después el código.
 
-- **Prototipo aprobado:** `docs/referencias/carta-viva/index.html` (con su `LEEME.md` e imágenes). Si este documento y el prototipo no coinciden, manda el prototipo.
-- **Tokens:** `src/styles/carta-viva.css` (Tailwind 4, `@theme`).
-- **Detalle, contrastes e historia:** `docs/DISENO.md`.
-- **Dirección anterior descartada:** «Linterna» (oscura, dic 2026). Sus ramas `diseno-kaonashi`, `interactivo-kaonashi` e `inmersivo-kaonashi` quedan como archivo.
+- **Prototipo aprobado (24 dic 2026):** `docs/referencias/carta-viva/index.html`, con su `LEEME.md` e imágenes. Si este documento y el prototipo no coinciden, manda el prototipo.
+- **Tokens y portada:** `src/styles/enso.css` (Tailwind 4, `@theme`). Imágenes en `src/lib/imagenesCarta.ts`.
+- **Migración:** la portada (`/`) ya está en Ensō. `/menu`, el quiz y la hoja de pedido siguen con «La carta que cobra vida» (`src/styles/carta-viva.css`, secciones 1 a 8 de abajo) hasta que se migren; después se borra esa parte.
+- **Direcciones descartadas:** «La carta que cobra vida» (17 dic 2026: cielo, nubes, colinas, faroles, kanji de colores por capítulo) y «Linterna» (oscura). Sus ramas quedan como archivo.
+
+## Ensō
+
+Sobrio y editorial, como una carta japonesa fina: papel washi, tinta sumi, un sello bermellón y mucho aire. El hilo conductor es el **ensō**, el círculo zen pintado a pincel, que se dibuja con el scroll alrededor de los platos principales. Sin cielos, nubes, colinas, hojas ni luciérnagas; sin dibujos ni siluetas de personajes.
+
+| Token | Valor | Uso |
+| :--- | :--- | :--- |
+| `sumi` | `#141414` | Secciones oscuras y texto sobre claro |
+| `washi` | `#F1EBE1` | Papel, con la textura `washi-768.webp` en mosaico de 768 px |
+| `hueso` | `#FAF6EF` | Fondo claro liso y texto sobre oscuro |
+| `kao` | `#5B3F73` | Palabras en cursiva (violeta Kaonashi) |
+| `noche-1/2/3` | `#47355A` → `#2A2034` → `#1C1624` | Fondo del juego |
+| `bermellon` | `#B8322A` | Sello y kanji de capítulo |
+| `oro` | `#A8894F` | Filetes de 1 px |
+| `texto-washi` | `#57524B` | Texto secundario sobre washi |
+
+- **Tipografías:** Cormorant Garamond 300/400/500 con cursiva (títulos, nombres de platos en minúscula, precios con `lining-nums`); Poppins 300/400 (texto y botones); Josefin Sans 400 en mayúscula a 0,34 em (etiquetas; la marca en 300); Shippori Mincho 500/700 (kanji y katakana).
+- **Piezas:** ensō de tinta sobre washi y de hueso sobre oscuro; sello bermellón vertical girado −3°; platos recortados con `drop-shadow`; botones píldora de 48 px con borde de 1 px que se rellenan al pasar el mouse.
+- **Portada, en orden:** portada con fideos · manifiesto («un plato puede ser refugio, recuerdo y abrazo» y el cuenco en el ensō) · ramen sobre sumi (Kaonashi y el nuevo) · la carta en siete capítulos · para compartir · el juego · ven a vernos · pie.
+- **Movimiento (solo CSS):** zoom de la portada, entradas (opacidad y 44 px), el ensō que se pinta (máscara `conic-gradient` sobre la propiedad registrada `--en-a`), el cuenco que gira y se asienta, kanji 拉麺 en paralaje, vapor, bao y alitas que llegan y la fachada que se acerca en el arco. Solo `transform`, `opacity` y la máscara, dentro de `@supports (animation-timeline: view())`. La marca entra con opacidad y escala (el prototipo anima `letter-spacing`, que no está permitido). Vapor y «desliza» se detienen antes de 5 s. Con `prefers-reduced-motion` no se mueve nada y el ensō se ve completo.
+- **Datos:** platos, precios, combos y estado de la cocina vienen del servidor. Con la cocina cerrada no hay botones para pedir.
+
+# «La carta que cobra vida» (pantallas aún no migradas)
 
 ## 1. La idea
 

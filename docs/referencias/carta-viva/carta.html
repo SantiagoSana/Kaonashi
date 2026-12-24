@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaonashi · prototipo de la carta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400&family=Poppins:wght@300;400;600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:inherit}
+.foto{background:#F4F1EC url(imagenes/madera.jpg) center/cover}
+.foto img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.plato:hover .foto img{transform:scale(1.06) rotate(-3deg)}
+.rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}
+@media (min-width: 900px){.rejilla{grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 24px}}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div style="width: 100%; font-family: 'Poppins', sans-serif; color: #161616; background: #FFFFFF">
+
+  <header style="border-bottom: 1px solid #ECE8E1">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+      <a href="#" style="text-decoration: none; display: flex; flex-direction: column"><span style="font-family: 'Josefin Sans', sans-serif; font-size: 18px; letter-spacing: 0.3em">KAONASHI</span><span style="font-family: 'Josefin Sans', sans-serif; font-size: 10px; letter-spacing: 0.45em">ERES LO QUE COMES</span></a>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <a href="#" aria-label="Iniciar sesión" style="width: 46px; height: 46px; border-radius: 999px; border: 1px solid #DDD8CF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+        <a href="#" style="display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; background: #161616; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Tu pedido · 0</a>
+      </div>
+    </div>
+  </header>
+
+  <nav aria-label="Capítulos de la carta" style="position: sticky; top: 0; z-index: 2; background: #FFFFFF; border-bottom: 1px solid #ECE8E1">
+    <div class="chips" style="max-width: 1240px; margin: 0 auto; padding: 12px 24px">
+      <a href="#entradas" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #D9661A">前菜</span>entradas</a>
+      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #2F6FC4">共の儀</span>rituales</a>
+      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #2E8F4D">寿司</span>sushi</a>
+      <a href="#ramen" aria-current="true" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #161616; color: #FFFFFF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif">拉麺</span>ramen</a>
+      <a href="#especiales" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #7A45B8">特別</span>especiales</a>
+      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #C93F75">餅</span>mochis</a>
+      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #2F6FC4">飲み物</span>bebidas</a>
+    </div>
+  </nav>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 48px 24px 96px; display: flex; flex-direction: column; gap: 88px">
+
+    <section id="ramen" style="display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+        <span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 44px; color: #D23A2E">拉麺</span>
+        <h2 style="margin: 0; font-weight: 300; font-size: clamp(36px, 5vw, 56px); line-height: 1">ramen</h2>
+        <p style="margin: 6px 0 0; font-size: 15px; line-height: 1.6; max-width: 560px">Todos con caldo tonkotsu-miso, fideos artesanales, shiitake, naruto, alga nori, nitamago y vegetales. Eliges el picante.</p>
+      </div>
+      <div class="rejilla">
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/kodama.webp" alt="Ramen Kodama" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">kodama</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · desde $30.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #D23A2E">拉麺</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">mononoke</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $37.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #D23A2E">拉麺</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">chihiro</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $37.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/ramen-kaonashi.webp" alt="Ramen Kaonashi" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">kaonashi</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $40.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="position: relative; aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><span style="position: absolute; top: 14px; left: 14px; font-size: 12px; font-weight: 600; color: #FFFFFF; background: #D23A2E; border-radius: 999px; padding: 4px 12px">nuevo</span><img src="imagenes/porco-pagot.webp" alt="Ramen Porco Pagot" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">porco pagot</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $41.900</span></a>
+      </div>
+    </section>
+
+    <section id="entradas" style="display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+        <span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 44px; color: #D9661A">前菜</span>
+        <h2 style="margin: 0; font-weight: 300; font-size: clamp(36px, 5vw, 56px); line-height: 1">entradas</h2>
+      </div>
+      <div class="rejilla">
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/gyozas.webp" alt="Gyozas Nausicaä" style="width: 88%; height: 88%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">gyozas nausicaä</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $20.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #D9661A">前菜</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">rabas fujimoto</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $22.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/alitas.webp" alt="Alitas Howl" style="width: 78%; height: 78%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">alitas howl</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · desde $20.900</span></a>
+      </div>
+    </section>
+
+    <section id="especiales" style="display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+        <span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 44px; color: #7A45B8">特別</span>
+        <h2 style="margin: 0; font-weight: 300; font-size: clamp(36px, 5vw, 56px); line-height: 1">especiales</h2>
+      </div>
+      <div class="rejilla">
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/arroz.webp" alt="Arroz Porco Rosso" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">arroz porco rosso</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $40.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/bao.webp" alt="Totoro Bao" style="width: 88%; height: 88%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">totoro bao</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $22.900</span></a>
+        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #7A45B8">特別</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">kimchi artesanal</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $4.900</span></a>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

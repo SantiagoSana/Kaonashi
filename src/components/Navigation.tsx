@@ -28,7 +28,7 @@ export const Navigation: React.FC = () => {
   }, []);
 
   const cuentaHref = session?.kind === 'staff' ? '/admin/dashboard' : session ? '/account' : '/account/login';
-  // The home page («La carta que cobra vida») draws its own header inside the hero.
+  // The home page («Ensō») draws its own header inside the hero.
   const portada = location === '/';
   const activo = (href: string) => (href === '/' ? location === '/' : location.startsWith(href));
 
@@ -166,7 +166,7 @@ export const Navigation: React.FC = () => {
       <nav
         aria-label={t('nav.mainLabel')}
         className={`lg:hidden fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] ${
-          portada ? 'carta-viva bg-papel text-tinta font-carta border-t border-niebla' : 'bg-superficie border-t border-divisor'
+          portada ? 'enso bg-hueso! text-sumi border-t border-sumi/10' : 'bg-superficie border-t border-divisor'
         }`}
       >
         <ul className="grid grid-cols-4">
@@ -180,7 +180,7 @@ export const Navigation: React.FC = () => {
                   aria-current={actual ? 'page' : undefined}
                   className={
                     portada
-                      ? `flex flex-col items-center justify-center gap-0.5 min-h-16 text-etiqueta foco-carta ${actual ? 'font-semibold underline underline-offset-4' : ''}`
+                      ? `flex flex-col items-center justify-center gap-1 min-h-16 text-[0.8125rem] ${actual ? 'font-normal underline underline-offset-4 decoration-oro' : ''}`
                       : `flex flex-col items-center justify-center gap-0.5 min-h-16 text-nota foco-linterna ${actual ? 'text-acento-texto font-bold' : 'text-texto'}`
                   }
                 >

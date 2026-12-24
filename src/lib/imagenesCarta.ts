@@ -30,6 +30,12 @@ export const FOTOS = {
   madera: { src: '/images/carta/madera-1400.webp', srcPeq: '/images/carta/madera-700.webp', w: 1400, h: 934, wPeq: 700 },
 } satisfies Record<string, Imagen>;
 
+/** Ensō, the brush circle of the Ensō system (DESIGN.md): ink for washi grounds, bone for dark ones. The washi texture is a CSS background. */
+export const ENSO = {
+  tinta: { src: '/images/carta/enso-tinta-1100.webp', srcPeq: '/images/carta/enso-tinta-600.webp', w: 1100, h: 1100, wPeq: 600 },
+  hueso: { src: '/images/carta/enso-hueso-1100.webp', srcPeq: '/images/carta/enso-hueso-600.webp', w: 1100, h: 1100, wPeq: 600 },
+} satisfies Record<string, Imagen>;
+
 /** Cut-out per dish id. Dishes without their own cut-out yet return undefined (the screen shows the chapter kanji instead). */
 const POR_PLATO: Record<string, keyof typeof RECORTES> = {
   dish_gyozas_nausicaa: 'gyozas',

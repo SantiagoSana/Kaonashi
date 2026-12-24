@@ -20,30 +20,30 @@ export const SiteFooter: React.FC = () => {
     ['/login', t('footer.staff')],
   ];
 
-  // Home page («La carta que cobra vida»): the short ink footer of the prototype, with the legal links kept.
+  // Home page («Ensō»): the prototype's one-line ink footer, with the legal links kept.
   if (location === '/') {
-    const enlaceCv = 'inline-flex items-center min-h-12 foco-carta rounded-sm underline-offset-4 [@media(hover:hover)]:hover:underline';
     return (
-      <footer className="carta-viva sobre-tinta bg-tinta text-papel font-carta px-orilla pt-15 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-18 flex flex-col items-center gap-2.5 text-center">
-        <p className="font-marca font-light text-[1.875rem] tracking-[0.32em] pl-[0.32em]" translate="no">
+      <footer className="enso en-oscuro en-pie">
+        <p className="en-logo" translate="no">
           KAONASHI
         </p>
-        <p className="text-[0.9375rem] text-niebla flex flex-wrap justify-center gap-x-2">
-          <a href={`https://wa.me/${activeBranch.whatsapp || '573193978815'}`} target="_blank" rel="noopener noreferrer" className={enlaceCv}>
+        <a href={maps} target="_blank" rel="noopener noreferrer">
+          {activeBranch.address}
+        </a>
+        <p>
+          <a href={`https://wa.me/${activeBranch.whatsapp || '573193978815'}`} target="_blank" rel="noopener noreferrer">
             {activeBranch.phone || '319 397 8815'}
           </a>
-          <span aria-hidden="true" className="inline-flex items-center">·</span>
-          <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer" className={enlaceCv}>
+          <span aria-hidden="true"> · </span>
+          <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer">
             @{ig}
           </a>
         </p>
-        <nav aria-label={t('footer.explore')} className="mt-4">
-          <ul className="flex flex-wrap justify-center gap-x-6 text-etiqueta text-niebla">
+        <nav aria-label={t('footer.explore')} className="en-pie-legal">
+          <ul>
             {explorar.map(([href, label]) => (
               <li key={href}>
-                <Link href={href} className={enlaceCv}>
-                  {label}
-                </Link>
+                <Link href={href}>{label}</Link>
               </li>
             ))}
           </ul>
