@@ -66,13 +66,15 @@ Sin `DATABASE_URL` se usa un Postgres embebido (PGlite) guardado en `./.data/pgl
 
 Solo si **no** definiste `ENV_MASTER_SEED` / `DEMO_STAFF_PASSWORD` (en un despliegue público, defínelas):
 
-| Rol | Usuario | Contraseña | Ve |
-| :--- | :--- | :--- | :--- |
-| Sysmaster | `kaonashi_sysmaster` | `KaonashiMaster2026!` | Todo |
-| Cocina (Itamae) | `itamae_lead` | `ItamaeKitchen2026!` | KDS, menú (86), inventario |
-| Marketing | `marketing_lead` | `BtlMarketing2026!` | Campañas, QR, analítica BTL y clientes |
-| Operaciones | `ops_lead` | `OpsLogistics2026!` | Pedidos, reservas, ventas, inventario |
-| Recepción | `reception_lead` | `HostReception2026!` | Pedidos, reservas, canje en barra |
+Las contraseñas de estas cuentas no se publican: pídeselas al administrador del proyecto.
+
+| Rol | Usuario | Ve |
+| :--- | :--- | :--- |
+| Sysmaster | `kaonashi_sysmaster` | Todo |
+| Cocina (Itamae) | `itamae_lead` | KDS, menú (86), inventario |
+| Marketing | `marketing_lead` | Campañas, QR, analítica BTL y clientes |
+| Operaciones | `ops_lead` | Pedidos, reservas, ventas, inventario |
+| Recepción | `reception_lead` | Pedidos, reservas, canje en barra |
 
 Clientes: `/account/login` → "Google (SIMULADO)" o cualquier e-mail (el código aparece en pantalla).
 
