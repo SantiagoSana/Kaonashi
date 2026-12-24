@@ -8,6 +8,7 @@ import { getEnv } from '../lib/env';
 import { getCookieName } from '../lib/cookies';
 import { verifyQrSignature, computeQrSignature, generateShortCode } from '../lib/qr';
 import { verifyPassword, hashPassword } from '../lib/security/password';
+import { isBurnedPassword, isRealDeployment } from '../lib/security/burned-passwords';
 import { computePricing } from '../lib/pricing';
 import { DISH_PHOTOS, defaultRestaurantSettings } from '../lib/data/seed-data';
 import { quoteDelivery, quoteForDistance, resolutionAmounts, waitSecondsLeft } from '../lib/delivery';
@@ -250,6 +251,14 @@ export async function createApp() {
       const r = !rlIp.allowed ? rlIp : rlUser;
       await audit(store, { actor: username || 'unknown', role: 'customer', action: 'login.locked', resource: 'staff_portal', outcome: 'denied', ipHash });
       return tooMany(res, r);
+    }
+    // The published demo passwords never open a session on a real deployment, whatever the account.
+    // It counts as a failed attempt and is audited; nothing about the account is changed.
+    if (isRealDeployment() && isBurnedPassword(password)) {
+      await rateLimit(store, `login:ip:${ipHash}`, 5, 15 * 60000, { lockout: true });
+      await rateLimit(store, `login:user:${username}`, 5, 15 * 60000, { lockout: true });
+      await audit(store, { actor: username || 'unknown', role: 'customer', action: 'login.burned_password', resource: 'staff_portal', outcome: 'denied', ipHash });
+      return res.status(401).json({ error: 'BURNED_PASSWORD', message: 'Esta contraseña fue publicada y ya no sirve. Pide al administrador que la restablezca.' });
     }
     const user = username ? await store.staffUsers.findOne({ username }) : null;
     // Always run the hash so unknown and known usernames take the same time.

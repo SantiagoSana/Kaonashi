@@ -417,6 +417,7 @@
     "signIn": "ログイン",
     "signingIn": "ログイン中…",
     "invalidCredentials": "ユーザー名またはパスワードが正しくありません。",
+    "burnedPassword": "このパスワードは公開されたため、使用できません。管理者に再設定を依頼してください。",
     "attemptsLeft": "残り試行回数: {n}",
     "locked": "試行回数が多すぎます。{time}後に再試行してください。",
     "networkError": "接続できませんでした。もう一度お試しください。",

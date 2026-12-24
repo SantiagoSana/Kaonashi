@@ -52,6 +52,9 @@ export const StaffLogin: React.FC = () => {
       if (res.status === 429) {
         setLockedUntil(Date.now() + (data.retryAfterSeconds || 900) * 1000);
         setError('locked');
+      } else if (data.error === 'BURNED_PASSWORD') {
+        setError('burnedPassword');
+        setAttemptsLeft(null);
       } else if (!res.ok) {
         setError('invalidCredentials');
         setAttemptsLeft(typeof data.attemptsLeft === 'number' ? data.attemptsLeft : null);
