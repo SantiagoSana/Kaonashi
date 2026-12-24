@@ -13,6 +13,7 @@
     "test": "tsx --test tests/*.test.ts",
     "verify": "tsx scripts/verify-btl-loop.ts",
     "verify:lectura": "tsx scripts/verify-readonly.ts",
+    "reset:admin": "tsx scripts/reset-admin-password.ts",
     "db:seed": "tsx scripts/seed-db.ts",
     "clean": "rm -rf dist .vercel/output"
   },
