@@ -20,6 +20,7 @@
   --color-oro: #a8894f;           /* old gold: 1px rules */
   --color-texto-washi: #57524b;   /* secondary text on washi */
   --color-disco: #eee6d9;         /* the plate disc behind the ritual */
+  --color-bandeja: #e8dfd0;       /* the turning tray of «nuestra carta» */
   --color-nuevo: #e36a5e;         /* "nuevo" on sumi */
 
   /* ---------- Type ---------- */
@@ -164,24 +165,62 @@
 
 /* ---------- La carta ---------- */
 .en-carta { padding: clamp(110px, 13vw, 180px) clamp(22px, 4vw, 48px); scroll-margin-top: 16px; }
-.en-carta-cab { display: flex; flex-direction: column; gap: 20px; margin-bottom: clamp(56px, 7vw, 88px); }
+.en-carta-cab { display: flex; flex-direction: column; gap: 20px; margin-bottom: clamp(64px, 8vw, 104px); }
 .en-carta-cab .en-ceja { display: block; margin-bottom: 16px; color: var(--color-texto-washi); }
 .en-carta-h { font-size: clamp(56px, 7.5vw, 116px); }
 .en-carta-p { max-width: 380px; color: var(--color-texto-washi); }
-.en-caps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 20px; list-style: none; margin: 0; padding: 0; }
-.en-cap { display: flex; flex-direction: column; gap: 16px; color: inherit; text-decoration: none; }
-.en-cap-foto { position: relative; aspect-ratio: 1; display: grid; place-items: center; }
-.en-cap-foto img { max-width: 88%; max-height: 84%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 18px 18px rgb(70 48 26 / 0.24)); transition: transform 0.7s var(--ease-enso); }
-.en-cap-pie { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 6px; border-top: 1px solid rgb(20 20 20 / 0.16); padding-top: 14px; }
-.en-cap-pie .en-num-cap { color: var(--color-texto-washi); }
-.en-cap-k { font-size: 15px; color: var(--color-bermellon); text-align: right; }
-.en-cap-n { grid-column: 1 / -1; font-size: clamp(28px, 2.6vw, 36px); }
-.en-cap-todo .en-cap-foto img { position: absolute; inset: 6%; width: 88%; height: 88%; max-width: none; max-height: none; filter: none; }
-.en-todo-t { position: relative; font-size: clamp(24px, 2.4vw, 32px); text-align: center; line-height: 1.1; }
-@media (hover: hover) {
-  .en-cap:hover .en-cap-foto img { transform: translateY(-10px) rotate(-3deg); }
-  .en-cap-todo:hover .en-cap-foto img { transform: rotate(14deg); }
+
+/* «nuestra carta»: a round tray with the seven chapters around it. Choosing one turns the tray
+   (the registered --en-giro, which only feeds transforms) until that dish sits at the top, by the
+   vermilion mark. The centre repaints the ensō; the panel stamps the seal. */
+.en-mesa { position: relative; display: grid; gap: 56px; align-items: center; transition: --en-giro 1.15s cubic-bezier(0.65, 0, 0.25, 1); }
+.en-bandeja { position: relative; width: min(100%, 600px); aspect-ratio: 1; justify-self: center; container-type: inline-size; border: 0; margin: 0; padding: 0; min-width: 0; }
+.en-b-fondo {
+  position: absolute; inset: 2%; border-radius: 50%;
+  background: var(--color-bandeja) url('/images/carta/washi-768.webp') repeat; background-size: 768px;
+  box-shadow: inset 0 0 0 1px rgb(168 137 79 / 0.6), inset 0 0 0 9px rgb(250 246 239 / 0.4), inset 0 0 0 10px rgb(168 137 79 / 0.3), 0 40px 70px rgb(70 48 26 / 0.18);
+  transform: rotate(var(--en-giro));
 }
+.en-b-marcas {
+  position: absolute; inset: 2%; border-radius: 50%;
+  background: repeating-conic-gradient(from -0.6deg, rgb(20 20 20 / 0.3) 0 1.2deg, transparent 1.2deg 25.714deg);
+  -webkit-mask: radial-gradient(circle, transparent 86%, #000 86.5%, #000 89.5%, transparent 90%);
+  mask: radial-gradient(circle, transparent 86%, #000 86.5%, #000 89.5%, transparent 90%);
+  transform: rotate(var(--en-giro));
+}
+.en-b-frente { position: absolute; left: 50%; top: -30px; width: 1px; height: 34px; background: var(--color-bermellon); }
+.en-b-frente::before { content: ''; position: absolute; left: -3.5px; top: -8px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-bermellon); }
+.en-b-centro { position: absolute; left: 25%; top: 25%; width: 50%; aspect-ratio: 1; display: grid; place-items: center; pointer-events: none; }
+.en-b-enso { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.72; }
+.en-c-i { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 1.4cqi; text-align: center; }
+.en-c-k { font-size: 8cqi; line-height: 1; }
+.en-c-n { font-size: 5.4cqi; }
+.en-c-num { font-size: max(12px, 1.9cqi); color: var(--color-texto-washi); }
+.en-pl {
+  position: absolute; left: 38.5%; top: 38.5%; width: 23%; aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transform: rotate(calc(var(--ang) + var(--en-giro))) translateY(-34.5cqi) rotate(calc(-1 * (var(--ang) + var(--en-giro))));
+}
+.en-pl img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 10px 10px rgb(70 48 26 / 0.26)); transition: transform 0.6s var(--ease-enso); }
+.en-pl[data-on] img { transform: scale(1.34); filter: drop-shadow(0 18px 16px rgb(70 48 26 / 0.34)); }
+.en-pl:has(input:focus-visible) { outline: 2px solid var(--color-kao); outline-offset: 4px; }
+@media (hover: hover) { .en-pl:not([data-on]):hover img { transform: translateY(-4px) scale(1.08); } }
+.en-panel { display: grid; min-height: 460px; align-content: center; }
+.en-det { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 22px; max-width: 500px; }
+.en-det-cab { display: flex; align-items: flex-start; gap: 18px; }
+.en-det-cab .en-ceja { display: block; margin-bottom: 10px; color: var(--color-texto-washi); }
+.en-det-n { font-size: clamp(52px, 5.6vw, 84px); }
+.en-det p { color: var(--color-texto-washi); text-wrap: pretty; }
+.en-det-nota { font-size: 14px; }
+.en-det .en-lista { border-top-color: rgb(20 20 20 / 0.14); }
+.en-fila { display: flex; align-items: baseline; gap: 14px; padding: 18px 0; border-bottom: 1px solid rgb(20 20 20 / 0.14); }
+.en-det-btn { align-self: flex-start; gap: 10px; }
+.en-todo-link {
+  display: inline-flex; gap: 10px; margin-top: clamp(56px, 7vw, 88px); min-height: 48px; align-items: flex-end;
+  font-family: var(--font-display); font-style: italic; font-size: 26px; font-variant-numeric: lining-nums;
+  color: inherit; text-decoration: none; border-bottom: 1px solid rgb(20 20 20 / 0.3); padding-bottom: 4px; transition: border-color 0.3s;
+}
+@media (hover: hover) { .en-todo-link:hover { border-color: var(--color-sumi); } }
 
 /* ---------- Para compartir ---------- */
 .en-compartir { background: var(--color-hueso); padding: clamp(110px, 13vw, 180px) clamp(22px, 4vw, 48px); }
@@ -251,7 +290,7 @@
   .en-plato { grid-template-columns: 1fr 1fr; gap: 80px; }
   .en-plato-inv .en-plato-arte { order: 2; }
   .en-carta-cab { flex-direction: row; justify-content: space-between; align-items: flex-end; }
-  .en-caps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 72px 40px; }
+  .en-mesa { grid-template-columns: 1.05fr 0.95fr; gap: 80px; }
   .en-comp-grid { grid-template-columns: 1fr 1fr; gap: 80px; }
   .en-visita-grid { grid-template-columns: 0.9fr 1.1fr; gap: 96px; }
   .en-juego-arte { opacity: 0.42; }
@@ -279,6 +318,7 @@
    - prefers-reduced-motion: nothing moves, the ensō is whole, everything is visible.
    ====================================================================== */
 @property --en-a { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+@property --en-giro { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 @keyframes en-zoom { from { transform: scale(1.22); } to { transform: scale(1); } }
 /* The prototype opens the brand's letter-spacing; here it is opacity and scale (transform and opacity only). */
 @keyframes en-abre { from { opacity: 0; transform: scale(1.14); } to { opacity: 1; transform: none; } }
@@ -290,11 +330,22 @@
 @keyframes en-par { from { transform: translateY(-14%); } to { transform: translateY(14%); } }
 @keyframes en-baol { from { transform: translate(-10%, 6%) rotate(-16deg); } to { transform: rotate(-7deg); } }
 @keyframes en-alr { from { transform: translate(12%, 12%) rotate(10deg); } to { transform: none; } }
+@keyframes en-aparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes en-sellar { from { opacity: 0; transform: scale(1.7) rotate(-14deg); } to { opacity: 1; transform: rotate(-3deg); } }
 @keyframes en-acerca { from { transform: scale(1.25); } to { transform: scale(1); } }
 
 .en-marca { animation: en-abre 1.8s var(--ease-enso) both; }
 .en-pista i { animation: en-pista 2.4s ease-in-out 2 both; }
 [data-vivo] .en-vapor { animation: en-vapor 3.4s ease-in-out 1 both; }
+/* «nuestra carta»: replayed on every change (React remounts them by key). */
+.en-b-enso {
+  -webkit-mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+  mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+  animation: en-traza 1.2s cubic-bezier(0.45, 0, 0.2, 1) 0.2s both;
+}
+.en-c-i { animation: en-aparece 0.7s 0.25s both; }
+.en-det { animation: en-aparece 0.6s both; }
+.en-det .en-sello { animation: en-sellar 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.35s both; }
 
 @supports (animation-timeline: view()) {
   .en-z { animation: en-zoom linear both; animation-timeline: scroll(root); animation-range: 0 900px; }
@@ -313,8 +364,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .enso *, .enso *::before, .enso *::after { animation: none !important; transition: none !important; }
-  .enso .en-traza { -webkit-mask-image: none !important; mask-image: none !important; }
+  .enso .en-traza, .enso .en-b-enso { -webkit-mask-image: none !important; mask-image: none !important; }
+  .enso .en-mesa { transition: none; }
   .enso .en-vapor { display: none; }
-  .enso .en-cap:hover .en-cap-foto img, .enso .en-lista a:hover > .en-nom { transform: none; }
-  .enso .en-cap-todo:hover .en-cap-foto img { transform: none; }
+  .enso .en-lista a:hover > .en-nom, .enso .en-pl:not([data-on]):hover img { transform: none; }
 }

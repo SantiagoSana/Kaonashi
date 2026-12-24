@@ -6,12 +6,13 @@ import { Price } from '../components/Price';
 import { useCocina, useSitio } from '../components/SitioCliente';
 import { IDIOMAS } from '../components/Navigation';
 import { kanjiCapitulo } from '../components/carta-viva/ui';
+import { MesaCarta } from '../components/enso/MesaCarta';
 import { ENSO, FOTOS, RECORTES, recorteDe, srcSet, type Imagen } from '../lib/imagenesCarta';
-import type { DishCategory, Locale, MenuItem } from '../lib/types';
+import type { Locale, MenuItem } from '../lib/types';
 
 /**
  * Home page, «Ensō» (DESIGN.md, prototype docs/referencias/carta-viva/index.html), section by section:
- * portada, manifiesto, ramen, la carta, para compartir, el juego and ven a vernos.
+ * portada, manifiesto, ramen, «nuestra carta» (the turning table), para compartir, el juego and ven a vernos.
  * Every dish, price and the kitchen status come from the server. With the kitchen closed there is
  * no button to order: the page points to today's hours on Google Maps instead.
  * Motion is CSS only (styles/enso.css): transform, opacity and the ensō mask, still under reduced motion.
@@ -20,17 +21,6 @@ import type { DishCategory, Locale, MenuItem } from '../lib/types';
 const PROTAGONISTA = 'ramen_kaonashi';
 const COMBO = 'combo_totoro_alitas';
 const COMBOS_LISTA = ['combo_sushi_gyozas', 'combo_sushi_kodama', 'combo_banquete_porco'];
-/** The seven chapters of the printed menu, each with its cut-out. */
-const CAPITULOS: { id: DishCategory; foto: keyof typeof RECORTES }[] = [
-  { id: 'starters', foto: 'gyozas' },
-  { id: 'sharing', foto: 'bao' },
-  { id: 'sushi', foto: 'maki' },
-  { id: 'ramen', foto: 'kodama' },
-  { id: 'specials', foto: 'arroz' },
-  { id: 'desserts', foto: 'mochis' },
-  { id: 'drinks', foto: 'bebidas' },
-];
-
 /** Marks the element with data-vivo the first time it is seen, so its ambient motion (steam) starts then. */
 function useVivo<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -293,7 +283,7 @@ export const Home: React.FC = () => {
         </section>
       )}
 
-      {/* ---------- La carta: seven chapters, as printed ---------- */}
+      {/* ---------- «nuestra carta»: the turning table of the seven chapters ---------- */}
       <section id="carta" aria-labelledby="carta-titulo" className="en-washi en-carta">
         <div className="en-cont">
           <header className="en-carta-cab">
@@ -305,42 +295,7 @@ export const Home: React.FC = () => {
             </div>
             <p className="en-carta-p en-rv">{t('portada.cartaCuerpo')}</p>
           </header>
-          <ul className="en-caps">
-            {CAPITULOS.map((c, i) => (
-              <li key={c.id} className="en-rv">
-                <Link href={`/menu?cat=${c.id}`} className="en-cap">
-                  <div className="en-cap-foto">
-                    <Img img={RECORTES[c.foto]} sizes="(min-width: 900px) 240px, 40vw" />
-                  </div>
-                  <div className="en-cap-pie">
-                    <span className="en-ceja en-num-cap" aria-hidden="true">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span lang="ja" className="en-kanji en-cap-k" aria-hidden="true">
-                      {kanjiCapitulo(c.id)}
-                    </span>
-                    <span className="en-disp en-cap-n">{t(`portada.cap_${c.id}`)}</span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-            <li className="en-rv">
-              <Link href="/menu" className="en-cap en-cap-todo">
-                <div className="en-cap-foto">
-                  <Img img={ENSO.tinta} sizes="(min-width: 900px) 240px, 40vw" />
-                  <span className="en-disp en-todo-t" style={{ whiteSpace: 'pre-line' }}>
-                    <em>{t('portada.verToda')}</em>
-                  </span>
-                </div>
-                <div className="en-cap-pie">
-                  <span className="en-ceja en-ceja-info en-num-cap">{platos.length > 0 ? t('portada.platos', { n: platos.length }) : '\u00a0'}</span>
-                  <span className="en-disp en-cap-n" aria-hidden="true">
-                    →
-                  </span>
-                </div>
-              </Link>
-            </li>
-          </ul>
+          <MesaCarta platos={platos} precio={precio} />
         </div>
       </section>
 
