@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { MapPin, MessageCircle, Instagram, Clock } from 'lucide-react';
 
@@ -7,8 +7,50 @@ const enlace = 'inline-flex items-center gap-3 min-h-toque foco-linterna rounded
 
 export const SiteFooter: React.FC = () => {
   const { t, activeBranch } = useApp();
+  const [location] = useLocation();
   const maps = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
   const ig = activeBranch.instagram || 'kaonashi_co';
+  const explorar: [string, string][] = [
+    ['/menu', t('nav.menu')],
+    ['/reservations', t('nav.reserve')],
+    ['/rewards', t('nav.rewards')],
+    ['/tiempos-humanos', t('order.policyLink')],
+    ['/legal/privacy', t('auth.privacy')],
+    ['/legal/terms', t('auth.terms')],
+    ['/login', t('footer.staff')],
+  ];
+
+  // Home page («Ensō»): the prototype's one-line ink footer, with the legal links kept.
+  if (location === '/') {
+    return (
+      <footer className="enso en-oscuro en-pie">
+        <p className="en-logo" translate="no">
+          KAONASHI
+        </p>
+        <a href={maps} target="_blank" rel="noopener noreferrer">
+          {activeBranch.address}
+        </a>
+        <p>
+          <a href={`https://wa.me/${activeBranch.whatsapp || '573193978815'}`} target="_blank" rel="noopener noreferrer">
+            {activeBranch.phone || '319 397 8815'}
+          </a>
+          <span aria-hidden="true"> · </span>
+          <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer">
+            @{ig}
+          </a>
+        </p>
+        <nav aria-label={t('footer.explore')} className="en-pie-legal">
+          <ul>
+            {explorar.map(([href, label]) => (
+              <li key={href}>
+                <Link href={href}>{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </footer>
+    );
+  }
 
   return (
     // Bottom padding leaves room for the phone navigation bar.
@@ -54,15 +96,7 @@ export const SiteFooter: React.FC = () => {
         <div>
           <h2 className="font-titulo font-semibold text-precio mb-2">{t('footer.explore')}</h2>
           <ul>
-            {[
-              ['/menu', t('nav.menu')],
-              ['/reservations', t('nav.reserve')],
-              ['/rewards', t('nav.rewards')],
-              ['/tiempos-humanos', t('order.policyLink')],
-              ['/legal/privacy', t('auth.privacy')],
-              ['/legal/terms', t('auth.terms')],
-              ['/login', t('footer.staff')],
-            ].map(([href, label]) => (
+            {explorar.map(([href, label]) => (
               <li key={href}>
                 <Link href={href} className={enlace}>
                   {label}
