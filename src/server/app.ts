@@ -281,6 +281,8 @@ export async function createApp() {
     const store = await S();
     const pw = String(req.body?.newPassword || '');
     if (pw.length < 12 || !/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/\d/.test(pw)) return res.status(400).json({ error: 'WEAK_PASSWORD' });
+    // A published demo password is never accepted as a new password (it would be refused at sign-in on Vercel).
+    if (isBurnedPassword(pw)) return res.status(400).json({ error: 'BURNED_PASSWORD' });
     const hsh = hashPassword(pw);
     await store.staffUsers.update(req.auth!.userId, { passwordHash: hsh.hash, salt: hsh.salt, mustChangePassword: false } as any);
     await store.sql(`UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND id <> $2`, [req.auth!.userId, req.auth!.sessionId]);

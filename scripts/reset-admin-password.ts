@@ -1,48 +1,50 @@
-// Gives the admin account (kaonashi_sysmaster) a new temporary password when nobody can sign in, for example
-// after ENV_MASTER_SEED was saved in Vercel as a secret that can no longer be read.
+// Gives a staff account (kaonashi_sysmaster by default) a new temporary password when nobody can sign in.
+// Step-by-step guide: docs/RESTABLECER_ADMIN.md.
 //
-// Run it from your own computer against the production database, and type the address yourself:
-//   PowerShell:  $env:DATABASE_URL = "postgres://..."; npx tsx scripts/reset-admin-password.ts
+// Against production (from your own computer; DATABASE_URL typed only in this terminal, never in a file or chat):
+//   see docs/RESTABLECER_ADMIN.md, then:  npm run reset:admin
+// Against the local database (.data/pglite, or PGLITE_DIR):
+//   npm run reset:admin -- --local
+// Another account:
+//   npm run reset:admin -- itamae_lead
 //
 // What it does: sets a random temporary password (shown once, here), forces a change on the next sign-in,
-// closes the account's open sessions, lifts the sign-in lockout of the account, and writes it to the audit log.
-// It touches nothing else: it does not seed, migrate or read any other data.
-import crypto from 'node:crypto';
+// closes the account's open sessions, lifts the account's sign-in lockout and writes it to the audit log.
+// It touches nothing else: it does not seed, migrate or read any other data. It never prints DATABASE_URL.
 import { getDb } from '../src/server/db';
 import { Store } from '../src/server/store';
-import { hashPassword } from '../src/lib/security/password';
-import { audit } from '../src/server/security';
+import { resetStaffPassword, redactConnection, StaffUserNotFound } from '../src/server/staff-password-reset';
 
-const USERNAME = process.argv[2] || 'kaonashi_sysmaster';
+const args = process.argv.slice(2);
+const local = args.includes('--local');
+const username = args.find((a) => !a.startsWith('--')) || 'kaonashi_sysmaster';
 
-if (!process.env.DATABASE_URL) {
-  console.error('Falta DATABASE_URL: es la dirección de la base de datos de Neon (Neon → tu proyecto → Connection string).');
+if (local) {
+  // The local database only: ignore any DATABASE_URL in this terminal.
+  delete process.env.DATABASE_URL;
+  delete process.env.POSTGRES_URL;
+} else if (!process.env.DATABASE_URL) {
+  console.error('Falta DATABASE_URL en esta terminal. Mira docs/RESTABLECER_ADMIN.md (o usa --local para la base local).');
   process.exit(1);
 }
 
-const store = new Store(getDb);
-const users = await store.staffUsers.find({ username: USERNAME }, { limit: 2 });
-if (users.length !== 1) {
-  console.error(`No encontré la cuenta "${USERNAME}" en esa base de datos. ¿Es la base de producción?`);
+try {
+  const store = new Store(getDb);
+  const { username: account, temporary } = await resetStaffPassword(store, username);
+  console.log('');
+  console.log(`Listo. Contraseña temporal de ${account}${local ? ' (base local)' : ''}:`);
+  console.log('');
+  console.log(`    ${temporary}`);
+  console.log('');
+  console.log('Úsala una sola vez en /login: la app te pedirá crear una nueva. No la compartas ni la guardes.');
+  process.exit(0);
+} catch (err: any) {
+  if (err instanceof StaffUserNotFound) {
+    console.error(`${err.message} ¿Es la base correcta?`);
+  } else {
+    // Connection failures from the Neon driver may arrive as an ErrorEvent without a message of their own.
+    const detail = err?.message || err?.error?.message || (err?.type === 'error' ? 'no se pudo conectar con la base de datos' : String(err));
+    console.error('No se pudo restablecer la contraseña:', redactConnection(detail));
+  }
   process.exit(1);
 }
-const user = users[0];
-
-// Easy to type, hard to guess: 4 groups of 5 characters without look-alikes (≈ 98 bits).
-const ALPHABET = '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-const group = () => Array.from(crypto.randomBytes(5), (b) => ALPHABET[b % ALPHABET.length]).join('');
-const temporary = `${group()}-${group()}-${group()}-${group()}`;
-
-const h = hashPassword(temporary);
-await store.staffUsers.update(user.id, { passwordHash: h.hash, salt: h.salt, mustChangePassword: true, updatedAt: new Date().toISOString() } as any);
-await store.sql(`UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, [user.id]);
-await store.sql(`DELETE FROM rate_limits WHERE key = $1`, [`login:user:${USERNAME}`]);
-await audit(store, { actor: 'script:reset-admin-password', role: 'system', action: 'auth.password_reset', resource: user.id, outcome: 'success', details: { username: USERNAME, mustChangePassword: true } });
-
-console.log('');
-console.log(`Listo. Contraseña temporal de ${USERNAME}:`);
-console.log('');
-console.log(`    ${temporary}`);
-console.log('');
-console.log('Úsala una sola vez en /login: la app te pedirá crear una nueva. No la compartas ni la guardes.');
-process.exit(0);
