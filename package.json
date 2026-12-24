@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "verify": "tsx scripts/verify-btl-loop.ts",
+    "verify:lectura": "tsx scripts/verify-readonly.ts",
     "db:seed": "tsx scripts/seed-db.ts",
     "clean": "rm -rf dist .vercel/output"
   },
