@@ -51,6 +51,19 @@ Reemplaza la cuadrícula de capítulos. Título «nuestra carta», con la etique
 - **Cómo está hecho en el prototipo**: solo CSS. Cada radio fija `--giro` (propiedad registrada con `@property`, así se puede animar) con `:has(#capN:checked)`. Cada plato se ubica con `rotate(ang + giro) translateY(-34.5cqi) rotate(-(ang + giro))`, para que gire alrededor sin ladearse. En React se puede hacer igual con un estado; si conviene, que gire por el camino más corto.
 - **Datos**: los platos, precios y conteos del prototipo salen de la carta impresa. En la app deben venir del servidor, igual que el resto de la carta.
 
-## La carta (`carta.html`)
+## La carta (`carta.html`, página /menu)
 
-Ese archivo todavía tiene el estilo anterior. Úsalo solo para la estructura de /menu (barra de capítulos, cuadrícula de platos, placeholder «foto en camino»). Los colores, las tipografías y el fondo van con el sistema Ensō de arriba.
+Es la referencia para /menu, con el sistema Ensō. Usa los mismos colores, tipografías, papel washi, sellos y botones de la portada. Los platos y precios del prototipo salen de la carta impresa 2026-I, pero en la app deben venir del servidor.
+
+- **Cabecera fija** con la marca, «Mi cuenta» y el botón «Tu pedido · N». Debajo, la barra fija de capítulos: kanji bermellón y nombre. El capítulo activo lleva una línea de tinta abajo. En el celular la barra se desplaza de lado.
+- **Introducción**: «nuestra carta», con la etiqueta «la carta · menú 2026-I» y la frase de la casa.
+- **Cada capítulo** abre con su sello, «capítulo 0N», el nombre en Cormorant y una línea de descripción.
+- **Capítulos con foto por plato** (entradas, ramen, especiales): cuadrícula de 3 columnas en escritorio y 2 en celular. Cada plato lleva la foto recortada sobre el papel con sombra suave, el nombre, el kanji de la carta impresa (si lo tiene), la descripción, el precio y el botón. Ramen muestra además los tres niveles de picante.
+- **Capítulos en lista** (rituales, sushi, mochis y bebidas calientes): una foto de referencia a la izquierda, fija al bajar en escritorio, y las filas con nombre, descripción, precio y botón. Los rituales se agrupan en para 1, para 2 y para 4, con 一名様, 二名様 y 四名様, y las bebidas calientes con ホットドリンク.
+- **Bebidas**: foto arriba y dos columnas de filas compactas: nombre, línea de puntos, precio y botón redondo «+» de 48 px.
+- **Plato sin foto**: el ensō de tinta con el kanji del capítulo y «foto en camino» en cursiva. Nada de cajas blancas.
+- **Botones**: «Agregar» para un precio fijo; «Elegir» y «desde $…» cuando hay variantes (proteína, tamaño, clásico o tempura, rellenos). Un plato ya agregado muestra el contador «− 1 +».
+- **En el celular**, una barra flotante abajo: «N platos · $total» y «Ver pedido». En escritorio no aparece; ahí está el botón de la cabecera.
+- **Pie**: «Los pagos con tarjeta requieren un ajuste del 4 %.», la dirección y el teléfono.
+- **Movimiento**: solo al pasar el mouse (el plato sube y gira un poco). Es una pantalla para pedir rápido, sin animaciones de scroll.
+- **Accesibilidad**: todos los botones miden 48 px o más, tienen nombre accesible («Agregar gyozas nausicaä») y muestran el foco como un anillo violeta.
