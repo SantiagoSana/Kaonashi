@@ -1,60 +1,94 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'wouter';
+import { Check, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Price } from '../components/Price';
-import { FotoPlato } from '../components/FotoPlato';
-import { CocinaDescansa } from '../components/CocinaDescansa';
 import { useCocina, useSitio } from '../components/SitioCliente';
-import { MenuItem, Locale } from '../lib/types';
-import { resolveModifiers, SelectedModifier } from '../lib/modifiers';
-import { Search, Flame, AlertTriangle, X, Plus, Film, ShoppingBag, ExternalLink, SlidersHorizontal, Check } from 'lucide-react';
+import { IDIOMAS } from '../components/Navigation';
+import { kanjiCapitulo } from '../components/carta-viva/ui';
+import { numCapitulo } from '../components/enso/MesaCarta';
+import { ENSO, RECORTES, recorteDe, srcSet, type Imagen } from '../lib/imagenesCarta';
+import {
+  BEBIDAS_CALIENTES,
+  KANJI_CALIENTES,
+  KANJI_PERSONAS,
+  KANJI_PLATO,
+  conOpciones,
+  opcionesEnLinea,
+  tienePreciosDistintos,
+  variantes,
+} from '../lib/cartaImpresa';
+import { cartLineKey, resolveModifiers } from '../lib/modifiers';
+import { useDialogo } from '../lib/useDialogo';
+import type { DishCategory, Locale, MenuItem } from '../lib/types';
 
-const CATEGORIES = ['sharing', 'ramen', 'sushi', 'starters', 'specials', 'desserts', 'drinks'] as const;
-type Categoria = 'all' | (typeof CATEGORIES)[number];
+/**
+ * The menu, «Ensō» (DESIGN.md, prototype docs/referencias/carta-viva/carta.html): seven chapters on one page,
+ * as in the printed menu. Dishes with a photo each (starters, ramen, specials), lists with one reference
+ * photo (rituals, sushi, mochis and hot drinks) and the drinks in two columns.
+ * Dishes, prices, choices and the kitchen status come from the server. With the kitchen closed nothing
+ * on the page orders: no Add, no counter, no order bar.
+ */
 
-const nameOf = (d: MenuItem, locale: Locale) => d.names[locale] || d.names.es;
-const descOf = (d: MenuItem, locale: Locale) => d.descriptions[locale] || d.descriptions.es;
-const jaOf = (d: MenuItem) => (d.names.ja || '').replace(/\s*\(.*\)$/, '');
+const CAPITULOS: DishCategory[] = ['starters', 'sharing', 'sushi', 'ramen', 'specials', 'desserts', 'drinks'];
+const CON_FOTO: DishCategory[] = ['starters', 'ramen', 'specials'];
+const idCapitulo = (c: string) => `cap-${c}`;
 
-const botonPrincipal =
-  'inline-flex items-center justify-center gap-2 min-h-toque px-6 rounded-pildora border-2 border-acento-borde bg-acento text-sobre-acento text-precio font-bold foco-linterna hover:bg-acento-hover motion-safe:transition-colors duration-(--duracion-rapida)';
-const botonSecundario =
-  'inline-flex items-center justify-center gap-2 min-h-toque px-5 rounded-pildora border border-borde text-texto font-bold foco-linterna hover:bg-superficie-alta motion-safe:transition-colors duration-(--duracion-rapida)';
-const chip = 'inline-flex items-center gap-1 text-nota font-bold border border-borde rounded-pildora px-3 py-0.5';
+const Img: React.FC<{ img: Imagen; sizes: string; className?: string; alt?: string }> = ({ img, sizes, className, alt = '' }) => (
+  <img src={img.src} srcSet={srcSet(img)} sizes={sizes} width={img.w} height={img.h} alt={alt} loading="lazy" decoding="async" className={className} />
+);
 
-/** Category from the URL (?cat=ramen), so a QR or a shared link can open one section. */
-const categoriaDeUrl = (): Categoria => {
-  const c = new URLSearchParams(window.location.search).get('cat');
-  return c && (CATEGORIES as readonly string[]).includes(c) ? (c as Categoria) : 'all';
-};
+/** Follows the chapter under the sticky bars, for the ink line of the chapter bar. */
+function useCapituloActivo(ids: string) {
+  const [activo, setActivo] = useState('');
+  useEffect(() => {
+    if (!ids) return;
+    const secciones = ids.split(' ').flatMap((id) => document.getElementById(idCapitulo(id)) || []);
+    const primera = secciones[0]?.id || '';
+    setActivo((a) => (secciones.some((s) => s.id === a) ? a : primera));
+    // A thin band just below the bars: the chapter that crosses it is the one being read.
+    // The bottom margin is a share of the height, so it survives a rotation of the phone.
+    const io = new IntersectionObserver(
+      (entradas) =>
+        entradas.forEach((e) => {
+          // The intro, above the chapters, counts as the first one.
+          if (e.isIntersecting) setActivo(e.target.id || primera);
+        }),
+      { rootMargin: '-25% 0px -74% 0px' }
+    );
+    const intro = document.querySelector('.en-m-intro');
+    [...(intro ? [intro] : []), ...secciones].forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, [ids]);
+  return activo;
+}
 
 export const Menu: React.FC = () => {
-  const { t, locale, addToCart, activeCoupon, cartTotalCount, pricing, activeBranch } = useApp();
+  const { t, locale, setLocale, session, cart, addToCart, updateCartQty, activeCoupon, cartTotalCount, pricing, activeBranch } = useApp();
   const status = useCocina();
   const { abrirPedido, setBarraPedido } = useSitio();
   const cerrada = status?.kitchenOpen === false;
 
   const [dishes, setDishes] = useState<MenuItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState<Categoria>(categoriaDeUrl);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<'menu' | 'price_asc' | 'price_desc'>('menu');
-  const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null);
+  const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando');
+  const [busqueda, setBusqueda] = useState('');
+  const [excluidos, setExcluidos] = useState<string[]>([]);
+  const [ficha, setFicha] = useState<MenuItem | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
-  const [allergenWarning, setAllergenWarning] = useState<{ dish: MenuItem; mods: SelectedModifier[] } | null>(null);
   const [aviso, setAviso] = useState('');
   const avisoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const disparador = useRef<HTMLElement | null>(null);
-  const cerrarRef = useRef<HTMLButtonElement>(null);
-  const confirmarRef = useRef<HTMLButtonElement>(null);
+  const hojaRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     fetch('/api/menu')
-      .then((r) => r.json())
-      // A dish whose ingredients ran out today shows as sold out, like one the kitchen switched off.
-      .then((d) => setDishes((d.items || []).map((m: MenuItem) => (m.soldOutToday ? { ...m, available: false } : m))))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('menu'))))
+      .then((d) => {
+        // A dish whose ingredients ran out today shows as sold out, like one the kitchen switched off.
+        setDishes((d.items || []).map((m: MenuItem) => (m.soldOutToday ? { ...m, available: false } : m)));
+        setEstado('listo');
+      })
+      .catch(() => setEstado((e) => (e === 'listo' ? e : 'error')));
 
     fetch('/api/track', {
       method: 'POST',
@@ -63,8 +97,7 @@ export const Menu: React.FC = () => {
     }).catch(() => {});
   }, [activeCoupon]);
 
-  // The bottom bar shows while there is an order, or the "kitchen resting" notice when closed.
-  const hayBarra = cerrada || cartTotalCount > 0;
+  const hayBarra = !cerrada && cartTotalCount > 0;
   useEffect(() => {
     setBarraPedido(hayBarra);
     return () => setBarraPedido(false);
@@ -72,578 +105,588 @@ export const Menu: React.FC = () => {
 
   useEffect(() => () => clearTimeout(avisoTimer.current), []);
 
-  const elegirCategoria = (id: Categoria) => {
-    setSelectedCategory(id);
-    const url = new URL(window.location.href);
-    if (id === 'all') url.searchParams.delete('cat');
-    else url.searchParams.set('cat', id);
-    window.history.replaceState(window.history.state, '', url);
-  };
+  const nombre = (d: MenuItem) => d.names[locale] || d.names.es;
+  const descripcion = (d: MenuItem) => d.descriptions[locale] || d.descriptions.es;
+  /** The printed Japanese beside a dish. In Japanese the name itself is already there. */
+  const kanji = (d: MenuItem) => (locale === 'ja' ? undefined : KANJI_PLATO[d.id]);
 
-  const allergenList = useMemo(() => [...new Set(dishes.flatMap((d) => d.allergens))].sort(), [dishes]);
-
-  const filtered = dishes.filter((dish) => {
-    if (selectedCategory !== 'all' && dish.category !== selectedCategory) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const hay = [dish.names.es, dish.names.en, dish.names.ja, dish.names.romaji, dish.descriptions.es, dish.descriptions.en, dish.ghibli?.es, dish.ghibli?.en, ...dish.ingredients]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    if (excludedAllergens.some((a) => dish.allergens.includes(a))) return false;
-    return true;
+  // ---------- Search and allergens ----------
+  const alergenos = useMemo(() => [...new Set(dishes.flatMap((d) => d.allergens))].sort(), [dishes]);
+  const visibles = dishes.filter((d) => {
+    if (excluidos.some((a) => d.allergens.includes(a))) return false;
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return true;
+    return [d.names.es, d.names.en, d.names.ja, d.names.romaji, d.descriptions.es, d.descriptions.en, d.ghibli?.es, d.ghibli?.en, ...d.ingredients]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
   });
-  if (sortBy !== 'menu') filtered.sort((a, b) => (sortBy === 'price_asc' ? a.price - b.price : b.price - a.price));
+  const capitulos = CAPITULOS.map((id, i) => ({ id, n: i + 1, platos: visibles.filter((d) => d.category === id) })).filter((c) => c.platos.length);
+  const filtros = excluidos.length + (busqueda.trim() ? 1 : 0);
 
-  const groups =
-    selectedCategory === 'all' && sortBy === 'menu'
-      ? CATEGORIES.map((c) => ({ id: c as Categoria, items: filtered.filter((d) => d.category === c) })).filter((g) => g.items.length)
-      : [{ id: selectedCategory, items: filtered }];
-
-  const filtrosActivos = excludedAllergens.length + (sortBy !== 'menu' ? 1 : 0);
-
-  const avisar = (msg: string) => {
-    setAviso(msg);
-    clearTimeout(avisoTimer.current);
-    avisoTimer.current = setTimeout(() => setAviso(''), 2500);
-  };
-
-  const openDish = (dish: MenuItem, origen: HTMLElement | null) => {
-    disparador.current = origen;
-    setSelectedDish(dish);
-    const out = dish.soldOutModifiers || [];
-    setChoices(resolveModifiers({ ...dish, modifiers: (dish.modifiers || []).filter((m) => !out.includes(m.id)) }, []).map((m) => m.id));
-  };
-
-  // ?plato=<id> (from the quiz or a shared link) opens that dish's sheet once the menu is here.
-  const platoDeUrl = useRef(new URLSearchParams(window.location.search).get('plato'));
+  // ---------- Chapter bar ----------
+  const activo = useCapituloActivo(capitulos.map((c) => c.id).join(' '));
   useEffect(() => {
-    const id = platoDeUrl.current;
-    if (!id || !dishes.length) return;
-    platoDeUrl.current = null;
-    const dish = dishes.find((d) => d.id === id);
-    if (dish) openDish(dish, null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dishes]);
+    // Phones: the bar scrolls sideways to keep the current chapter in sight.
+    const nav = navRef.current;
+    const a = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (!nav || !a) return;
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: suave ? 'smooth' : 'auto' });
+  }, [activo]);
 
-  const closeDish = () => {
-    setSelectedDish(null);
-    // Focus goes back to whatever opened the sheet.
-    requestAnimationFrame(() => disparador.current?.focus());
+  // ---------- The order ----------
+  const cantidad = (d: MenuItem) => cart.reduce((n, l) => (l.item.id === d.id ? n + l.qty : n), 0);
+  const ultimaLinea = (d: MenuItem) => cart.filter((l) => l.item.id === d.id).at(-1);
+
+  /** «Agregar» turns into the counter and back: keep the keyboard on that dish's control. */
+  const enfocarAccion = (id: string) =>
+    setTimeout(() => {
+      const botones = document.querySelectorAll<HTMLElement>(`[data-accion="${id}"] button`);
+      botones[botones.length - 1]?.focus();
+    }, 50);
+
+  const agregar = (d: MenuItem, mods = resolveModifiers(d, [])) => {
+    // The counter announces its own changes; the first one has no counter yet.
+    if (!cantidad(d)) {
+      setAviso(`${t('menu.added')}: ${nombre(d)}`);
+      clearTimeout(avisoTimer.current);
+      avisoTimer.current = setTimeout(() => setAviso(''), 2500);
+      enfocarAccion(d.id);
+    }
+    addToCart(d, 1, mods);
   };
 
-  // Dialogs: focus inside on open, Escape closes, the page behind does not scroll.
-  useEffect(() => {
-    if (!selectedDish && !allergenWarning) return;
-    (allergenWarning ? confirmarRef : cerrarRef).current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (allergenWarning) setAllergenWarning(null);
-        else closeDish();
-        return;
-      }
-      // Keep Tab inside the open dialog.
-      if (e.key !== 'Tab') return;
-      const dialogo = document.querySelector<HTMLElement>(allergenWarning ? '[role="alertdialog"]' : '[role="dialog"]');
-      const focos = dialogo?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href], select, textarea');
-      if (!focos?.length) return;
-      const primero = focos[0];
-      const ultimo = focos[focos.length - 1];
-      if (e.shiftKey && document.activeElement === primero) {
-        e.preventDefault();
-        ultimo.focus();
-      } else if (!e.shiftKey && document.activeElement === ultimo) {
-        e.preventDefault();
-        primero.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = overflow;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDish, allergenWarning]);
+  const quitar = (d: MenuItem) => {
+    const linea = ultimaLinea(d);
+    if (!linea) return;
+    if (cantidad(d) === 1) enfocarAccion(d.id);
+    updateCartQty(cartLineKey(d.id, linea.selectedModifiers), linea.qty - 1);
+  };
 
-  const toggleChoice = (dish: MenuItem, modId: string) => {
-    const mod = dish.modifiers?.find((m) => m.id === modId);
-    const group = dish.modifierGroups?.find((g) => g.id === mod?.group);
-    if (!mod || !group || dish.soldOutModifiers?.includes(modId)) return;
+  // ---------- Dish sheet ----------
+  const abrirFicha = (d: MenuItem) => {
+    const agotadas = d.soldOutModifiers || [];
+    // Asking for one more starts from the last choices; they can be changed before adding.
+    const previas = (ultimaLinea(d)?.selectedModifiers || []).map((m) => m.id);
+    setChoices(resolveModifiers({ ...d, modifiers: (d.modifiers || []).filter((m) => !agotadas.includes(m.id)) }, previas).map((m) => m.id));
+    setFicha(d);
+  };
+  const cerrarFicha = () => setFicha(null);
+  useDialogo(!!ficha, hojaRef, cerrarFicha);
+
+  const toggleChoice = (d: MenuItem, modId: string) => {
+    const mod = d.modifiers?.find((m) => m.id === modId);
+    const grupo = d.modifierGroups?.find((g) => g.id === mod?.group);
+    if (!mod || !grupo || d.soldOutModifiers?.includes(modId)) return;
     setChoices((prev) => {
-      const inGroup = prev.filter((id) => dish.modifiers?.find((m) => m.id === id)?.group === group.id);
-      if (prev.includes(modId)) {
-        return inGroup.length > group.min ? prev.filter((id) => id !== modId) : prev;
-      }
-      if (group.max === 1) return [...prev.filter((id) => !inGroup.includes(id)), modId];
-      if (inGroup.length >= group.max) return [...prev.filter((id) => id !== inGroup[0]), modId];
+      const delGrupo = prev.filter((id) => d.modifiers?.find((m) => m.id === id)?.group === grupo.id);
+      if (prev.includes(modId)) return delGrupo.length > grupo.min ? prev.filter((id) => id !== modId) : prev;
+      if (grupo.max === 1) return [...prev.filter((id) => !delGrupo.includes(id)), modId];
+      if (delGrupo.length >= grupo.max) return [...prev.filter((id) => id !== delGrupo[0]), modId];
       return [...prev, modId];
     });
   };
+  const elegidas = ficha ? resolveModifiers(ficha, choices) : [];
+  const precioFicha = ficha ? ficha.price + elegidas.reduce((a, m) => a + m.priceMinor, 0) : 0;
 
-  const agregar = (dish: MenuItem, mods: SelectedModifier[]) => {
-    addToCart(dish, 1, mods);
-    avisar(t('menu.added'));
-  };
+  // Links from outside, once the menu is here: ?plato=<id> opens that dish, ?cat=<chapter> goes to that chapter.
+  const enlace = useRef(true);
+  useEffect(() => {
+    if (!dishes.length || !enlace.current) return;
+    enlace.current = false;
+    const params = new URLSearchParams(window.location.search);
+    const plato = dishes.find((d) => d.id === params.get('plato'));
+    if (plato) abrirFicha(plato);
+    const destino = window.location.hash.slice(1) || idCapitulo(params.get('cat') || plato?.category || '');
+    document.getElementById(destino)?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dishes]);
 
-  /** Returns true when the dish went into the order (false if it waits for the allergen check). */
-  const commitAdd = (dish: MenuItem, mods: SelectedModifier[]) => {
-    if (excludedAllergens.some((a) => dish.allergens.includes(a))) {
-      setAllergenWarning({ dish, mods });
-      return false;
-    }
-    agregar(dish, mods);
-    return true;
-  };
-
-  const quickAdd = (dish: MenuItem, origen: HTMLElement) => {
-    if (dish.modifierGroups?.length) return openDish(dish, origen);
-    commitAdd(dish, []);
-  };
-
-  const selectedMods = selectedDish ? resolveModifiers(selectedDish, choices) : [];
-  const selectedPrice = selectedDish ? selectedDish.price + selectedMods.reduce((a, m) => a + m.priceMinor, 0) : 0;
-  const mapsUrl = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
-
-  return (
-    <div className={`max-w-6xl mx-auto px-margen pt-bloque lg:pt-seccion ${hayBarra ? 'pb-40 lg:pb-32' : 'pb-seccion'}`}>
-      <header className="space-y-2">
-        <p className="font-titulo font-semibold text-seccion text-texto-grande-suave tracking-[0.3em]" lang="ja" aria-hidden="true">
-          お品書き
-        </p>
-        <h1 className="font-titulo font-semibold text-titulo lg:text-[3.5rem]">{t('menu.title')}</h1>
-        <p className="max-w-[55ch] text-pretty">{t('menu.subtitle')}</p>
-      </header>
-
-      <CocinaDescansa className="mt-bloque max-w-2xl" />
-
-      {/* Search, then quiet filters folded away */}
-      <div className="mt-bloque grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-        <div>
-          <label htmlFor="carta-buscar" className="block text-nota font-bold mb-1">
-            {t('menu.searchLabel')}
-          </label>
-          <div className="relative">
-            <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <input
-              id="carta-buscar"
-              name="buscar"
-              type="search"
-              autoComplete="off"
-              spellCheck={false}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('menu.searchPlaceholder')}
-              className="w-full min-h-toque bg-superficie-alta border border-borde rounded-campo pl-12 pr-4 text-cuerpo text-texto placeholder:text-texto/80 foco-linterna"
-            />
-          </div>
-        </div>
-
-        <details className="group relative">
-          <summary className={`${botonSecundario} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-            <SlidersHorizontal size={18} aria-hidden="true" /> {t('menu.filters')}
-            {filtrosActivos > 0 && <span className="tabular-nums">({filtrosActivos})</span>}
-          </summary>
-          <div className="mt-3 bg-superficie rounded-hoja p-5 space-y-5 md:absolute md:z-20 md:right-0 md:top-full md:w-[28rem] md:shadow-hoja">
-            <div>
-              <label htmlFor="carta-orden" className="block text-nota font-bold mb-1">
-                {t('menu.sortBy')}
-              </label>
-              <select
-                id="carta-orden"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="w-full min-h-toque bg-superficie-alta border border-borde rounded-campo px-3 text-texto foco-linterna"
-              >
-                <option value="menu">{t('menu.popularity')}</option>
-                <option value="price_asc">{t('menu.priceAsc')}</option>
-                <option value="price_desc">{t('menu.priceDesc')}</option>
-              </select>
-            </div>
-            {allergenList.length > 0 && (
-              <fieldset>
-                <legend className="text-nota font-bold mb-2">{t('menu.allergens')}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {allergenList.map((a) => {
-                    const on = excludedAllergens.includes(a);
-                    return (
-                      <button
-                        key={a}
-                        type="button"
-                        onClick={() => setExcludedAllergens((p) => (on ? p.filter((x) => x !== a) : [...p, a]))}
-                        aria-pressed={on}
-                        className={`inline-flex items-center gap-1.5 min-h-toque px-4 rounded-pildora text-nota foco-linterna ${
-                          on ? 'border-2 border-indicador bg-superficie-alta font-bold' : 'border border-borde hover:bg-superficie-alta'
-                        }`}
-                      >
-                        {on && <X size={16} aria-hidden="true" />}
-                        {t(`allergen.${a}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-nota mt-3">{t('menu.allergensNote')}</p>
-              </fieldset>
-            )}
-            {filtrosActivos > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setExcludedAllergens([]);
-                  setSortBy('menu');
-                }}
-                className="text-nota font-bold underline underline-offset-4 min-h-toque foco-linterna"
-              >
-                {t('menu.clearFilters')}
-              </button>
-            )}
-          </div>
-        </details>
-      </div>
-
-      {/* Sections: underline tabs, sticky under the header */}
-      <nav
-        aria-label={t('menu.sectionsLabel')}
-        className="sticky top-16 z-20 -mx-margen px-margen mt-bloque bg-fondo/95 backdrop-blur-sm border-b border-divisor"
-      >
-        <ul className="flex gap-6 overflow-x-auto no-scrollbar overscroll-x-contain">
-          {(['all', ...CATEGORIES] as Categoria[]).map((id) => {
-            const on = selectedCategory === id;
-            return (
-              <li key={id} className="shrink-0">
-                <button
-                  type="button"
-                  onClick={() => elegirCategoria(id)}
-                  aria-pressed={on}
-                  className={`min-h-toque whitespace-nowrap border-b-2 foco-linterna motion-safe:transition-colors duration-(--duracion-rapida) ${
-                    on ? 'border-indicador font-bold' : 'border-transparent hover:border-borde'
-                  }`}
-                >
-                  {t(`menu.${id}`)}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      {loading ? (
-        <ul className="mt-bloque grid gap-4 md:grid-cols-2" aria-busy="true">
-          {[1, 2, 3, 4].map((i) => (
-            <li key={i} className="h-40 bg-superficie rounded-hoja" />
+  // ---------- Pieces ----------
+  const precio = (d: MenuItem) =>
+    tienePreciosDistintos(d) ? (
+      <span className="en-m-precio">
+        {t('portada.desde', { p: '\u0000' })
+          .split('\u0000')
+          .map((parte, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <Price linterna amountMinor={d.price} />}
+              {parte && <small>{parte}</small>}
+            </React.Fragment>
           ))}
-        </ul>
-      ) : filtered.length === 0 ? (
-        <p className="mt-seccion text-center max-w-[45ch] mx-auto">{t('menu.noResults')}</p>
-      ) : (
-        groups.map((g) => (
-          <section key={g.id} aria-labelledby={`sec-${g.id}`} className={`scroll-mt-32 ${groups.length > 1 ? 'mt-seccion' : 'mt-bloque'}`}>
-            <h2 id={`sec-${g.id}`} className={selectedCategory === 'all' && sortBy === 'menu' ? 'font-titulo font-semibold text-seccion' : 'sr-only'}>
-              {t(`menu.${g.id}`)}
-            </h2>
-            {g.id === 'ramen' && <p className="mt-2 max-w-[65ch]">{t('menu.ramenNote')}</p>}
-            {g.id === 'sushi' && <p className="mt-2 max-w-[65ch]">{t('menu.tempuraNote')}</p>}
+      </span>
+    ) : (
+      <Price linterna amountMinor={d.price} className="en-m-precio" />
+    );
 
-            <ul className="mt-bloque grid gap-4 md:grid-cols-2">
-              {g.items.map((dish) => {
-                const conOpciones = !!dish.modifierGroups?.length;
-                return (
-                  <li key={dish.id} className="bg-superficie rounded-hoja p-4 flex gap-4">
-                    {dish.imageUrl && (
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        onClick={(e) => openDish(dish, e.currentTarget.parentElement?.querySelector<HTMLElement>('[data-ficha]') || null)}
-                        className="shrink-0 w-24 sm:w-28 self-start"
-                      >
-                        <FotoPlato dish={dish} forma="miniatura" />
-                      </button>
-                    )}
-                    <div className="min-w-0 flex-1 flex flex-col gap-2">
-                      <h3 className="font-titulo font-semibold text-plato text-balance">
-                        <button
-                          type="button"
-                          data-ficha
-                          onClick={(e) => openDish(dish, e.currentTarget)}
-                          className="text-left hover:underline underline-offset-4 foco-linterna rounded-campo"
-                        >
-                          {nameOf(dish, locale)}
-                        </button>
-                      </h3>
-                      {locale !== 'ja' && jaOf(dish) && (
-                        <p className="text-nota font-titulo font-semibold -mt-1" lang="ja">
-                          {jaOf(dish)}
-                        </p>
-                      )}
-                      {(dish.isNew || dish.serves || dish.spiceLevel > 0 || dish.isRaw) && (
-                        <ul className="flex flex-wrap gap-1.5">
-                          {dish.isNew && <li className={chip}>{t('menu.new')}</li>}
-                          {dish.serves && <li className={chip}>{t('menu.serves', { n: dish.serves })}</li>}
-                          {dish.spiceLevel > 0 && (
-                            <li className={chip}>
-                              <Flame size={14} aria-hidden="true" /> {t('menu.spicy')}
-                            </li>
-                          )}
-                          {dish.isRaw && <li className={chip}>{t('menu.rawBadge')}</li>}
-                        </ul>
-                      )}
-                      {descOf(dish, locale) && <p className="line-clamp-3 break-words">{descOf(dish, locale)}</p>}
-
-                      <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-3">
-                        <Price linterna amountMinor={dish.price} className="text-precio font-bold text-acento-texto" />
-                        {!dish.available ? (
-                          <span className="text-nota font-bold">{t('menu.soldOut')}</span>
-                        ) : cerrada ? null : (
-                          // Secondary on purpose: the one amber fill is "View your order" or the sheet's "Add".
-                          <button
-                            type="button"
-                            onClick={(e) => quickAdd(dish, e.currentTarget)}
-                            aria-label={conOpciones ? t('menu.chooseNamed', { name: nameOf(dish, locale) }) : t('menu.addNamed', { name: nameOf(dish, locale) })}
-                            className={botonSecundario}
-                          >
-                            <Plus size={18} aria-hidden="true" />
-                            {conOpciones ? t('menu.customize') : t('menu.addToCart')}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
-      )}
-
-      {/* Bottom bar: the order, or the resting kitchen. Sits above the phone navigation. */}
-      {hayBarra && (
-        <div className="fixed inset-x-0 z-30 bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-6 px-margen pb-3 lg:pb-0 pointer-events-none">
-          <div className="max-w-xl mx-auto pointer-events-auto">
-            {cerrada ? (
-              <div className="bg-superficie rounded-pildora shadow-hoja border border-borde pl-5 pr-2 py-2 flex items-center justify-between gap-3">
-                <span className="font-bold text-nota">{t('cocina.restingTitle')}</span>
-                <a href={mapsUrl} target="_blank" rel="noopener" className={`${botonSecundario} shrink-0 text-nota`}>
-                  {t('home.branchOpen')} <ExternalLink size={16} aria-hidden="true" />
-                </a>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={abrirPedido}
-                className={`${botonPrincipal} w-full justify-between shadow-hoja`}
-              >
-                <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                  <ShoppingBag size={20} aria-hidden="true" />
-                  {t('nav.cartCount', { n: cartTotalCount })}
-                </span>
-                <Price linterna amountMinor={pricing.totalMinor} />
-              </button>
-            )}
+  /** «Agregar», «Elegir» or the counter. Nothing while the kitchen is closed. */
+  const accion = (d: MenuItem, redondo = false) => {
+    if (!d.available) return <span className="en-m-agotado">{t('menu.soldOut')}</span>;
+    if (cerrada) return null;
+    const n = cantidad(d);
+    const elegir = conOpciones(d);
+    const name = nombre(d);
+    const sumar = () => (elegir ? abrirFicha(d) : agregar(d));
+    return (
+      <div data-accion={d.id} className="contents">
+        {n > 0 ? (
+          <div role="group" aria-label={`${t('cart.quantity')}: ${name}`} className="en-m-paso">
+            <button type="button" onClick={() => quitar(d)} aria-label={t('cart.less', { name })}>
+              −
+            </button>
+            <span aria-live="polite">{n}</span>
+            <button type="button" onClick={sumar} aria-label={t(elegir ? 'menu.chooseNamed' : 'cart.more', { name })}>
+              +
+            </button>
           </div>
-        </div>
-      )}
-
-      {/* "Added to your order": announced politely, shown above the bar */}
-      <div aria-live="polite" className="fixed inset-x-0 z-30 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] lg:bottom-24 flex justify-center pointer-events-none px-margen">
-        {aviso && (
-          <p className="bg-superficie-alta border border-borde rounded-pildora px-5 py-2 font-bold shadow-hoja inline-flex items-center gap-2">
-            <Check size={18} className="text-exito" aria-hidden="true" /> {aviso}
-          </p>
+        ) : (
+          <button type="button" onClick={sumar} aria-label={t(elegir ? 'menu.chooseNamed' : 'menu.addNamed', { name })} className={`en-btn ${redondo ? 'en-m-mas' : ''}`}>
+            {redondo ? '+' : elegir ? t('menu.customize') : t('menu.addToCart')}
+          </button>
         )}
       </div>
+    );
+  };
 
-      {/* Dish sheet with choices */}
-      {selectedDish && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 bg-fondo/80 backdrop-blur-sm" onClick={closeDish}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ficha-titulo"
-            onClick={(e) => e.stopPropagation()}
-            className="bg-superficie rounded-t-hoja sm:rounded-hoja shadow-hoja w-full sm:max-w-lg max-h-[92dvh] flex flex-col overscroll-contain"
-          >
-            <div className="overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 id="ficha-titulo" className="font-titulo font-semibold text-seccion text-balance">
-                    {nameOf(selectedDish, locale)}
-                  </h2>
-                  <p className="text-nota font-titulo font-semibold mt-1" lang="ja">
-                    {jaOf(selectedDish)}
-                    {selectedDish.names.romaji ? ` · ${selectedDish.names.romaji}` : ''}
-                  </p>
+  const nombreBoton = (d: MenuItem) => (
+    <button type="button" onClick={() => abrirFicha(d)} aria-haspopup="dialog" className="en-m-nombre">
+      {nombre(d)}
+    </button>
+  );
+  const enJapones = (d: MenuItem) =>
+    kanji(d) && (
+      <span lang="ja" className="en-kanji en-m-k">
+        {kanji(d)}
+      </span>
+    );
+  const nuevo = (d: MenuItem) => d.isNew && <span className="en-ceja en-ceja-info en-m-nuevo">{t('portada.nuevo')}</span>;
+  const preciosPorOpcion = (d: MenuItem) => {
+    const lista = variantes(d, locale);
+    return (
+      lista.length > 0 && (
+        <p className="en-m-meta">
+          {lista.map((v, i) => (
+            <React.Fragment key={v.precio}>
+              {i > 0 && ' · '}
+              {v.nombre} <Price linterna amountMinor={v.precio} />
+            </React.Fragment>
+          ))}
+        </p>
+      )
+    );
+  };
+
+  const foto = (d: MenuItem) => {
+    const recorte = recorteDe(d.id);
+    const sizes = '(min-width: 1200px) 330px, (min-width: 700px) 28vw, 42vw';
+    if (recorte) {
+      return (
+        <div className="en-m-foto">
+          <Img img={recorte} sizes={sizes} alt={nombre(d)} />
+        </div>
+      );
+    }
+    // No photo yet: the ensō with the chapter's kanji. Never a white box, never a drawing.
+    return (
+      <div className="en-m-foto en-m-vacio-foto">
+        <Img img={ENSO.tinta} sizes={sizes} />
+        <span lang="ja" className="en-kanji" aria-hidden="true">
+          {kanjiCapitulo(d.category)}
+        </span>
+        {locale !== 'ja' && <span className="en-m-camino">{t('carta.fotoEnCamino')}</span>}
+      </div>
+    );
+  };
+
+  const tarjetas = (platos: MenuItem[]) => (
+    <ul className="en-m-platos">
+      {platos.map((d) => (
+        <li key={d.id} className="en-m-plato">
+          {foto(d)}
+          <div className="en-m-txt">
+            {nuevo(d)}
+            <h3 className="en-disp en-m-n">{nombreBoton(d)}</h3>
+            {enJapones(d)}
+            <p className="en-m-d">{descripcion(d)}</p>
+            {preciosPorOpcion(d)}
+            <div className="en-m-pie-plato">
+              {precio(d)}
+              {accion(d)}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const filas = (platos: MenuItem[]) => (
+    <ul className="en-m-filas">
+      {platos.map((d) => (
+        <li key={d.id} className="en-m-fila">
+          <div className="en-m-f-txt">
+            {nuevo(d)}
+            <h3 className="en-disp en-m-f-n">
+              {nombreBoton(d)}
+              {enJapones(d)}
+            </h3>
+            <p className="en-m-d">{descripcion(d)}</p>
+            {preciosPorOpcion(d)}
+          </div>
+          <div className="en-m-f-pie">
+            {precio(d)}
+            {accion(d)}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const grupo = (titulo: string, ja?: string) => (
+    <p className="en-m-grupo">
+      <span className="en-ceja en-ceja-info">{titulo}</span>
+      {ja && locale !== 'ja' && (
+        <span lang="ja" className="en-kanji en-m-k">
+          {ja}
+        </span>
+      )}
+    </p>
+  );
+
+  const lista = (id: DishCategory, platos: MenuItem[]) => {
+    const calientes = platos.filter((d) => BEBIDAS_CALIENTES.includes(d.id));
+    const personas = [...new Set(platos.map((d) => d.serves || 0))].sort((a, b) => a - b);
+    return (
+      <div className="en-m-lista">
+        <div className="en-m-arte" aria-hidden="true">
+          <span className="en-m-disco" />
+          {id === 'sharing' && (
+            <>
+              <Img img={RECORTES.bao} sizes="300px" className="en-m-bao" />
+              <Img img={RECORTES.alitas} sizes="200px" className="en-m-alitas" />
+            </>
+          )}
+          {id === 'sushi' && <Img img={RECORTES.maki} sizes="370px" className="en-m-maki" />}
+          {id === 'desserts' && <Img img={RECORTES.mochis} sizes="300px" className="en-m-mochis" />}
+        </div>
+        <div>
+          {id === 'sharing' ? (
+            personas.map((n) => (
+              <React.Fragment key={n}>
+                {n > 0 && grupo(t('menu.serves', { n }), KANJI_PERSONAS[n])}
+                {filas(platos.filter((d) => (d.serves || 0) === n))}
+              </React.Fragment>
+            ))
+          ) : (
+            <>
+              {calientes.length < platos.length && filas(platos.filter((d) => !calientes.includes(d)))}
+              {calientes.length > 0 && (
+                <>
+                  {grupo(t('carta.calientes'), KANJI_CALIENTES)}
+                  {filas(calientes)}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const bebidas = (platos: MenuItem[]) => {
+    const mitad = Math.ceil(platos.length / 2);
+    return (
+      <div className="en-m-beb">
+        <div className="en-m-beb-foto" aria-hidden="true">
+          <Img img={RECORTES.bebidas} sizes="(min-width: 600px) 520px, 90vw" />
+        </div>
+        {[platos.slice(0, mitad), platos.slice(mitad)].map(
+          (columna, i) =>
+            columna.length > 0 && (
+              <ul key={i} className="en-m-filas">
+                {columna.map((d) => (
+                  <li key={d.id} className="en-m-bebida">
+                    <div className="en-m-b-txt">
+                      <h3 className="en-disp en-m-b-n">{nombreBoton(d)}</h3>
+                      {conOpciones(d) && <p className="en-m-b-nota">{opcionesEnLinea(d, locale)}</p>}
+                    </div>
+                    <span className="en-m-puntos" aria-hidden="true" />
+                    {precio(d)}
+                    {accion(d, true)}
+                  </li>
+                ))}
+              </ul>
+            )
+        )}
+      </div>
+    );
+  };
+
+  const maps = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
+  const cuentaHref = session?.kind === 'staff' ? '/admin/dashboard' : session ? '/account' : '/account/login';
+  // The heat levels are the ones the server offers for the ramen.
+  const picantes = (dishes.find((d) => d.category === 'ramen' && d.modifierGroups?.some((g) => g.id === 'spice'))?.modifiers || []).filter((m) => m.group === 'spice');
+
+  return (
+    <div className="enso en-washi en-menu">
+      <header className="en-m-cab">
+        <Link href="/" aria-label={`Kaonashi, ${t('nav.home')}`} className="en-logo" translate="no">
+          KAONASHI
+        </Link>
+        <div className="en-m-cab-der">
+          <Link href={cuentaHref} className="en-nav-link en-m-solo-ancho">
+            {t('carta.miCuenta')}
+          </Link>
+          <label className="sr-only" htmlFor="carta-idioma">
+            {t('nav.language')}
+          </label>
+          <select id="carta-idioma" value={locale} onChange={(e) => setLocale(e.target.value as Locale)} className="en-idioma">
+            {IDIOMAS.map((i) => (
+              <option key={i.value} value={i.value} lang={i.lang}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+          {!cerrada && (
+            <button type="button" onClick={abrirPedido} aria-haspopup="dialog" className="en-btn en-btn-tinta">
+              {t('cart.title')}
+              {cartTotalCount > 0 && ` · ${cartTotalCount}`}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {capitulos.length > 0 && (
+        <nav ref={navRef} aria-label={t('portada.mesaLabel')} className="en-m-nav">
+          <ul>
+            {capitulos.map((c) => (
+              <li key={c.id}>
+                <a href={`#${idCapitulo(c.id)}`} aria-current={activo === idCapitulo(c.id) ? 'true' : undefined}>
+                  <span lang="ja" className="en-kanji" aria-hidden="true">
+                    {kanjiCapitulo(c.id)}
+                  </span>
+                  {t(`portada.cap_${c.id}`)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      <div className="en-m-cont">
+        <div className="en-m-intro">
+          <span className="en-ceja">{t('carta.ceja')}</span>
+          <h1 className="en-disp en-m-h1">{t('portada.cartaTitulo')}</h1>
+          <p>{t('carta.intro')}</p>
+          {cerrada && (
+            <div role="status" className="en-m-descansa">
+              <p className="en-disp">{t('cocina.restingTitle')}</p>
+              <p>{t('cocina.restingBody')}</p>
+              {status?.kitchenNote && <p>{status.kitchenNote}</p>}
+              <a href={maps} target="_blank" rel="noopener" className="en-btn">
+                {t('home.rhythmCta')}
+                <span className="sr-only"> {t('portada.nuevaPestana')}</span>
+              </a>
+            </div>
+          )}
+          {estado === 'listo' && (
+            <details className="en-m-filtros">
+              <summary>
+                {t('carta.buscar')}
+                {filtros > 0 && ` (${filtros})`}
+              </summary>
+              <div className="en-m-panel">
+                <div>
+                  <label htmlFor="carta-buscar">{t('menu.searchLabel')}</label>
+                  <input
+                    id="carta-buscar"
+                    name="buscar"
+                    type="search"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder={t('menu.searchPlaceholder')}
+                    className="en-m-campo"
+                  />
                 </div>
-                <button
-                  ref={cerrarRef}
-                  type="button"
-                  onClick={closeDish}
-                  aria-label={t('menu.close')}
-                  className="shrink-0 inline-flex items-center justify-center min-h-toque min-w-toque rounded-pildora border border-borde foco-linterna hover:bg-superficie-alta"
-                >
-                  <X size={20} aria-hidden="true" />
+                {alergenos.length > 0 && (
+                  <fieldset>
+                    <legend>{t('menu.allergens')}</legend>
+                    <div className="en-m-ops">
+                      {alergenos.map((a) => {
+                        const on = excluidos.includes(a);
+                        return (
+                          <button key={a} type="button" aria-pressed={on} onClick={() => setExcluidos((p) => (on ? p.filter((x) => x !== a) : [...p, a]))} className="en-m-op">
+                            {on && <X size={16} aria-hidden="true" />}
+                            {t(`allergen.${a}`)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-3!">{t('menu.allergensNote')}</p>
+                  </fieldset>
+                )}
+              </div>
+            </details>
+          )}
+        </div>
+
+        {estado === 'cargando' && <div className="min-h-screen" aria-busy="true" />}
+        {estado === 'error' && (
+          <p role="alert" className="en-m-vacio">
+            {t('errors.networkError')}
+          </p>
+        )}
+        {estado === 'listo' && capitulos.length === 0 && (
+          <p role="status" className="en-m-vacio">
+            {t('menu.noResults')}
+          </p>
+        )}
+
+        {capitulos.map((c) => (
+          <section key={c.id} id={idCapitulo(c.id)} aria-labelledby={`${idCapitulo(c.id)}-t`} className="en-m-cap">
+            <header className="en-m-cap-cab">
+              <span lang="ja" className="en-sello" aria-hidden="true">
+                {kanjiCapitulo(c.id)}
+              </span>
+              <div>
+                <span className="en-ceja">{t('portada.capitulo', { n: numCapitulo(c.n, locale) })}</span>
+                <h2 id={`${idCapitulo(c.id)}-t`} className="en-disp en-m-cap-n">
+                  {t(`portada.cap_${c.id}`)}
+                </h2>
+              </div>
+              <p className="en-m-cap-d">{t(`carta.linea_${c.id}`)}</p>
+              {c.id === 'ramen' && picantes.length > 0 && (
+                <div className="en-m-picante">
+                  <span className="en-ceja en-ceja-info">{t('carta.picante')}</span>
+                  <ul>
+                    {picantes.map((p, i) => (
+                      <li key={p.id}>
+                        {Array.from({ length: i + 1 }, (_, k) => (
+                          <i key={k} aria-hidden="true" />
+                        ))}
+                        {p.name.toLowerCase()}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </header>
+            {CON_FOTO.includes(c.id) ? tarjetas(c.platos) : c.id === 'drinks' ? bebidas(c.platos) : lista(c.id, c.platos)}
+          </section>
+        ))}
+      </div>
+
+      {hayBarra && (
+        <div className="en-m-barra">
+          <p>
+            {t(cartTotalCount === 1 ? 'carta.plato' : 'carta.platos', { n: cartTotalCount })} · <Price linterna amountMinor={pricing.totalMinor} />
+          </p>
+          <button type="button" onClick={abrirPedido} aria-haspopup="dialog" className="en-btn en-btn-lleno">
+            {t('carta.verPedido')}
+          </button>
+        </div>
+      )}
+
+      <p aria-live="polite" className="sr-only">
+        {aviso}
+      </p>
+
+      {ficha && (
+        <div className="en-m-velo" onClick={cerrarFicha}>
+          <div ref={hojaRef} role="dialog" aria-modal="true" aria-labelledby="ficha-titulo" onClick={(e) => e.stopPropagation()} className="en-m-hoja">
+            <div className="en-m-hoja-cuerpo">
+              <div className="en-m-hoja-cab">
+                <div className="min-w-0">
+                  <h2 id="ficha-titulo" className="en-disp en-minus">
+                    {nombre(ficha)}
+                  </h2>
+                  {enJapones(ficha)}
+                </div>
+                <button type="button" onClick={cerrarFicha} aria-label={t('menu.close')} className="en-btn en-btn-icono">
+                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
-
-              {selectedDish.imageUrl && <FotoPlato dish={selectedDish} forma="ficha" prioridad />}
-
-              {descOf(selectedDish, locale) && <p className="max-w-[65ch]">{descOf(selectedDish, locale)}</p>}
-              {selectedDish.ghibli && (
-                <p className="text-nota flex items-center gap-2">
-                  <Film size={16} aria-hidden="true" />
-                  {t('menu.inspiredBy')}: <em className="font-bold not-italic">{selectedDish.ghibli[locale] || selectedDish.ghibli.es}</em>
+              {recorteDe(ficha.id) && <Img img={recorteDe(ficha.id)!} sizes="380px" className="en-m-hoja-foto" />}
+              {descripcion(ficha) && <p>{descripcion(ficha)}</p>}
+              {ficha.ghibli && (
+                <p className="en-m-hoja-nota">
+                  {t('menu.inspiredBy')}: <em>{ficha.ghibli[locale] || ficha.ghibli.es}</em>
                 </p>
               )}
 
-              {(selectedDish.modifierGroups || []).map((g) => {
-                const opts = (selectedDish.modifiers || []).filter((m) => m.group === g.id);
-                const tipo = g.max === 1 ? 'radio' : 'checkbox';
-                return (
-                  <fieldset key={g.id}>
-                    <legend className="font-bold mb-2">
-                      {g.label[locale] || g.label.es}{' '}
-                      <span className="text-nota font-medium">· {g.max > 1 ? t('menu.upTo', { n: g.max }) : t('menu.required')}</span>
-                    </legend>
-                    <div className="flex flex-wrap gap-2">
-                      {opts.map((o) => {
+              {(ficha.modifierGroups || []).map((g) => (
+                <fieldset key={g.id}>
+                  <legend>
+                    {g.label[locale] || g.label.es} <span>· {g.max > 1 ? t('menu.upTo', { n: g.max }) : t('menu.required')}</span>
+                  </legend>
+                  <div className="en-m-ops">
+                    {(ficha.modifiers || [])
+                      .filter((m) => m.group === g.id)
+                      .map((o) => {
                         const on = choices.includes(o.id);
-                        const gone = !!selectedDish.soldOutModifiers?.includes(o.id);
+                        const agotada = !!ficha.soldOutModifiers?.includes(o.id);
                         return (
-                          <label
-                            key={o.id}
-                            className={`inline-flex items-center gap-1.5 min-h-toque px-4 rounded-pildora text-nota has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-foco has-[:focus-visible]:outline-offset-2 ${
-                              gone
-                                ? 'border border-divisor line-through cursor-not-allowed'
-                                : on
-                                  ? 'border-2 border-indicador bg-superficie-alta font-bold cursor-pointer'
-                                  : 'border border-borde cursor-pointer hover:bg-superficie-alta'
-                            }`}
-                          >
+                          <label key={o.id} className="en-m-op">
                             <input
-                              type={tipo}
+                              type={g.max === 1 ? 'radio' : 'checkbox'}
                               name={`opcion-${g.id}`}
                               value={o.id}
                               checked={on}
-                              disabled={gone}
-                              onChange={() => toggleChoice(selectedDish, o.id)}
+                              disabled={agotada}
+                              onChange={() => toggleChoice(ficha, o.id)}
                               className="sr-only"
                             />
                             {on && <Check size={16} aria-hidden="true" />}
-                            {o.name}
-                            {gone ? (
-                              <span> · {t('menu.soldOutToday')}</span>
-                            ) : (
-                              o.priceMinor > 0 && (
-                                <span className="text-acento-texto font-bold">
-                                  {' '}
-                                  +<Price linterna amountMinor={o.priceMinor} />
-                                </span>
-                              )
+                            {agotada ? <s>{o.name}</s> : o.name}
+                            {agotada && ` · ${t('menu.soldOutToday')}`}
+                            {!agotada && o.priceMinor > 0 && (
+                              <span>
+                                +<Price linterna amountMinor={o.priceMinor} />
+                              </span>
                             )}
                           </label>
                         );
                       })}
-                    </div>
-                  </fieldset>
-                );
-              })}
+                  </div>
+                </fieldset>
+              ))}
 
-              {selectedDish.ingredients.length > 0 && (
+              {ficha.ingredients.length > 0 && (
                 <div>
-                  <h3 className="font-texto font-bold">{t('menu.ingredients')}</h3>
-                  <p className="mt-1">{selectedDish.ingredients.join(' · ')}</p>
+                  <h3>{t('menu.ingredients')}</h3>
+                  <p className="en-m-hoja-nota">{ficha.ingredients.join(' · ')}</p>
                 </div>
               )}
-
-              {selectedDish.allergens.length > 0 && (
+              {ficha.allergens.length > 0 && (
                 <div>
-                  <h3 className="font-texto font-bold">{t('menu.allergensTitle')}</h3>
-                  <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {selectedDish.allergens.map((a) => (
-                      <li key={a} className={chip}>
-                        {t(`allergen.${a}`)}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="text-nota mt-2">{t('menu.allergensNote')}</p>
+                  <h3>{t('menu.allergensTitle')}</h3>
+                  <p className="en-m-hoja-nota">{ficha.allergens.map((a) => t(`allergen.${a}`)).join(' · ')}</p>
+                  <p className="en-m-hoja-nota">{t('menu.allergensNote')}</p>
                 </div>
               )}
             </div>
 
-            {/* The one amber fill of the sheet: Add, with the price of the choices */}
-            <div className="border-t border-divisor p-4 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {!selectedDish.available ? (
-                <p className="text-center font-bold">{t('menu.soldOut')}</p>
+            <div className="en-m-hoja-pie">
+              <Price linterna amountMinor={precioFicha} className="en-m-precio" />
+              {!ficha.available ? (
+                <span className="en-m-agotado">{t('menu.soldOut')}</span>
               ) : cerrada ? (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-bold">{t('cocina.restingTitle')}</span>
-                  <Price linterna amountMinor={selectedPrice} className="text-precio font-bold text-acento-texto" />
-                </div>
+                <span className="en-m-agotado">{t('cocina.restingTitle')}</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => {
-                    const dish = selectedDish;
-                    if (commitAdd(dish, selectedMods)) closeDish();
-                    else setSelectedDish(null);
+                    agregar(ficha, elegidas);
+                    cerrarFicha();
                   }}
-                  className={`${botonPrincipal} w-full justify-between`}
+                  className="en-btn en-btn-tinta"
                 >
-                  <span className="inline-flex items-center gap-2">
-                    <Plus size={20} aria-hidden="true" /> {t('menu.addToCart')}
-                  </span>
-                  <Price linterna amountMinor={selectedPrice} />
+                  {t('menu.addToCart')}
                 </button>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Allergen confirmation */}
-      {allergenWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-margen bg-fondo/85 backdrop-blur-sm">
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="alergeno-titulo"
-            aria-describedby="alergeno-detalle"
-            className="bg-superficie rounded-hoja shadow-hoja max-w-sm w-full p-6 space-y-4 text-center"
-          >
-            <AlertTriangle size={36} className="text-error mx-auto" aria-hidden="true" />
-            <h2 id="alergeno-titulo" className="font-titulo font-semibold text-plato">
-              {t('menu.allergenWarningTitle')}
-            </h2>
-            <p id="alergeno-detalle" className="font-bold">
-              {allergenWarning.dish.allergens.filter((a) => excludedAllergens.includes(a)).map((a) => t(`allergen.${a}`)).join(', ')}
-            </p>
-            <p className="text-nota">{t('menu.allergensNote')}</p>
-            <div className="flex flex-col gap-2 pt-2">
-              <button
-                ref={confirmarRef}
-                type="button"
-                onClick={() => {
-                  setAllergenWarning(null);
-                  requestAnimationFrame(() => disparador.current?.focus());
-                }}
-                className={botonSecundario}
-              >
-                {t('menu.cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  agregar(allergenWarning.dish, allergenWarning.mods);
-                  setAllergenWarning(null);
-                  requestAnimationFrame(() => disparador.current?.focus());
-                }}
-                className={botonSecundario}
-              >
-                {t('menu.addAnyway')}
-              </button>
             </div>
           </div>
         </div>

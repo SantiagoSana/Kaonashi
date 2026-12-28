@@ -71,7 +71,7 @@
     "price": "価格",
     "popularity": "お品書き順",
     "spice": "辛さ",
-    "addToCart": "追加する",
+    "addToCart": "追加",
     "soldOut": "完売",
     "onlyLeft": "残り{count}点！",
     "secretUnlocked": "裏メニュー解放",
@@ -1737,5 +1737,25 @@
     "ver_specials": "特別メニュー{n}品を見る",
     "ver_desserts": "この章の{n}品を見る",
     "ver_drinks": "飲み物{n}種を見る"
+  },
+  "carta": {
+    "ceja": "お品書き · 2026-I",
+    "intro": "いちばん速いお店ではないかもしれません。それでも、いちばん良いものをお届けすることを大切にしています。",
+    "miCuenta": "アカウント",
+    "plato": "{n}品",
+    "platos": "{n}品",
+    "verPedido": "ご注文を見る",
+    "picante": "辛さ",
+    "calientes": "温かい飲み物",
+    "fotoEnCamino": "",
+    "tarjeta": "カード払いには4%の調整がかかります。",
+    "buscar": "絞り込み",
+    "linea_starters": "食卓のはじまりに：焼き餃子、イカリング、手羽先。",
+    "linea_sharing": "一人から四人まで、シェアして楽しめるセット。",
+    "linea_sushi": "巻き寿司10切れ。定番のままでも、天ぷらでも。",
+    "linea_ramen": "すべてのラーメンに豚骨味噌スープ、手打ち麺、椎茸、なると、海苔、煮玉子、野菜。",
+    "linea_specials": "チャーハン、蒸したてのバオ、自家製キムチ。",
+    "linea_desserts": "好きな中身を選べるもち、4杯分のポットドリンク、そして自慢のコーヒー。",
+    "linea_drinks": "レモネード、生ジュース、ソーダ、ビール。"
   }
 }

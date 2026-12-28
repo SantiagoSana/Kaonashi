@@ -1,7 +1,7 @@
 /*
  * «La carta que cobra vida»: Kaonashi design tokens (Tailwind 4).
- * Superseded by «Ensō» (styles/enso.css) on 24 dec 2026. The home page already uses Ensō; these
- * tokens stay for /menu, the quiz and the order sheet until they move, then this file is deleted.
+ * Superseded by «Ensō» (styles/enso.css) on 24 dec 2026. The home page and /menu already use Ensō; these
+ * tokens stay for the quiz and the order sheet until they move, then this file is deleted.
  * Source of truth: DESIGN.md (approved prototype in docs/referencias/carta-viva/).
  * Change DESIGN.md first, then these values.
  *

@@ -1737,5 +1737,25 @@
     "ver_specials": "ver los {n} especiales",
     "ver_desserts": "ver los {n} del capítulo",
     "ver_drinks": "ver las {n} bebidas"
+  },
+  "carta": {
+    "ceja": "la carta · menú 2026-I",
+    "intro": "Cocina japonesa familiar. Cada plato se prepara al momento: sabemos que no somos los más rápidos, pero lo que nos importa es entregarte lo mejor.",
+    "miCuenta": "Mi cuenta",
+    "plato": "{n} plato",
+    "platos": "{n} platos",
+    "verPedido": "Ver pedido",
+    "picante": "elige el picante de tu caldo",
+    "calientes": "bebidas calientes",
+    "fotoEnCamino": "foto en camino",
+    "tarjeta": "Los pagos con tarjeta requieren un ajuste del 4 %.",
+    "buscar": "Buscar o excluir alérgenos",
+    "linea_starters": "Para abrir la mesa.",
+    "linea_sharing": "Combos para compartir, de una a cuatro personas.",
+    "linea_sushi": "Rollos de 10 piezas, clásicos o en tempura: un rebozado frío, ligero y crujiente.",
+    "linea_ramen": "Todos llevan caldo tonkotsu-miso, fideos artesanales, shiitake, naruto, alga nori, nitamago y vegetales.",
+    "linea_specials": "Arroz salteado, pan bao al vapor y kimchi hecho en casa.",
+    "linea_desserts": "Postres de arroz glutinoso y bebidas calientes para cerrar la mesa.",
+    "linea_drinks": "Limonadas, jugos naturales, sodas y cervezas."
   }
 }

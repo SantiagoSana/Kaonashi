@@ -52,6 +52,37 @@ export const SiteFooter: React.FC = () => {
     );
   }
 
+  // Menu («Ensō»): the prototype's closing note on washi, with the legal links kept.
+  if (location === '/menu') {
+    return (
+      <footer className="enso en-washi en-m-pie">
+        <div className="en-m-cont">
+          <div className="en-m-nota">
+            <p>{t('carta.tarjeta')}</p>
+            <p>
+              <a href={maps} target="_blank" rel="noopener noreferrer">
+                {activeBranch.address}
+              </a>
+              <span aria-hidden="true"> · </span>
+              <a href={`https://wa.me/${activeBranch.whatsapp || '573193978815'}`} target="_blank" rel="noopener noreferrer">
+                {activeBranch.phone || '319 397 8815'}
+              </a>
+            </p>
+          </div>
+          <nav aria-label={t('footer.explore')}>
+            <ul>
+              {explorar.map(([href, label]) => (
+                <li key={href}>
+                  <Link href={href}>{label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     // Bottom padding leaves room for the phone navigation bar.
     <footer className="mt-seccion border-t border-divisor bg-superficie pb-24 lg:pb-0">
