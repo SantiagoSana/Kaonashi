@@ -28,8 +28,8 @@ export const Navigation: React.FC = () => {
   }, []);
 
   const cuentaHref = session?.kind === 'staff' ? '/admin/dashboard' : session ? '/account' : '/account/login';
-  // The home page («Ensō») draws its own header inside the hero.
-  const portada = location === '/';
+  // The «Ensō» screens (home and menu) draw their own header.
+  const enso = location === '/' || location === '/menu';
   const activo = (href: string) => (href === '/' ? location === '/' : location.startsWith(href));
 
   const enlacesEscritorio = [
@@ -88,7 +88,7 @@ export const Navigation: React.FC = () => {
         </div>
       )}
 
-      {!portada && (
+      {!enso && (
       <header className="sticky top-0 z-30 bg-fondo/95 backdrop-blur-sm border-b border-divisor">
         <div className="max-w-6xl mx-auto px-margen h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2 min-h-toque foco-linterna rounded-campo">
@@ -166,7 +166,7 @@ export const Navigation: React.FC = () => {
       <nav
         aria-label={t('nav.mainLabel')}
         className={`lg:hidden fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] ${
-          portada ? 'enso bg-hueso! text-sumi border-t border-sumi/10' : 'bg-superficie border-t border-divisor'
+          enso ? 'enso bg-hueso! text-sumi border-t border-sumi/10' : 'bg-superficie border-t border-divisor'
         }`}
       >
         <ul className="grid grid-cols-4">
@@ -179,7 +179,7 @@ export const Navigation: React.FC = () => {
                   href={destino}
                   aria-current={actual ? 'page' : undefined}
                   className={
-                    portada
+                    enso
                       ? `flex flex-col items-center justify-center gap-1 min-h-16 text-[0.8125rem] ${actual ? 'font-normal underline underline-offset-4 decoration-oro' : ''}`
                       : `flex flex-col items-center justify-center gap-0.5 min-h-16 text-nota foco-linterna ${actual ? 'text-acento-texto font-bold' : 'text-texto'}`
                   }

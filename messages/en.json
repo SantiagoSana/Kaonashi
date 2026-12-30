@@ -71,7 +71,7 @@
     "price": "Price",
     "popularity": "As on the menu",
     "spice": "Spiciness",
-    "addToCart": "Add to Cart",
+    "addToCart": "Add",
     "soldOut": "Sold Out",
     "onlyLeft": "Only {count} remaining!",
     "secretUnlocked": "Secret Dish Unlocked",
@@ -1737,5 +1737,25 @@
     "ver_specials": "see the {n} specials",
     "ver_desserts": "see the {n} in this chapter",
     "ver_drinks": "see the {n} drinks"
+  },
+  "carta": {
+    "ceja": "the menu · 2026-I",
+    "intro": "Family Japanese cooking. Every dish is made to order: we know we are not the fastest, but what matters to us is bringing you our best.",
+    "miCuenta": "My account",
+    "plato": "{n} dish",
+    "platos": "{n} dishes",
+    "verPedido": "View order",
+    "picante": "choose the heat of your broth",
+    "calientes": "hot drinks",
+    "fotoEnCamino": "photo on its way",
+    "tarjeta": "Card payments carry a 4% adjustment.",
+    "buscar": "Search or exclude allergens",
+    "linea_starters": "To open the table.",
+    "linea_sharing": "Combos to share, for one to four people.",
+    "linea_sushi": "Rolls of 10 pieces, classic or tempura: a cold, light and crisp batter.",
+    "linea_ramen": "All with tonkotsu-miso broth, handmade noodles, shiitake, naruto, nori, nitamago and vegetables.",
+    "linea_specials": "Stir-fried rice, steamed bao and house-made kimchi.",
+    "linea_desserts": "Glutinous rice sweets and hot drinks to close the table.",
+    "linea_drinks": "Lemonades, natural juices, sodas and beers."
   }
 }

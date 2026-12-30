@@ -3,86 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kaonashi · prototipo de la carta</title>
+<title>Kaonashi · la carta (Ensō)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400&family=Poppins:wght@300;400;600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Josefin+Sans:wght@300;400&family=Poppins:wght@300;400;500&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#FFFFFF}
-a{color:inherit}
-.foto{background:#F4F1EC url(imagenes/madera.jpg) center/cover}
-.foto img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.plato:hover .foto img{transform:scale(1.06) rotate(-3deg)}
-.rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}
-@media (min-width: 900px){.rejilla{grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 24px}}
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+:root{--sumi:#141414;--washi:#F1EBE1;--hueso:#FAF6EF;--violeta:#5B3F73;--bermellon:#B8322A;--oro:#A8894F;--texto:#57524B}
+body{margin:0;background:var(--washi)}
+.k{font-family:'Poppins',sans-serif;font-weight:300;color:var(--sumi);-webkit-font-smoothing:antialiased;font-size:16px;background:#F1EBE1 url(imagenes/washi.webp) repeat;background-size:768px;min-height:100vh}
+.k *{box-sizing:border-box}
+.k a{color:inherit;text-decoration:none}
+.k img{display:block}
+.k p{margin:0;line-height:1.65}
+.k h1,.k h2,.k h3{margin:0}
+.k ul{list-style:none;margin:0;padding:0}
+.k button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.disp{font-family:'Cormorant Garamond',serif;font-weight:400;letter-spacing:-0.01em;line-height:1.05;font-variant-numeric:lining-nums}
+.ceja{font-family:'Josefin Sans',sans-serif;font-weight:400;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--texto)}
+.kanji{font-family:'Shippori Mincho',serif;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--sumi)!important;font-weight:400;font-size:14px;transition:background-color .3s,color .3s}
+.btn:hover{background:var(--sumi)!important;color:var(--hueso)}
+.sello{display:inline-block;writing-mode:vertical-rl;font-family:'Shippori Mincho',serif;font-weight:700;font-size:15px;line-height:1;letter-spacing:.1em;background:var(--bermellon);color:var(--hueso);padding:10px 7px;border-radius:3px;transform:rotate(-3deg);box-shadow:inset 0 0 0 1.5px rgba(250,246,239,.35)}
+.precio{font-size:24px;font-weight:500;white-space:nowrap}
+.precio small{font-family:'Poppins',sans-serif;font-size:13px;font-weight:300;color:var(--texto);letter-spacing:0}
+/* cabecera */
+.cab{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(18px,4vw,48px);background:rgba(241,235,225,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(20,20,20,.1)}
+.logo{font-family:'Josefin Sans',sans-serif;font-weight:300;font-size:14px;letter-spacing:.42em}
+.cab-der{display:flex;align-items:center;gap:20px;font-size:14px}
+.k .btn-tinta{background:var(--sumi);color:var(--hueso)}
+.k .btn-tinta:hover{background:transparent!important;color:var(--sumi)}
+.navc{position:sticky;top:73px;z-index:5;background:rgba(241,235,225,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(20,20,20,.1);overflow-x:auto;scrollbar-width:none}
+.navc::-webkit-scrollbar{display:none}
+.nav-in{display:flex;gap:4px;padding:0 clamp(10px,4vw,40px);max-width:1280px;margin:0 auto;width:max-content}
+.navc a{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;color:var(--texto)}
+.navc a .kanji{font-size:13px;color:var(--bermellon)}
+.navc a.activo{color:var(--sumi);border-bottom-color:var(--sumi);font-weight:400}
+/* intro */
+.cont{max-width:1200px;margin:0 auto;padding:0 clamp(18px,4vw,48px)}
+.intro{padding:clamp(56px,7vw,96px) 0 clamp(24px,3vw,40px);display:grid;gap:18px}
+.intro-h{font-size:clamp(56px,8vw,112px);font-weight:300}
+.intro p{max-width:520px;color:var(--texto)}
+/* capitulos */
+.cap{padding:clamp(56px,7vw,96px) 0;border-top:1px solid rgba(20,20,20,.12);scroll-margin-top:140px}
+.cap-cab{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:start;margin-bottom:clamp(36px,4vw,56px)}
+.cap-cab .sello{grid-row:span 2;margin-top:6px}
+.cap-tit .ceja{display:block;margin-bottom:8px}
+.cap-n{font-size:clamp(48px,6vw,84px);font-weight:300}
+.cap-d{grid-column:2;max-width:560px;color:var(--texto);font-size:15px}
+.picante{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:10px;font-size:14px}
+.picante .ceja{width:100%}
+.niv{display:inline-flex;align-items:center;gap:3px}
+.niv i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bermellon)}
+.niv i:last-of-type{margin-right:6px}
+/* platos con foto */
+.platos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 16px}
+.plato{display:flex;flex-direction:column;gap:14px}
+.p-foto{position:relative;aspect-ratio:1;display:grid;place-items:center}
+.p-foto>img{max-width:90%;max-height:86%;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(70,48,26,.26));transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.plato:hover .p-foto>img{transform:translateY(-8px) rotate(-3deg)}
+.p-vacio>img{position:absolute;inset:12%;width:76%;height:76%;max-width:none;max-height:none;opacity:.5;filter:none}
+.plato:hover .p-vacio>img{transform:rotate(12deg)}
+.v-k{position:relative;font-size:clamp(22px,2.4vw,32px);color:var(--sumi);transform:translateY(-8px)}
+.v-t{position:absolute;top:57%;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(13px,1.3vw,16px);color:var(--texto)}
+.p-vacio{grid-template-rows:1fr}
+.p-txt{display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(20,20,20,.16);padding-top:14px;flex:1}
+.nuevo{color:var(--bermellon);font-size:12px}
+.p-n{font-size:clamp(26px,2.4vw,32px)}
+.p-k{font-size:13px;color:var(--bermellon);letter-spacing:.08em}
+.p-d{font-size:14px;color:var(--texto);line-height:1.6}
+.p-meta{font-size:14px;color:var(--sumi)}
+.p-pie{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:auto;padding-top:10px}
+.paso{display:inline-flex;align-items:center;justify-content:space-between;min-height:48px;border-radius:999px;background:var(--sumi);color:var(--hueso);padding:0 4px}
+.paso button{width:44px;height:44px;border-radius:50%;font-size:20px;color:var(--hueso)!important}
+.paso span{font-weight:400;min-width:24px;text-align:center}
+/* listas */
+.lista-cap{display:grid;gap:36px}
+.l-arte{position:relative;width:min(100%,420px);aspect-ratio:1;justify-self:center}
+.l-disco{position:absolute;inset:8%;border-radius:50%;background:#E9E0D1;box-shadow:inset 0 0 0 1px rgba(168,137,79,.45)}
+.l-arte img{position:absolute;filter:drop-shadow(0 20px 20px rgba(70,48,26,.28))}
+.l-bao{left:0;top:18%;width:72%;transform:rotate(-7deg)}
+.l-al{right:4%;bottom:6%;width:48%}
+.l-maki{left:6%;top:30%;width:88%;transform:rotate(-8deg)}
+.l-mochi{left:14%;top:14%;width:72%;transform:rotate(-6deg)}
+.grupo{display:flex;align-items:baseline;gap:12px;margin:28px 0 4px}
+.grupo:first-child{margin-top:0}
+.g-k{font-size:13px;color:var(--bermellon)}
+.filas{border-top:1px solid rgba(20,20,20,.14)}
+.fila{display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:center;padding:20px 0;border-bottom:1px solid rgba(20,20,20,.14)}
+.f-txt{display:flex;flex-direction:column;gap:6px}
+.f-n{font-size:26px}
+.f-k{font-size:13px;color:var(--bermellon);letter-spacing:.08em;margin-left:6px}
+.f-d{font-size:14px;color:var(--texto)}
+.f-pie{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+/* bebidas */
+.beb-cap{display:grid;gap:8px 64px}
+.beb-foto{display:grid;place-items:center;margin-bottom:20px}
+.beb-foto img{width:min(100%,520px);filter:drop-shadow(0 20px 20px rgba(70,48,26,.26))}
+.bebs{border-top:1px solid rgba(20,20,20,.14)}
+.beb{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;border-bottom:1px solid rgba(20,20,20,.14)}
+.beb>div{display:flex;flex-direction:column}
+.b-n{font-size:22px}
+.b-nota{font-size:13px;color:var(--texto)}
+.puntos{flex:1;border-bottom:1px dotted rgba(20,20,20,.3);min-width:12px}
+.beb .precio{font-size:20px}
+.mas{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--sumi)!important;font-size:20px;transition:background-color .3s,color .3s}
+.mas:hover{background:var(--sumi)!important;color:var(--hueso)}
+/* pie */
+.nota{padding:48px 0 120px;border-top:1px solid rgba(20,20,20,.12);color:var(--texto);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+.barra{position:sticky;bottom:12px;z-index:6;margin:0 12px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--sumi);color:var(--hueso);border-radius:999px;padding:8px 8px 8px 22px;box-shadow:0 18px 40px rgba(20,20,20,.25);font-size:14px}
+.barra b{font-weight:400}
+.k .btn-hueso{background:var(--hueso);color:var(--sumi);border-color:var(--hueso)!important}
+.k .btn-hueso:hover{background:transparent!important;color:var(--hueso);}
+.k button:focus-visible,.k a:focus-visible{outline:2px solid var(--violeta);outline-offset:3px}
+@media (min-width:700px){
+ .platos{grid-template-columns:repeat(3,minmax(0,1fr));gap:64px 36px}
+ .p-pie{flex-direction:row;align-items:center;justify-content:space-between}
+}
+@media (min-width:1000px){
+ .lista-cap{grid-template-columns:.8fr 1.2fr;gap:72px;align-items:start}
+ .l-arte{position:sticky;top:160px}
+ .beb-cap{grid-template-columns:1fr 1fr}
+ .beb-foto{grid-column:1/-1}
+ .barra{display:none}
+ .cap-cab{grid-template-columns:auto auto 1fr;align-items:end}
+ .cap-cab .sello{grid-row:auto;margin:0 0 14px}
+ .cap-d{grid-column:3;justify-self:end;text-align:right;max-width:420px;padding-bottom:12px}
+ .picante{grid-column:1/-1;justify-content:flex-end}
+ .picante .ceja{width:auto}
+}
+@media (max-width:520px){ .cab-link{display:none} .ceja{letter-spacing:.24em} .fila{grid-template-columns:1fr} .f-pie{flex-direction:row;justify-content:space-between;align-items:center} }
+@media (prefers-reduced-motion: reduce){ .k *{transition:none!important} }
 </style>
 </head>
 <body>
-<div style="width: 100%; font-family: 'Poppins', sans-serif; color: #161616; background: #FFFFFF">
-
-  <header style="border-bottom: 1px solid #ECE8E1">
-    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
-      <a href="#" style="text-decoration: none; display: flex; flex-direction: column"><span style="font-family: 'Josefin Sans', sans-serif; font-size: 18px; letter-spacing: 0.3em">KAONASHI</span><span style="font-family: 'Josefin Sans', sans-serif; font-size: 10px; letter-spacing: 0.45em">ERES LO QUE COMES</span></a>
-      <div style="display: flex; gap: 10px; align-items: center">
-        <a href="#" aria-label="Iniciar sesión" style="width: 46px; height: 46px; border-radius: 999px; border: 1px solid #DDD8CF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
-        <a href="#" style="display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; background: #161616; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Tu pedido · 0</a>
-      </div>
-    </div>
-  </header>
-
-  <nav aria-label="Capítulos de la carta" style="position: sticky; top: 0; z-index: 2; background: #FFFFFF; border-bottom: 1px solid #ECE8E1">
-    <div class="chips" style="max-width: 1240px; margin: 0 auto; padding: 12px 24px">
-      <a href="#entradas" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #D9661A">前菜</span>entradas</a>
-      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #2F6FC4">共の儀</span>rituales</a>
-      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #2E8F4D">寿司</span>sushi</a>
-      <a href="#ramen" aria-current="true" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #161616; color: #FFFFFF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif">拉麺</span>ramen</a>
-      <a href="#especiales" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #7A45B8">特別</span>especiales</a>
-      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #C93F75">餅</span>mochis</a>
-      <a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDD8CF; text-decoration: none"><span style="font-family: 'Zen Maru Gothic', sans-serif; color: #2F6FC4">飲み物</span>bebidas</a>
-    </div>
-  </nav>
-
-  <main style="max-width: 1240px; margin: 0 auto; padding: 48px 24px 96px; display: flex; flex-direction: column; gap: 88px">
-
-    <section id="ramen" style="display: flex; flex-direction: column; gap: 28px">
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
-        <span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 44px; color: #D23A2E">拉麺</span>
-        <h2 style="margin: 0; font-weight: 300; font-size: clamp(36px, 5vw, 56px); line-height: 1">ramen</h2>
-        <p style="margin: 6px 0 0; font-size: 15px; line-height: 1.6; max-width: 560px">Todos con caldo tonkotsu-miso, fideos artesanales, shiitake, naruto, alga nori, nitamago y vegetales. Eliges el picante.</p>
-      </div>
-      <div class="rejilla">
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/kodama.webp" alt="Ramen Kodama" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">kodama</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · desde $30.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #D23A2E">拉麺</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">mononoke</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $37.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #D23A2E">拉麺</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">chihiro</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $37.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/ramen-kaonashi.webp" alt="Ramen Kaonashi" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">kaonashi</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $40.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="position: relative; aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><span style="position: absolute; top: 14px; left: 14px; font-size: 12px; font-weight: 600; color: #FFFFFF; background: #D23A2E; border-radius: 999px; padding: 4px 12px">nuevo</span><img src="imagenes/porco-pagot.webp" alt="Ramen Porco Pagot" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">porco pagot</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $41.900</span></a>
-      </div>
-    </section>
-
-    <section id="entradas" style="display: flex; flex-direction: column; gap: 28px">
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
-        <span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 44px; color: #D9661A">前菜</span>
-        <h2 style="margin: 0; font-weight: 300; font-size: clamp(36px, 5vw, 56px); line-height: 1">entradas</h2>
-      </div>
-      <div class="rejilla">
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/gyozas.webp" alt="Gyozas Nausicaä" style="width: 88%; height: 88%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">gyozas nausicaä</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $20.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #D9661A">前菜</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">rabas fujimoto</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $22.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/alitas.webp" alt="Alitas Howl" style="width: 78%; height: 78%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">alitas howl</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · desde $20.900</span></a>
-      </div>
-    </section>
-
-    <section id="especiales" style="display: flex; flex-direction: column; gap: 28px">
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
-        <span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 44px; color: #7A45B8">特別</span>
-        <h2 style="margin: 0; font-weight: 300; font-size: clamp(36px, 5vw, 56px); line-height: 1">especiales</h2>
-      </div>
-      <div class="rejilla">
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/arroz.webp" alt="Arroz Porco Rosso" style="width: 82%; height: 82%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">arroz porco rosso</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $40.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><img src="imagenes/bao.webp" alt="Totoro Bao" style="width: 88%; height: 88%; object-fit: contain"></div><span style="font-weight: 300; font-size: 24px; text-align: center">totoro bao</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Elegir · $22.900</span></a>
-        <a class="plato" href="#" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none"><div class="foto" style="aspect-ratio: 1 / 1; border-radius: 22px; overflow: clip; display: flex; align-items: center; justify-content: center"><div style="width: 64%; aspect-ratio: 1 / 1; border-radius: 50%; background: #FFFFFF; box-shadow: 0 10px 30px rgba(22,22,22,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span style="font-family: 'Zen Maru Gothic', sans-serif; font-size: 56px; line-height: 1.1; color: #7A45B8">特別</span><span style="font-size: 13px">foto en camino</span></div></div><span style="font-weight: 300; font-size: 24px; text-align: center">kimchi artesanal</span><span style="align-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #161616; font-size: 15px">Agregar · $4.900</span></a>
-      </div>
-    </section>
-  </main>
+<div class="k">
+<header class="cab"><a class="logo" href="#">KAONASHI</a><div class="cab-der"><a class="cab-link" href="#">Mi cuenta</a><a class="btn btn-tinta" href="#">Tu pedido · 1</a></div></header>
+<nav class="navc" aria-label="Capítulos de la carta"><div class="nav-in"><a href="#c1" class="activo" aria-current="true"><span class="kanji">前菜</span>entradas</a><a href="#c2"><span class="kanji">共の儀</span>rituales</a><a href="#c3"><span class="kanji">寿司</span>sushi</a><a href="#c4"><span class="kanji">拉麺</span>ramen</a><a href="#c5"><span class="kanji">特別</span>especiales</a><a href="#c6"><span class="kanji">餅</span>mochis</a><a href="#c7"><span class="kanji">飲み物</span>bebidas</a></div></nav>
+<main class="cont">
+<section class="intro"><span class="ceja">la carta · menú 2026-I</span><h1 class="disp intro-h">nuestra carta</h1>
+<p>Cocina japonesa familiar. Cada plato se prepara al momento: sabemos que no somos los más rápidos, pero lo que nos importa es entregarte lo mejor.</p></section>
+<section id="c1" class="cap"><header class="cap-cab"><span class="sello">前菜</span><div class="cap-tit"><span class="ceja">capítulo 01</span><h2 class="disp cap-n">entradas</h2></div><p class="cap-d">Para abrir la mesa.</p></header>
+<div class="platos">
+<article class="plato"><div class="p-foto"><img src="imagenes/gyozas.webp" alt="gyozas nausicaä"></div><div class="p-txt"><h3 class="disp p-n">gyozas nausicaä</h3><span class="kanji p-k">餃子</span><p class="p-d">(5 u) Empanaditas japonesas doradas al sartén, rellenas de cerdo, camarones y especias.</p><div class="p-pie"><span class="disp precio">$20.900</span><button class="btn" aria-label="Agregar gyozas nausicaä">Agregar</button></div></div></article>
+<article class="plato"><div class="p-foto p-vacio" role="img" aria-label="rabas fujimoto: foto en camino"><img src="imagenes/enso-tinta.webp" alt=""><span class="kanji v-k">前菜</span><span class="v-t">foto en camino</span></div><div class="p-txt"><h3 class="disp p-n">rabas fujimoto</h3><span class="kanji p-k">藤本のイカフライ</span><p class="p-d">(5 u) Anillos de calamar y (5 u) camarones rebozados, crujientes y ligeros.</p><div class="p-pie"><span class="disp precio">$22.900</span><button class="btn" aria-label="Agregar rabas fujimoto">Agregar</button></div></div></article>
+<article class="plato"><div class="p-foto"><img src="imagenes/alitas.webp" alt="alitas howl"></div><div class="p-txt"><h3 class="disp p-n">alitas howl</h3><span class="kanji p-k">手羽先</span><p class="p-d">Alitas en salsa agridulce artesanal, con papas rústicas doradas.</p><span class="p-meta">8 u $20.900 · 16 u $39.900</span><div class="p-pie"><span class="disp precio"><small>desde</small> $20.900</span><button class="btn" aria-label="Elegir alitas howl">Elegir</button></div></div></article>
+</div></section><section id="c2" class="cap"><header class="cap-cab"><span class="sello">共の儀</span><div class="cap-tit"><span class="ceja">capítulo 02</span><h2 class="disp cap-n">rituales</h2></div><p class="cap-d">Combos para compartir, de una a cuatro personas.</p></header>
+<div class="lista-cap"><div class="l-arte" aria-hidden="true"><span class="l-disco"></span><img class="l-bao" src="imagenes/bao.webp" alt=""><img class="l-al" src="imagenes/alitas.webp" alt=""></div>
+<div class="l-col">
+<div class="grupo"><span class="ceja">para 1</span><span class="kanji g-k">一名様</span></div><ul class="filas">
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">sushi &amp; gyozas</h3><p class="f-d">Un calcifer o boh maki, mitad tempura y mitad clásico; gyozas nausicaä y una limonada natural.</p></div><div class="f-pie"><span class="disp precio">$59.800</span><button class="btn" aria-label="Elegir sushi &amp; gyozas">Elegir</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">mononoke &amp; rabas fujimoto</h3><p class="f-d">Un ramen mononoke, una porción de rabas fujimoto y una limonada natural.</p></div><div class="f-pie"><span class="disp precio">$63.800</span><button class="btn" aria-label="Elegir mononoke &amp; rabas fujimoto">Elegir</button></div></li>
+</ul><div class="grupo"><span class="ceja">para 2</span><span class="kanji g-k">二名様</span></div><ul class="filas">
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">porco rosso &amp; alitas howl</h3><p class="f-d">Una caja de arroz porco rosso, alitas howl (8 u) con papas rústicas y dos limonadas naturales.</p></div><div class="f-pie"><span class="disp precio">$68.800</span><button class="btn" aria-label="Agregar porco rosso &amp; alitas howl">Agregar</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">totoro bao &amp; alitas howl</h3><p class="f-d">Dos totoro bao de pollo o cerdo, alitas howl (8 u) con papas, dos mochis y dos limonadas naturales.</p></div><div class="f-pie"><span class="disp precio">$85.700</span><button class="btn" aria-label="Elegir totoro bao &amp; alitas howl">Elegir</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">sushi &amp; kodama</h3><p class="f-d">Un calcifer o boh maki, mitad tempura y mitad clásico; dos ramen kodama y dos limonadas naturales.</p></div><div class="f-pie"><span class="disp precio">$104.700</span><button class="btn" aria-label="Elegir sushi &amp; kodama">Elegir</button></div></li>
+</ul><div class="grupo"><span class="ceja">para 4</span><span class="kanji g-k">四名様</span></div><ul class="filas">
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">banquete porco rosso</h3><p class="f-d">Arroz porco rosso, alitas howl (16 u), rabas fujimoto, mochis (4 u) y cuatro limonadas naturales.</p></div><div class="f-pie"><span class="disp precio">$138.600</span><button class="btn" aria-label="Elegir banquete porco rosso">Elegir</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">ritual kodama</h3><p class="f-d">Rabas fujimoto, gyozas nausicaä, cuatro ramen kodama, mochis (4 u) y cuatro limonadas naturales.</p></div><div class="f-pie"><span class="disp precio">$202.300</span><button class="btn" aria-label="Elegir ritual kodama">Elegir</button></div></li>
+</ul></div></div></section><section id="c3" class="cap"><header class="cap-cab"><span class="sello">寿司</span><div class="cap-tit"><span class="ceja">capítulo 03</span><h2 class="disp cap-n">sushi</h2></div><p class="cap-d">Rollos de 10 piezas, clásicos o en tempura: un rebozado frío, ligero y crujiente.</p></header>
+<div class="lista-cap"><div class="l-arte l-solo" aria-hidden="true"><span class="l-disco"></span><img class="l-maki" src="imagenes/maki.webp" alt=""></div>
+<div class="l-col"><ul class="filas">
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">calcifer maki <span class="kanji f-k">カルシファー巻き</span></h3><p class="f-d">Camarones, mango, queso crema y rúcula, envueltos con palmito de cangrejo.</p><span class="p-meta">clásico $30.900 · tempura $35.900</span></div><div class="f-pie"><span class="disp precio"><small>desde</small> $30.900</span><button class="btn" aria-label="Elegir calcifer maki">Elegir</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">boh maki <span class="kanji f-k">ボー巻き</span></h3><p class="f-d">Camarones, palmito de cangrejo, aguacate y pepino, con un toque de mayonesa japonesa.</p><span class="p-meta">clásico $30.900 · tempura $35.900</span></div><div class="f-pie"><span class="disp precio"><small>desde</small> $30.900</span><button class="btn" aria-label="Elegir boh maki">Elegir</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">nabo maki <span class="kanji f-k">ナボ巻き</span></h3><p class="f-d">Salmón fresco, aguacate, pimentón, rúcula y queso crema.</p><span class="p-meta">clásico $33.500 · tempura $38.500</span></div><div class="f-pie"><span class="disp precio"><small>desde</small> $33.500</span><button class="btn" aria-label="Elegir nabo maki">Elegir</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">haku maki</h3><p class="f-d">Filete de atún, palmitos con queso azul, aguacate y albahaca.</p><span class="p-meta">clásico $33.500 · tempura $38.500</span></div><div class="f-pie"><span class="disp precio"><small>desde</small> $33.500</span><button class="btn" aria-label="Elegir haku maki">Elegir</button></div></li>
+</ul></div></div></section><section id="c4" class="cap"><header class="cap-cab"><span class="sello">拉麺</span><div class="cap-tit"><span class="ceja">capítulo 04</span><h2 class="disp cap-n">ramen</h2></div><p class="cap-d">Todos llevan caldo tonkotsu-miso, fideos artesanales, shiitake, naruto, alga nori, nitamago y vegetales.</p><div class="picante" aria-label="Niveles de picante"><span class="ceja">elige el picante de tu caldo</span><span class="niv"><i></i>bajo</span><span class="niv"><i></i><i></i>medio</span><span class="niv"><i></i><i></i><i></i>alto</span></div></header>
+<div class="platos">
+<article class="plato"><div class="p-foto"><img src="imagenes/kodama.webp" alt="kodama"></div><div class="p-txt"><h3 class="disp p-n">kodama</h3><span class="kanji p-k">木霊</span><p class="p-d">Tonkotsu-miso profundo y reconfortante, con la proteína grillada que elijas.</p><span class="p-meta">cerdo o pollo $30.900 · res $32.900</span><div class="p-pie"><span class="disp precio"><small>desde</small> $30.900</span><button class="btn" aria-label="Elegir kodama">Elegir</button></div></div></article>
+<article class="plato"><div class="p-foto p-vacio" role="img" aria-label="mononoke: foto en camino"><img src="imagenes/enso-tinta.webp" alt=""><span class="kanji v-k">拉麺</span><span class="v-t">foto en camino</span></div><div class="p-txt"><h3 class="disp p-n">mononoke</h3><span class="kanji p-k">物の怪</span><p class="p-d">Res, cerdo y pollo grillados. Intenso y lleno de carácter.</p><div class="p-pie"><span class="disp precio">$37.900</span><button class="btn" aria-label="Agregar mononoke">Agregar</button></div></div></article>
+<article class="plato"><div class="p-foto"><img src="imagenes/ramen-kaonashi.webp" alt="kaonashi"></div><div class="p-txt"><h3 class="disp p-n">kaonashi</h3><span class="kanji p-k">カオナシ</span><p class="p-d">Cerdo, pollo, camarones y rabas tempura. Completo y lleno de matices.</p><div class="p-pie"><span class="disp precio">$40.900</span><div class="paso" role="group" aria-label="Cantidad de kaonashi"><button aria-label="Quitar uno">−</button><span>1</span><button aria-label="Agregar otro">+</button></div></div></div></article>
+<article class="plato"><div class="p-foto p-vacio" role="img" aria-label="chihiro: foto en camino"><img src="imagenes/enso-tinta.webp" alt=""><span class="kanji v-k">拉麺</span><span class="v-t">foto en camino</span></div><div class="p-txt"><h3 class="disp p-n">chihiro</h3><span class="kanji p-k">荻野千尋</span><p class="p-d">Camarones y rabas tempura, con notas marinas. Suave y envolvente.</p><div class="p-pie"><span class="disp precio">$37.900</span><button class="btn" aria-label="Agregar chihiro">Agregar</button></div></div></article>
+<article class="plato"><div class="p-foto"><img src="imagenes/porco-pagot.webp" alt="porco pagot"></div><div class="p-txt"><span class="ceja nuevo">nuevo</span><h3 class="disp p-n">porco pagot</h3><p class="p-d">Chashu aburi: cerdo cocido lentamente y dorado al final.</p><div class="p-pie"><span class="disp precio">$41.900</span><button class="btn" aria-label="Agregar porco pagot">Agregar</button></div></div></article>
+</div></section><section id="c5" class="cap"><header class="cap-cab"><span class="sello">特別</span><div class="cap-tit"><span class="ceja">capítulo 05</span><h2 class="disp cap-n">especiales</h2></div><p class="cap-d">Arroz salteado, pan bao al vapor y kimchi hecho en casa.</p></header>
+<div class="platos">
+<article class="plato"><div class="p-foto"><img src="imagenes/arroz.webp" alt="arroz porco rosso"></div><div class="p-txt"><h3 class="disp p-n">arroz porco rosso</h3><span class="kanji p-k">紅の豚</span><p class="p-d">Salteado de camarones, calamar, pollo, cerdo, raíces y huevos de codorniz, con salsa agridulce de mango.</p><div class="p-pie"><span class="disp precio">$40.900</span><button class="btn" aria-label="Agregar arroz porco rosso">Agregar</button></div></div></article>
+<article class="plato"><div class="p-foto"><img src="imagenes/bao.webp" alt="totoro bao"></div><div class="p-txt"><h3 class="disp p-n">totoro bao</h3><span class="kanji p-k">トトロバオ</span><p class="p-d">Pan bao al vapor con milanesa de cerdo o pollo, pepinillos, jalapeños, rúcula, queso crema y salsa especial.</p><div class="p-pie"><span class="disp precio">$22.900</span><button class="btn" aria-label="Elegir totoro bao">Elegir</button></div></div></article>
+<article class="plato"><div class="p-foto p-vacio" role="img" aria-label="kimchi artesanal: foto en camino"><img src="imagenes/enso-tinta.webp" alt=""><span class="kanji v-k">特別</span><span class="v-t">foto en camino</span></div><div class="p-txt"><h3 class="disp p-n">kimchi artesanal</h3><span class="kanji p-k">手作りキムチ</span><p class="p-d">(50 g) Col china fermentada con especias. Intenso y ligeramente picante.</p><div class="p-pie"><span class="disp precio">$4.900</span><button class="btn" aria-label="Agregar kimchi artesanal">Agregar</button></div></div></article>
+</div></section><section id="c6" class="cap"><header class="cap-cab"><span class="sello">餅</span><div class="cap-tit"><span class="ceja">capítulo 06</span><h2 class="disp cap-n">mochis</h2></div><p class="cap-d">Postres de arroz glutinoso y bebidas calientes para cerrar la mesa.</p></header>
+<div class="lista-cap"><div class="l-arte l-solo" aria-hidden="true"><span class="l-disco"></span><img class="l-mochi" src="imagenes/mochis.webp" alt=""></div>
+<div class="l-col"><ul class="filas">
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">mochis <span class="kanji f-k">餅</span></h3><p class="f-d">(4 u) Elige hasta dos rellenos: fresas con crema de chocolate, frutos del bosque con queso crema, cheesecake de mora, arequipe con queso crema, o maracuyá y mango.</p></div><div class="f-pie"><span class="disp precio">$22.900</span><button class="btn" aria-label="Elegir mochis">Elegir</button></div></li>
+</ul><div class="grupo"><span class="ceja">bebidas calientes</span><span class="kanji g-k">ホットドリンク</span></div><ul class="filas">
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">jarrita kaonashi <span class="kanji f-k">共有の一杯</span></h3><p class="f-d">Jarrita para compartir, con cuatro tazas de té de hierbas y frutos o de café.</p></div><div class="f-pie"><span class="disp precio">$12.900</span><button class="btn" aria-label="Elegir jarrita kaonashi">Elegir</button></div></li>
+<li class="fila"><div class="f-txt"><h3 class="disp f-n">café en grano</h3><p class="f-d">(500 g) Granos seleccionados de una finca en Viotá, tostados artesanalmente.</p></div><div class="f-pie"><span class="disp precio">$36.000</span><button class="btn" aria-label="Agregar café en grano">Agregar</button></div></li>
+</ul></div></div></section><section id="c7" class="cap"><header class="cap-cab"><span class="sello">飲み物</span><div class="cap-tit"><span class="ceja">capítulo 07</span><h2 class="disp cap-n">bebidas</h2></div><p class="cap-d">Limonadas, jugos naturales, sodas y cervezas.</p></header>
+<div class="beb-cap"><div class="beb-foto" aria-hidden="true"><img src="imagenes/bebidas.webp" alt=""></div>
+<ul class="bebs"><li class="beb"><div><span class="disp b-n">limonada natural</span></div><span class="puntos"></span><span class="disp precio">$6.400</span><button class="mas" aria-label="Agregar limonada natural">+</button></li><li class="beb"><div><span class="disp b-n">limonada de coco</span></div><span class="puntos"></span><span class="disp precio">$7.400</span><button class="mas" aria-label="Agregar limonada de coco">+</button></li><li class="beb"><div><span class="disp b-n">limonada con hierbabuena</span></div><span class="puntos"></span><span class="disp precio">$7.400</span><button class="mas" aria-label="Agregar limonada con hierbabuena">+</button></li><li class="beb"><div><span class="disp b-n">limonada cerezada</span></div><span class="puntos"></span><span class="disp precio">$8.900</span><button class="mas" aria-label="Agregar limonada cerezada">+</button></li><li class="beb"><div><span class="disp b-n">jugo natural en agua</span></div><span class="puntos"></span><span class="disp precio">$8.400</span><button class="mas" aria-label="Agregar jugo natural en agua">+</button></li><li class="beb"><div><span class="disp b-n">jugo natural en leche</span></div><span class="puntos"></span><span class="disp precio">$9.400</span><button class="mas" aria-label="Agregar jugo natural en leche">+</button></li><li class="beb"><div><span class="disp b-n">sodas arrietty</span><span class="b-nota">con perlas moleculares: kiwi y feijoa, mango y maracuyá, o mora y fresa</span></div><span class="puntos"></span><span class="disp precio">$14.900</span><button class="mas" aria-label="Agregar sodas arrietty">+</button></li></ul><ul class="bebs"><li class="beb"><div><span class="disp b-n">cerveza corona</span></div><span class="puntos"></span><span class="disp precio">$10.000</span><button class="mas" aria-label="Agregar cerveza corona">+</button></li><li class="beb"><div><span class="disp b-n">cerveza tsingtao</span></div><span class="puntos"></span><span class="disp precio">$15.000</span><button class="mas" aria-label="Agregar cerveza tsingtao">+</button></li><li class="beb"><div><span class="disp b-n">coca cola 400 ml</span></div><span class="puntos"></span><span class="disp precio">$5.000</span><button class="mas" aria-label="Agregar coca cola 400 ml">+</button></li><li class="beb"><div><span class="disp b-n">té hatsu</span></div><span class="puntos"></span><span class="disp precio">$7.500</span><button class="mas" aria-label="Agregar té hatsu">+</button></li><li class="beb"><div><span class="disp b-n">soda hatsu</span></div><span class="puntos"></span><span class="disp precio">$5.000</span><button class="mas" aria-label="Agregar soda hatsu">+</button></li><li class="beb"><div><span class="disp b-n">agua con gas</span></div><span class="puntos"></span><span class="disp precio">$3.500</span><button class="mas" aria-label="Agregar agua con gas">+</button></li><li class="beb"><div><span class="disp b-n">agua natural</span></div><span class="puntos"></span><span class="disp precio">$3.000</span><button class="mas" aria-label="Agregar agua natural">+</button></li></ul></div></section>
+<footer class="nota"><span>Los pagos con tarjeta requieren un ajuste del 4 %.</span><span>Dg. 61 Sur # 68A-03 Sur, Bogotá · 319 397 8815</span></footer>
+</main>
+<div class="barra"><span><b>1 plato</b> · $40.900</span><a class="btn btn-hueso" href="#">Ver pedido</a></div>
 </div>
 </body>
 </html>

@@ -110,7 +110,7 @@ function dish(d: DishSpec): MenuItem {
   };
 }
 
-// Real dish photos (public/images/menu). Dishes without one show a plain sheet with their name (FotoPlato).
+// Real dish photos (public/images/menu). The Ensō menu shows the cut-outs of lib/imagenesCarta.ts instead.
 export const DISH_PHOTOS: Record<string, string> = {
   dish_gyozas_nausicaa: '/images/menu/gyozas-nausicaa.webp',
   dish_alitas_howl: '/images/menu/alitas-howl.webp',

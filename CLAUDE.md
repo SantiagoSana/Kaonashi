@@ -73,7 +73,7 @@ docs/                    DEPLOY_VERCEL, AUTH_FLOWS, BTL_PLAYBOOK, PENTEST_CHECKL
 npm install --legacy-peer-deps   # OBLIGATORIO el flag: conflicto de peers Vite 8 / esbuild
 npm run dev                      # http://localhost:3000, sin configurar nada (PGlite + datos demo)
 npm run typecheck                # tsc --noEmit: debe quedar en 0 errores
-npm test                         # 14 pruebas (precios, QR, CSV, i18n, seguridad, Postgres)
+npm test                         # node:test; de a 4 archivos (cada uno abre su propio Postgres en memoria, hasta ~1 GB). No subir el límite: sin él la suite pide ~12 GB
 npm run verify                   # circuito BTL completo en una base temporal en memoria (perfil kaonashi, crea y descarta sus datos)
 npx tsx scripts/security-smoke-test.ts   # fuerza bruta, permisos, QR alterado, exportaciones
 npm run build:vercel             # genera .vercel/output
@@ -134,9 +134,9 @@ Google OAuth: el dominio de Vercel debe estar en *Authorized JavaScript origins*
 
 ## Diseño de interfaz
 
-**La dirección que manda es «Ensō»** (aprobada el 24 dic 2026; reemplaza a «La carta que cobra vida», que sigue solo en las pantallas aún no migradas). Su prototipo está en `docs/referencias/carta-viva/index.html`, con `LEEME.md` e imágenes. **`DESIGN.md` (en la raíz) manda en todo lo visual:** paleta, tipografía, componentes, movimiento, accesibilidad y panel. Si `DESIGN.md` y el prototipo no coinciden, manda el prototipo. Si una skill o un componente externo los contradice, ganan ellos.
+**La dirección que manda es «Ensō»** (aprobada el 24 dic 2026; reemplaza a «La carta que cobra vida», que sigue solo en las pantallas aún no migradas). Su prototipo está en `docs/referencias/carta-viva/` (`index.html`, la portada; `carta.html`, `/menu`), con `LEEME.md` e imágenes. **`DESIGN.md` (en la raíz) manda en todo lo visual:** paleta, tipografía, componentes, movimiento, accesibilidad y panel. Si `DESIGN.md` y el prototipo no coinciden, manda el prototipo. Si una skill o un componente externo los contradice, ganan ellos.
 
-- Tokens Ensō y portada: `src/styles/enso.css`. Tokens anteriores (aún en /menu, quiz y pedido): `src/styles/carta-viva.css`. Recetas y componentes: `src/components/carta-viva/`. Detalle, contrastes e historia: `docs/DISENO.md`.
+- Tokens Ensō y portada: `src/styles/enso.css`; `/menu`: `src/styles/enso-menu.css`. Tokens anteriores (aún en quiz y pedido): `src/styles/carta-viva.css`. Recetas y componentes: `src/components/carta-viva/`. Detalle, contrastes e historia: `docs/DISENO.md`.
 - Para cambiar una regla visual, primero se actualiza `DESIGN.md` (con aprobación) y después el código.
 - **«Linterna» (oscuro) está descartado.** No se usa en pantallas nuevas; `styles/linterna.css` y `components/linterna.tsx` se borran cuando la última pantalla haya migrado. Las ramas `diseno-kaonashi`, `interactivo-kaonashi` e `inmersivo-kaonashi` quedan como archivo: no se borran ni se cierran.
 
