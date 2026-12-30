@@ -1,0 +1,40 @@
+/*
+ * «Ensō» · Order tracking (/order/…). Source of truth: DESIGN.md. Shares the header, bill and buttons of the order
+ * sheet and payment. The ensō closes as the order advances; it is the only thing that moves.
+ */
+html:has(.en-seg) { color-scheme: light; }
+.en-s-hoja { display: grid; gap: 40px; max-width: 1040px; padding-top: clamp(32px, 5vw, 64px); padding-bottom: 72px; }
+.en-s-estado { display: grid; justify-items: center; gap: 24px; text-align: center; }
+.en-ped .en-s-h1 { font-size: clamp(40px, 6vw, 64px); font-weight: 300; }
+.en-s-num { font-variant-numeric: lining-nums tabular-nums; color: var(--color-texto-washi); }
+.en-s-aro { position: relative; display: grid; place-items: center; width: min(300px, 78vw); aspect-ratio: 1; }
+.en-s-aro img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.en-s-aro .en-s-fondo { opacity: 0.12; }
+.en-s-aro .en-s-tinta {
+  --en-a: calc(var(--avance) * 350deg);
+  -webkit-mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+  mask-image: conic-gradient(from 32deg, #000 var(--en-a), transparent calc(var(--en-a) + 10deg));
+}
+.en-s-aro p { position: relative; max-width: 62%; font-size: clamp(28px, 8vw, 34px); }
+.en-s-etapas { width: 100%; }
+.en-s-etapas li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--m-linea); font-size: 15px; color: var(--color-texto-washi); }
+.en-s-etapas li:first-child { border-top: 1px solid var(--m-linea); }
+.en-s-etapas li[aria-current] { color: var(--color-sumi); font-weight: 400; }
+.en-s-etapas li > span:last-child { display: inline-flex; align-items: center; font-size: 14px; }
+.en-s-etapas li[aria-current] > span:last-child { color: var(--m-bermellon); }
+.en-s-aviso { display: grid; gap: 14px; justify-items: start; padding: 24px 0; border-block: 1px solid var(--color-oro); }
+.en-s-aviso .en-disp { font-size: 30px; }
+.en-s-avisos { width: 100%; }
+.en-s-avisos li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; color: var(--color-texto-washi); }
+.en-s-avisos li.en-s-dado { color: var(--color-sumi); font-weight: 400; }
+.en-s-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; width: 100%; }
+.en-s-pin { font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
+.en-s-nota { white-space: pre-line; overflow-wrap: anywhere; }
+.en-s-nota strong { display: block; font-size: 14px; font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .en-s-aro .en-s-tinta { transition: --en-a 0.5s var(--ease-enso); }
+}
+@media (min-width: 1024px) {
+  .en-s-hoja { grid-template-columns: minmax(0, 1fr) 400px; gap: 40px 72px; align-items: start; }
+  .en-s-hoja > .en-p-resumen { position: static; max-height: none; }
+}
