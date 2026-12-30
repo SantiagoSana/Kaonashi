@@ -4,6 +4,7 @@
 @import "./styles/enso.css";
 @import "./styles/enso-menu.css";
 @import "./styles/enso-pedido.css";
+@import "./styles/enso-seguimiento.css";
 
 @layer base {
   /* Legacy theme (Aburaya). Screens move to the Linterna tokens in styles/linterna.css one by one; see docs/DISENO.md. */
