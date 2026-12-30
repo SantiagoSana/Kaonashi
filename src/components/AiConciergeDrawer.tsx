@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
 import { useCocina, useSitio } from './SitioCliente';
+import { esEnso } from '../lib/rutasEnso';
 import { MenuItem } from '../lib/types';
 import { Sparkles, Send, X, Plus, Check } from 'lucide-react';
 import { botonIcono, campo, hoja, opcion, useDialogo } from './linterna';
@@ -18,9 +19,9 @@ interface ChatMessage {
 export const AiConciergeDrawer: React.FC = () => {
   const { locale, t, addToCart } = useApp();
   const { barraPedido } = useSitio();
-  // «Ensō» screens (home and menu): ink pill, and only its icon on phones so it covers less of the page.
+  // «Ensō» screens: ink pill, and only its icon on phones so it covers less of the page.
   const [ubicacion] = useLocation();
-  const enso = ubicacion === '/' || ubicacion === '/menu';
+  const enso = esEnso(ubicacion);
   // With the kitchen closed the suggestions stay, without the button to order them.
   const cerrada = useCocina()?.kitchenOpen === false;
   const [isOpen, setIsOpen] = useState(false);

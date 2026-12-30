@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatCop } from '../lib/useRestaurantStatus';
-import { botonPrincipal, botonSecundario, chip, Mensaje } from '../components/linterna';
+import { CabeceraEnso } from '../components/enso/CabeceraEnso';
 
 /**
  * Development only: stands in for Wompi's checkout. The server accepts these decisions only when the simulated
@@ -23,26 +23,33 @@ export const SimulatedCheckout: React.FC = () => {
     window.location.href = d.back || '/';
   };
   return (
-    <div className="max-w-sm mx-auto px-margen pt-seccion pb-seccion space-y-5 text-center">
-      <p className={chip}>{t('sim.badge')}</p>
-      <h1 className="font-titulo font-semibold text-titulo">{t('sim.title')}</h1>
+    <div className="enso en-washi en-ped en-pago">
+      <CabeceraEnso />
+      <div className="en-p-sim">
+      <p className="en-ceja en-ceja-info">{t('sim.badge')}</p>
+      <h1 className="en-disp">{t('sim.title')}</h1>
       <p>{t('sim.explain')}</p>
-      <p className="text-seccion font-bold tabular-nums">{formatCop(amount / 100)}</p>
-      <p className="text-nota break-all" translate="no">
+      <p className="en-m-precio">{formatCop(amount / 100)}</p>
+      <p className="en-p-nota break-all" translate="no">
         {q.get('ref')}
       </p>
       <div className="flex flex-col gap-3">
-        <button type="button" disabled={busy} onClick={() => decide('APPROVED', 'CARD')} className={botonPrincipal}>
+        <button type="button" disabled={busy} onClick={() => decide('APPROVED', 'CARD')} className="en-btn en-btn-tinta">
           {t('sim.approveCard')}
         </button>
-        <button type="button" disabled={busy} onClick={() => decide('APPROVED', 'NEQUI')} className={botonSecundario}>
+        <button type="button" disabled={busy} onClick={() => decide('APPROVED', 'NEQUI')} className="en-btn">
           {t('sim.approveNequi')}
         </button>
-        <button type="button" disabled={busy} onClick={() => decide('DECLINED')} className={botonSecundario}>
+        <button type="button" disabled={busy} onClick={() => decide('DECLINED')} className="en-btn">
           {t('sim.decline')}
         </button>
       </div>
-      {error && <Mensaje tipo="error">{error}</Mensaje>}
+      {error && (
+        <p role="alert" className="en-p-error">
+          {error}
+        </p>
+      )}
+      </div>
     </div>
   );
 };

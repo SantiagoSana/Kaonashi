@@ -6,10 +6,10 @@ import { Price } from '../components/Price';
 import { OrderType } from '../lib/types';
 import { computePricing } from '../lib/pricing';
 import { cardAdjustmentMinor } from '../lib/business';
-import { Utensils, ShoppingBag, Truck, CreditCard, Banknote, CheckCircle2, QrCode, Landmark, LocateFixed, Globe, ArrowRight } from 'lucide-react';
+import { Banknote, Check, CircleAlert, CreditCard, Globe, Landmark, LocateFixed, QrCode, ShoppingBag, Truck, Utensils } from 'lucide-react';
 import { useCocina } from '../components/SitioCliente';
-import { CocinaDescansa } from '../components/CocinaDescansa';
-import { botonPrincipal, botonSecundario, campo, etiqueta, hoja, EncabezadoPagina, Mensaje } from '../components/linterna';
+import { CabeceraEnso } from '../components/enso/CabeceraEnso';
+import { ENSO } from '../lib/imagenesCarta';
 
 type WebPayment = 'cash' | 'card' | 'qr' | 'transfer' | 'online';
 interface Quote { mode: 'own' | 'uber'; distanceM: number; feeMinor: number; cashAllowed: boolean }
@@ -21,6 +21,8 @@ const KNOWN_ERRORS = [
 export const Checkout: React.FC = () => {
   const [, setLocation] = useLocation();
   const { cart, clearCart, activeCoupon, activeBranch, t, locale } = useApp();
+  // Arriving from halfway down the menu: start at the first step, not at the inherited scroll position.
+  React.useEffect(() => window.scrollTo({ top: 0, behavior: 'instant' }), []);
 
   const [orderType, setOrderType] = useState<OrderType>('dine_in');
   const [tableNumber, setTableNumber] = useState('');
@@ -58,12 +60,15 @@ export const Checkout: React.FC = () => {
 
   if (cart.length === 0 && !orderSuccess) {
     return (
-      <div className="max-w-md mx-auto py-seccion px-margen text-center space-y-5">
-        <ShoppingBag size={40} className="mx-auto" aria-hidden="true" />
-        <h1 className="font-titulo font-semibold text-seccion text-balance">{t('cart.empty')}</h1>
-        <Link href="/menu" className={botonPrincipal}>
-          {t('home.exploreMenu')}
-        </Link>
+      <div className="enso en-washi en-ped en-pago">
+        <CabeceraEnso />
+        <div className="en-p-vacio">
+          <img src={ENSO.tinta.srcPeq} width={ENSO.tinta.w} height={ENSO.tinta.h} alt="" />
+          <h1 className="en-disp">{t('cart.empty')}</h1>
+          <Link href="/menu" className="en-btn en-btn-tinta">
+            {t('home.exploreMenu')}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -157,280 +162,275 @@ export const Checkout: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
+      setSubmitError('generic');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const tituloSeccion = 'font-titulo font-semibold text-plato mb-4';
-  const tarjetaOpcion = (on: boolean) =>
-    `flex items-start gap-3 p-4 min-h-toque rounded-hoja cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-foco has-[:focus-visible]:outline-offset-2 has-[:disabled]:opacity-60 has-[:disabled]:cursor-not-allowed ${
-      on ? 'border-2 border-indicador bg-superficie-alta' : 'border border-borde hover:bg-superficie-alta'
-    }`;
+  const maps = activeBranch.mapsUrl || 'https://maps.app.goo.gl/oWPBRTTv9H7WweCMA';
+  const paso = (n: number, titulo: string) => (
+    <>
+      <legend className="sr-only">{titulo}</legend>
+      <h2 className="en-disp en-p-paso-t" aria-hidden="true">
+        <span>{n}</span> · {titulo}
+      </h2>
+    </>
+  );
+  const error = (texto: string) => (
+    <p role="alert" className="en-p-error">
+      <CircleAlert size={16} aria-hidden="true" />
+      {texto}
+    </p>
+  );
 
   return (
-    <div className="max-w-5xl mx-auto px-margen pt-bloque lg:pt-seccion pb-seccion space-y-bloque">
+    <div className="enso en-washi en-ped en-pago">
+      <CabeceraEnso />
       {orderSuccess && (
-        <div className="fixed inset-0 z-50 bg-fondo/90 backdrop-blur-sm flex items-center justify-center p-margen">
-          <div role="status" className={`${hoja} shadow-hoja max-w-sm w-full p-8 text-center space-y-4`}>
-            <CheckCircle2 size={44} className="mx-auto text-exito" aria-hidden="true" />
-            <h2 className="font-titulo font-semibold text-seccion text-balance">{t('checkout.confirmedTitle')}</h2>
-            <p className="font-bold">{t('order.orderNumber', { number: orderSuccess.orderNumber })}</p>
-            <p>{t('checkout.confirmedHint')}</p>
+        <div className="en-p-listo">
+          <div role="status">
+            <Check size={32} strokeWidth={1.5} aria-hidden="true" />
+            <h2 className="en-disp">{t('checkout.confirmedTitle')}</h2>
+            <p className="en-num-t">{t('order.orderNumber', { number: orderSuccess.orderNumber })}</p>
+            <p className="en-p-nota">{t('checkout.confirmedHint')}</p>
           </div>
         </div>
       )}
 
-      <EncabezadoPagina kanji="お会計" titulo={t('checkout.title')}>
-        <p>{t('checkout.subtitle')}</p>
-      </EncabezadoPagina>
-
-      <CocinaDescansa className="max-w-2xl" />
-
-      <form onSubmit={handleSubmitOrder} className="grid gap-bloque lg:grid-cols-[1fr_22rem] lg:items-start">
-        <div className="space-y-bloque">
-          {/* 1. How the order reaches you */}
-          <fieldset className={`${hoja} p-5 sm:p-6`}>
-            <legend className="sr-only">{t('checkout.orderType')}</legend>
-            <h2 className={tituloSeccion} aria-hidden="true">
-              1 · {t('checkout.orderType')}
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                { id: 'dine_in', label: t('checkout.dineIn'), icon: Utensils },
-                { id: 'takeaway', label: t('checkout.takeaway'), icon: ShoppingBag },
-                { id: 'delivery', label: t('checkout.delivery'), icon: Truck },
-              ].map(({ id, label, icon: Icon }) => {
-                const on = orderType === id;
-                return (
-                  <label key={id} className={`${tarjetaOpcion(on)} items-center`}>
-                    <input type="radio" name="tipo" value={id} checked={on} onChange={() => setOrderType(id as OrderType)} className="sr-only" />
-                    <Icon size={22} aria-hidden="true" />
-                    <span className={on ? 'font-bold' : ''}>{label}</span>
-                  </label>
-                );
-              })}
+      <div className="en-m-cont">
+        <div className="en-p-intro">
+          <h1 className="en-disp en-minus en-p-h1">{t('checkout.title')}</h1>
+          <p>{t('checkout.subtitle')}</p>
+          {cerrada && (
+            <div role="status" className="en-m-descansa">
+              <p className="en-disp">{t('cocina.restingTitle')}</p>
+              <p>{t('cocina.restingBody')}</p>
+              {status?.kitchenNote && <p>{status.kitchenNote}</p>}
+              <a href={maps} target="_blank" rel="noopener" className="en-btn">
+                {t('home.rhythmCta')}
+                <span className="sr-only"> {t('portada.nuevaPestana')}</span>
+              </a>
             </div>
-
-            {orderType === 'dine_in' && (
-              <div className="mt-5 pt-5 border-t border-divisor">
-                <label htmlFor="pago-mesa" className={etiqueta}>
-                  {t('checkout.tableNumber')}
-                </label>
-                <div className="flex flex-wrap gap-3 items-center">
-                  <input
-                    id="pago-mesa"
-                    name="mesa"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={tableNumber}
-                    onChange={(e) => {
-                      setTableNumber(e.target.value);
-                      setIsTableFromQr(false);
-                    }}
-                    className={`${campo} max-w-[8rem] font-bold tabular-nums`}
-                  />
-                  {isTableFromQr && (
-                    <span className="inline-flex items-center gap-1 font-bold text-exito">
-                      <CheckCircle2 size={18} aria-hidden="true" /> {t('checkout.tableDetected', { table: tableNumber })}
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {orderType === 'delivery' && (
-              <div className="mt-5 pt-5 border-t border-divisor space-y-5">
-                <div className="space-y-2">
-                  <button type="button" onClick={askLocation} disabled={locating} className={botonSecundario}>
-                    <LocateFixed size={18} aria-hidden="true" /> {locating ? t('checkout.locating') : t('checkout.shareLocation')}
-                  </button>
-                  <div aria-live="polite">
-                    {quote && (
-                      <p className="bg-superficie-alta rounded-campo p-3">
-                        {quote.mode === 'own'
-                          ? t('checkout.quoteOwn', { m: quote.distanceM.toLocaleString('es-CO') })
-                          : t('checkout.quoteUber', { km: (quote.distanceM / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 }) })}
-                      </p>
-                    )}
-                    {locationError && <Mensaje tipo="error">{locationError}</Mensaje>}
-                  </div>
-                  <p className="text-nota">{t('checkout.locationPrivacy')}</p>
-                </div>
-                <div>
-                  <label htmlFor="pago-direccion" className={etiqueta}>
-                    {t('checkout.deliveryAddress')}
-                  </label>
-                  <input id="pago-direccion" name="direccion" type="text" required autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} className={campo} />
-                </div>
-                <div>
-                  <label htmlFor="pago-indicaciones" className={etiqueta}>
-                    {t('checkout.deliveryInstructions')}
-                  </label>
-                  <input id="pago-indicaciones" name="indicaciones" type="text" autoComplete="off" value={deliveryNotes} onChange={(e) => setDeliveryNotes(e.target.value)} className={campo} />
-                </div>
-                <p className="border-l-2 border-borde pl-3 max-w-[65ch]">
-                  {t('checkout.deliveryPolicy')} {t('checkout.pointNote')}
-                </p>
-                <label className="flex items-start gap-3 cursor-pointer min-h-toque">
-                  <input type="checkbox" name="politica" checked={policyAccepted} onChange={(e) => setPolicyAccepted(e.target.checked)} className="mt-1 size-5 shrink-0 accent-acento foco-linterna" />
-                  <span>
-                    {t('checkout.policyAccept')}{' '}
-                    <Link href="/tiempos-humanos" target="_blank" className="font-bold underline underline-offset-4 foco-linterna">
-                      {t('checkout.policyLink')}
-                    </Link>
-                  </span>
-                </label>
-              </div>
-            )}
-          </fieldset>
-
-          {/* 2. Contact */}
-          <fieldset className={`${hoja} p-5 sm:p-6`}>
-            <legend className="sr-only">{t('checkout.contact')}</legend>
-            <h2 className={tituloSeccion} aria-hidden="true">
-              2 · {t('checkout.contact')}
-            </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="pago-nombre" className={etiqueta}>
-                  {t('checkout.name')}
-                </label>
-                <input id="pago-nombre" name="name" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={campo} />
-              </div>
-              <div>
-                <label htmlFor="pago-telefono" className={etiqueta}>
-                  {t('checkout.phone')}
-                </label>
-                <input id="pago-telefono" name="tel" type="tel" inputMode="tel" required autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={campo} />
-              </div>
-              <div className="sm:col-span-2">
-                <label htmlFor="pago-correo" className={etiqueta}>
-                  {t('checkout.email')}
-                </label>
-                <input id="pago-correo" name="email" type="email" autoComplete="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} className={campo} />
-              </div>
-              <div className="sm:col-span-2">
-                <label htmlFor="pago-nota" className={etiqueta}>
-                  {t('checkout.notes')}
-                </label>
-                <textarea id="pago-nota" name="nota" rows={3} maxLength={300} autoComplete="off" aria-describedby="pago-nota-ayuda" value={customerNote} onChange={(e) => setCustomerNote(e.target.value)} className={campo} />
-                <p id="pago-nota-ayuda" className="mt-1 text-nota">
-                  {t('checkout.notesHint')}
-                </p>
-              </div>
-            </div>
-          </fieldset>
-
-          {/* 3. Payment */}
-          <fieldset className={`${hoja} p-5 sm:p-6`}>
-            <legend className="sr-only">{t('checkout.paymentMethod')}</legend>
-            <h2 className={tituloSeccion} aria-hidden="true">
-              3 · {t('checkout.paymentMethod')}
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {([
-                { id: 'cash', icon: Banknote },
-                { id: 'card', icon: CreditCard },
-                { id: 'qr', icon: QrCode },
-                { id: 'transfer', icon: Landmark },
-                ...(status?.onlinePayments ? [{ id: 'online', icon: Globe }] : []),
-              ] as { id: WebPayment; icon: typeof Banknote }[]).map(({ id, icon: Icon }) => {
-                const disabled = id === 'cash' && isUber;
-                const on = paymentMethod === id;
-                return (
-                  <label key={id} className={tarjetaOpcion(on)}>
-                    <input type="radio" name="pago" value={id} checked={on} disabled={disabled} onChange={() => setPaymentMethod(id)} className="sr-only" />
-                    <Icon size={22} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      <span className="block font-bold">{t(`checkout.pay_${id}`)}</span>
-                      <span className="block text-nota">{t(`checkout.pay_${id}_hint`)}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-            {isUber && <p className="mt-3 font-bold">{t('checkout.cashNotFar')}</p>}
-            <p className="mt-3 text-nota">{t('checkout.paymentPending')}</p>
-          </fieldset>
+          )}
         </div>
 
-        {/* Summary */}
-        <aside aria-labelledby="resumen-titulo" className={`${hoja} p-5 sm:p-6 space-y-4 lg:sticky lg:top-24`}>
-          <h2 id="resumen-titulo" className="font-titulo font-semibold text-plato">
-            {t('checkout.summary')}
-          </h2>
+        <form onSubmit={handleSubmitOrder} className="en-p-rejilla">
+          <div>
+            {/* 1. How the order reaches you */}
+            <fieldset className="en-p-paso">
+              {paso(1, t('checkout.orderType'))}
+              <div className="en-p-ops en-p-ops-3">
+                {[
+                  { id: 'dine_in', label: t('checkout.dineIn'), icon: Utensils },
+                  { id: 'takeaway', label: t('checkout.takeaway'), icon: ShoppingBag },
+                  { id: 'delivery', label: t('checkout.delivery'), icon: Truck },
+                ].map(({ id, label, icon: Icon }) => (
+                  <label key={id} className="en-p-op">
+                    <input type="radio" name="tipo" value={id} checked={orderType === id} onChange={() => setOrderType(id as OrderType)} className="sr-only" />
+                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                    {label}
+                  </label>
+                ))}
+              </div>
 
-          <ul className="divide-y divide-divisor">
-            {pricing.lines.map((l, i) => (
-              <li key={i} className="py-3 first:pt-0 flex justify-between items-start gap-3">
-                <div className="min-w-0">
-                  <span className="font-bold break-words">
-                    <span className="tabular-nums">{l.qty}</span> × {l.name}
-                  </span>
-                  {l.selectedModifiers && l.selectedModifiers.length > 0 && (
-                    <span className="block text-nota break-words">{optionsText(l.selectedModifiers, locale)}</span>
-                  )}
-                  {l.totalDiscountMinor > 0 && (
-                    <span className="block text-nota font-bold text-exito">
-                      {t('cart.savings')}: −<Price linterna amountMinor={l.totalDiscountMinor} />
-                    </span>
-                  )}
+              {orderType === 'dine_in' && (
+                <div className="en-p-extra">
+                  <div className="en-p-campo">
+                    <label htmlFor="pago-mesa">{t('checkout.tableNumber')}</label>
+                    <input
+                      id="pago-mesa"
+                      name="mesa"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={tableNumber}
+                      onChange={(e) => {
+                        setTableNumber(e.target.value);
+                        setIsTableFromQr(false);
+                      }}
+                      className="en-m-campo en-p-mesa"
+                    />
+                    {isTableFromQr && <p className="en-p-nota">{t('checkout.tableDetected', { table: tableNumber })}</p>}
+                  </div>
                 </div>
-                <Price linterna amountMinor={l.netSubtotalMinor} className="shrink-0" />
-              </li>
-            ))}
-          </ul>
+              )}
 
-          <dl className="pt-4 border-t border-divisor space-y-2">
-            <div className="flex justify-between gap-3">
-              <dt>{t('cart.subtotal')}</dt>
-              <dd><Price linterna amountMinor={pricing.grossSubtotalMinor} /></dd>
-            </div>
-            {pricing.totalDiscountMinor > 0 && (
-              <div className="flex justify-between gap-3 font-bold text-exito">
-                <dt>{t('cart.discount')}</dt>
-                <dd>−<Price linterna amountMinor={pricing.totalDiscountMinor} /></dd>
-              </div>
-            )}
-            {orderType === 'delivery' && quote && (
-              <div className="flex justify-between gap-3">
-                <dt>{isUber ? t('checkout.uberFeeRow') : t('cart.deliveryFee')}</dt>
-                <dd>{isUber ? t('checkout.uberFeeValue') : <Price linterna amountMinor={pricing.deliveryFeeMinor} />}</dd>
-              </div>
-            )}
-            {pricing.tipMinor > 0 && (
-              <div className="flex justify-between gap-3">
-                <dt>{t('cart.tip')} (10 %)</dt>
-                <dd><Price linterna amountMinor={pricing.tipMinor} /></dd>
-              </div>
-            )}
-            {pricing.serviceChargeMinor > 0 && (
-              <div className="flex justify-between gap-3">
-                <dt>{t('checkout.cardAdjustment')}</dt>
-                <dd><Price linterna amountMinor={pricing.serviceChargeMinor} /></dd>
-              </div>
-            )}
-            <div className="pt-2 border-t border-divisor flex justify-between gap-3 text-precio font-bold">
-              <dt>{t('cart.total')}</dt>
-              <dd className="text-acento-texto"><Price linterna amountMinor={pricing.totalMinor} /></dd>
-            </div>
-          </dl>
+              {orderType === 'delivery' && (
+                <div className="en-p-extra">
+                  <div>
+                    <button type="button" onClick={askLocation} disabled={locating} className="en-btn">
+                      <LocateFixed size={18} strokeWidth={1.5} aria-hidden="true" /> {locating ? t('checkout.locating') : t('checkout.shareLocation')}
+                    </button>
+                    <div aria-live="polite" className="mt-3">
+                      {quote && (
+                        <p>
+                          {quote.mode === 'own'
+                            ? t('checkout.quoteOwn', { m: quote.distanceM.toLocaleString('es-CO') })
+                            : t('checkout.quoteUber', { km: (quote.distanceM / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 }) })}
+                        </p>
+                      )}
+                      {locationError && error(locationError)}
+                    </div>
+                    <p className="en-p-nota">{t('checkout.locationPrivacy')}</p>
+                  </div>
+                  <div className="en-p-campo">
+                    <label htmlFor="pago-direccion">{t('checkout.deliveryAddress')}</label>
+                    <input id="pago-direccion" name="direccion" type="text" required autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} className="en-m-campo" />
+                  </div>
+                  <div className="en-p-campo">
+                    <label htmlFor="pago-indicaciones">{t('checkout.deliveryInstructions')}</label>
+                    <input id="pago-indicaciones" name="indicaciones" type="text" autoComplete="off" value={deliveryNotes} onChange={(e) => setDeliveryNotes(e.target.value)} className="en-m-campo" />
+                  </div>
+                  <p className="en-p-cita">
+                    {t('checkout.deliveryPolicy')} {t('checkout.pointNote')}
+                  </p>
+                  <div>
+                    <label className="en-p-acepto">
+                      <input type="checkbox" name="politica" checked={policyAccepted} onChange={(e) => setPolicyAccepted(e.target.checked)} />
+                      <span>{t('checkout.policyAccept')}</span>
+                    </label>
+                    <Link href="/tiempos-humanos" target="_blank" className="en-p-enlace">
+                      {t('checkout.policyLink')}
+                      <span className="sr-only"> {t('portada.nuevaPestana')}</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </fieldset>
 
-          <div aria-live="assertive">
-            {submitError && <Mensaje tipo="error">{KNOWN_ERRORS.includes(submitError) ? t(`checkout.err_${submitError}`) : t('errors.generic')}</Mensaje>}
+            {/* 2. Contact */}
+            <fieldset className="en-p-paso">
+              {paso(2, t('checkout.contact'))}
+              <div className="en-p-extra en-p-datos mt-0!">
+                <div className="en-p-campo">
+                  <label htmlFor="pago-nombre">{t('checkout.name')}</label>
+                  <input id="pago-nombre" name="name" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="en-m-campo" />
+                </div>
+                <div className="en-p-campo">
+                  <label htmlFor="pago-telefono">{t('checkout.phone')}</label>
+                  <input id="pago-telefono" name="tel" type="tel" inputMode="tel" required autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="en-m-campo" />
+                </div>
+                <div className="en-p-campo en-p-todo">
+                  <label htmlFor="pago-correo">{t('checkout.email')}</label>
+                  <input id="pago-correo" name="email" type="email" autoComplete="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} className="en-m-campo" />
+                </div>
+                <div className="en-p-campo en-p-todo">
+                  <label htmlFor="pago-nota">{t('checkout.notes')}</label>
+                  <textarea id="pago-nota" name="nota" rows={3} maxLength={300} autoComplete="off" aria-describedby="pago-nota-ayuda" value={customerNote} onChange={(e) => setCustomerNote(e.target.value)} className="en-m-campo" />
+                  <p id="pago-nota-ayuda" className="en-p-nota">
+                    {t('checkout.notesHint')}
+                  </p>
+                </div>
+              </div>
+            </fieldset>
+
+            {/* 3. Payment */}
+            <fieldset className="en-p-paso">
+              {paso(3, t('checkout.paymentMethod'))}
+              <div className="en-p-ops en-p-ops-2">
+                {([
+                  { id: 'cash', icon: Banknote },
+                  { id: 'card', icon: CreditCard },
+                  { id: 'qr', icon: QrCode },
+                  { id: 'transfer', icon: Landmark },
+                  ...(status?.onlinePayments ? [{ id: 'online', icon: Globe }] : []),
+                ] as { id: WebPayment; icon: typeof Banknote }[]).map(({ id, icon: Icon }) => (
+                  <label key={id} className="en-p-op">
+                    <input type="radio" name="pago" value={id} checked={paymentMethod === id} disabled={id === 'cash' && isUber} onChange={() => setPaymentMethod(id)} className="sr-only" />
+                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                    <span>
+                      {t(`checkout.pay_${id}`)}
+                      <small>{t(`checkout.pay_${id}_hint`)}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {isUber && <p className="mt-3!">{t('checkout.cashNotFar')}</p>}
+              <p className="en-p-nota mt-3!">{t('checkout.paymentPending')}</p>
+            </fieldset>
           </div>
-          {cerrada ? (
-            <p className="font-bold text-center">{t('cocina.restingTitle')}</p>
-          ) : (
-            <button type="submit" disabled={isSubmitting} className={`${botonPrincipal} w-full`}>
-              {isSubmitting ? t('checkout.processing') : t('checkout.placeOrder')}
-              {!isSubmitting && <ArrowRight size={20} aria-hidden="true" />}
-            </button>
-          )}
-        </aside>
-      </form>
+
+          {/* Summary */}
+          <aside aria-labelledby="resumen-titulo" className="en-p-resumen">
+            <h2 id="resumen-titulo" className="en-disp en-minus">
+              {t('checkout.summary')}
+            </h2>
+            <ul>
+              {pricing.lines.map((l, i) => (
+                <li key={i} className="en-p-linea">
+                  <div className="en-p-linea-cab">
+                    <span className="en-disp en-minus en-p-nombre">
+                      {l.qty} × {l.name}
+                    </span>
+                    <Price linterna amountMinor={l.netSubtotalMinor} className="en-m-precio" />
+                  </div>
+                  {!!l.selectedModifiers?.length && <p className="en-p-nota">{optionsText(l.selectedModifiers, locale)}</p>}
+                  {l.totalDiscountMinor > 0 && (
+                    <p className="en-p-nota">
+                      {t('cart.savings')}: −<Price linterna amountMinor={l.totalDiscountMinor} />
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            <dl className="en-p-cuenta">
+              <div>
+                <dt>{t('cart.subtotal')}</dt>
+                <dd>
+                  <Price linterna amountMinor={pricing.grossSubtotalMinor} />
+                </dd>
+              </div>
+              {pricing.totalDiscountMinor > 0 && (
+                <div>
+                  <dt>{t('cart.discount')}</dt>
+                  <dd>
+                    −<Price linterna amountMinor={pricing.totalDiscountMinor} />
+                  </dd>
+                </div>
+              )}
+              {orderType === 'delivery' && quote && (
+                <div>
+                  <dt>{isUber ? t('checkout.uberFeeRow') : t('cart.deliveryFee')}</dt>
+                  <dd>{isUber ? t('checkout.uberFeeValue') : <Price linterna amountMinor={pricing.deliveryFeeMinor} />}</dd>
+                </div>
+              )}
+              {pricing.tipMinor > 0 && (
+                <div>
+                  <dt>{t('cart.tip')} (10 %)</dt>
+                  <dd>
+                    <Price linterna amountMinor={pricing.tipMinor} />
+                  </dd>
+                </div>
+              )}
+              {pricing.serviceChargeMinor > 0 && (
+                <div>
+                  <dt>{t('checkout.cardAdjustment')}</dt>
+                  <dd>
+                    <Price linterna amountMinor={pricing.serviceChargeMinor} />
+                  </dd>
+                </div>
+              )}
+              <div className="en-p-total">
+                <dt>{t('cart.total')}</dt>
+                <dd>
+                  <Price linterna amountMinor={pricing.totalMinor} className="en-m-precio" />
+                </dd>
+              </div>
+            </dl>
+
+            {submitError && error(KNOWN_ERRORS.includes(submitError) ? t(`checkout.err_${submitError}`) : t('errors.generic'))}
+            {cerrada ? (
+              <p>{t('cocina.restingTitle')}</p>
+            ) : (
+              <button type="submit" disabled={isSubmitting} className="en-btn en-btn-tinta en-p-ancho">
+                {isSubmitting ? t('checkout.processing') : t('checkout.placeOrder')}
+              </button>
+            )}
+          </aside>
+        </form>
+      </div>
     </div>
   );
 };
