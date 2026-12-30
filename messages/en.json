@@ -161,6 +161,7 @@
     "name": "Full Name",
     "phone": "WhatsApp or phone",
     "email": "Email Address",
+    "notesHint": "Allergies, ingredients you would rather skip… We read it before we cook.",
     "notes": "Kitchen instructions",
     "deliveryPolicy": "We notify you three times: when your order enters the kitchen, when it leaves, and when the courier arrives. From that last notice we wait up to 10 minutes, with messages and calls.",
     "farDelivery": "More than 800 m away? We will message you on WhatsApp to send it with Uber Envíos (paid in the app, cashless).",
@@ -298,6 +299,7 @@
     "codeLabel": "Your code"
   },
   "kds": {
+    "customerNote": "Customer note",
     "title": "Kitchen (KDS)",
     "stationSushi": "Sushi",
     "stationRobata": "Hot kitchen",

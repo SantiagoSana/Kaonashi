@@ -10,7 +10,7 @@ import { cartLineKey, SelectedModifier } from '../lib/modifiers';
 export interface CartItem {
   item: MenuItem;
   qty: number;
-  selectedModifiers?: { id: string; name: string; priceMinor: number }[];
+  selectedModifiers?: SelectedModifier[];
 }
 
 export interface AppContextType {

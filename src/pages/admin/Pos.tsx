@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { NotaCliente, OpcionesPlato } from '../../components/OpcionesPlato';
 import type { CashSession, InvoiceDocument, Order, Payment, TenderMethod } from '../../lib/types';
 import { TENDER_METHODS, TILL_METHODS } from '../../lib/types';
 import QRCode from 'qrcode';
@@ -385,10 +386,11 @@ const ChargePanel: React.FC<{ orderId: string; sessionOpen: boolean; onDone: () 
 
       <ul className="text-xs space-y-1 border-y border-white/10 py-2">
         {o.items.map((i, idx) => (
-          <li key={idx} className="flex justify-between gap-2"><span>{i.qty} × {i.name}</span><span>{formatCop(i.priceMinor * i.qty - (i.discountMinor || 0))}</span></li>
+          <li key={idx} className="flex justify-between gap-2"><div className="min-w-0">{i.qty} × {i.name}<OpcionesPlato mods={i.selectedModifiers} className="text-[11px]" /></div><span>{formatCop(i.priceMinor * i.qty - (i.discountMinor || 0))}</span></li>
         ))}
         {o.deliveryFeeMinor > 0 && <li className="flex justify-between"><span>{t('pos.deliveryFee')}</span><span>{formatCop(o.deliveryFeeMinor)}</span></li>}
       </ul>
+      <NotaCliente nota={o.customerNote} className="text-xs" />
 
       {detail.payments.length > 0 && (
         <div className="space-y-1">

@@ -1,6 +1,7 @@
 // KAONASHI — till (POS) money rules: split and mixed payments, the 4 % card adjustment, change and the cash count.
 // Pure functions: the server uses them inside a transaction; the screens use them only to preview.
 import { cardAdjustmentMinor } from './business';
+import { optionsText } from './modifiers';
 import type { CashMovement, CashSession, InvoiceLine, Order, Payment, PaymentMethod, TenderMethod } from './types';
 import { TENDER_METHODS } from './types';
 
@@ -130,7 +131,8 @@ export function invoiceLinesFor(
     for (const i of order.items) {
       const total = i.priceMinor * i.qty - (i.discountMinor || 0);
       if (total <= 0) continue;
-      lines.push({ description: i.name, qty: i.qty, unitPriceMinor: Math.round(total / i.qty), totalMinor: total });
+      const options = optionsText(i.selectedModifiers);
+      lines.push({ description: options ? `${i.name} (${options})` : i.name, qty: i.qty, unitPriceMinor: Math.round(total / i.qty), totalMinor: total });
     }
     if (order.deliveryFeeMinor > 0) lines.push({ description: 'Entrega', qty: 1, unitPriceMinor: order.deliveryFeeMinor, totalMinor: order.deliveryFeeMinor });
     // Rounding of per-unit prices: the line totals are the truth.

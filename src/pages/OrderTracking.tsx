@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRoute, Link } from 'wouter';
 import { useApp } from '../context/AppContext';
+import { optionsText } from '../lib/modifiers';
 import { Price } from '../components/Price';
 import { Order, OrderStatus } from '../lib/types';
 import { deliveryStage, waitSecondsLeft } from '../lib/delivery';
@@ -10,7 +11,7 @@ import { botonPrincipal, botonSecundario, hoja, chip, EncabezadoPagina, Mensaje 
 export const OrderTracking: React.FC = () => {
   const [, params] = useRoute('/order/:id');
   const orderId = params?.id;
-  const { t } = useApp();
+  const { t, locale } = useApp();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -166,12 +167,19 @@ export const OrderTracking: React.FC = () => {
                 <span className="font-bold break-words">
                   <span className="tabular-nums">{item.qty}</span> × {item.name}
                 </span>
+                {!!item.selectedModifiers?.length && <span className="block text-nota break-words">{optionsText(item.selectedModifiers, locale)}</span>}
                 {item.discountMinor > 0 && <span className="block text-nota font-bold text-exito">{t('order.discountApplied')}</span>}
               </div>
               <Price linterna amountMinor={item.priceMinor * item.qty - item.discountMinor} className="shrink-0" />
             </li>
           ))}
         </ul>
+        {order.customerNote && (
+          <p className="py-3 border-t border-divisor whitespace-pre-line break-words">
+            <span className="block text-nota font-bold">{t('checkout.notes')}</span>
+            {order.customerNote}
+          </p>
+        )}
         <div className="pt-3 border-t border-divisor flex justify-between text-precio font-bold">
           <span>{t('cart.total')}</span>
           <Price linterna amountMinor={order.totalMinor} className="text-acento-texto" />

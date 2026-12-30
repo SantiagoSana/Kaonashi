@@ -161,6 +161,7 @@
     "name": "お名前",
     "phone": "WhatsAppまたは電話",
     "email": "メールアドレス",
+    "notesHint": "アレルギー、抜いてほしい食材など。調理の前に確認します。",
     "notes": "調理へのご要望",
     "deliveryPolicy": "ご注文が調理に入った時、出発した時、到着した時の3回お知らせします。到着のお知らせから最大10分お待ちします。",
     "farDelivery": "800m以上の場合はWhatsAppでご連絡し、Uber Envíosでお届けします（アプリ決済・現金不可）。",
@@ -298,6 +299,7 @@
     "codeLabel": "あなたのコード"
   },
   "kds": {
+    "customerNote": "お客様からのご要望",
     "title": "厨房（KDS）",
     "stationSushi": "寿司",
     "stationRobata": "温かい料理",

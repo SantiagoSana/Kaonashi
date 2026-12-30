@@ -131,6 +131,15 @@ export interface ModifierGroup {
   max: number;
 }
 
+/** A choice made for a dish, as stored in the cart and in the order (a snapshot: the menu may change later). */
+export interface ChosenOption {
+  id: string;
+  name: string;
+  priceMinor: number;
+  group?: string;
+  groupLabel?: ModifierGroup['label'];
+}
+
 export type FondoFoto = 'claro' | 'oscuro';
 
 /** Photo background of a dish; the photos we have today were all shot on a light backdrop. */
@@ -774,7 +783,7 @@ export interface OrderItem {
   priceMinor: number;
   qty: number;
   discountMinor: number;
-  selectedModifiers?: { id: string; name: string; priceMinor: number }[];
+  selectedModifiers?: ChosenOption[];
   specialInstructions?: string;
   isGift?: boolean;
   station: KitchenStation;
@@ -813,6 +822,8 @@ export interface Order {
     pickupSlot?: string;
   };
   items: OrderItem[];
+  /** What the customer asks of the kitchen («sin cebolla», an allergy). */
+  customerNote?: string;
   subtotalMinor: number;
   discountMinor: number;
   appliedCouponCode?: string;

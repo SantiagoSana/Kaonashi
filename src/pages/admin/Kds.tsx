@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Price } from '../../components/Price';
+import { NotaCliente, OpcionesPlato } from '../../components/OpcionesPlato';
 import { Order, OrderStatus } from '../../lib/types';
 import {
   Clock,
@@ -152,9 +153,9 @@ export const Kds: React.FC = () => {
             {pendingConfirmOrders.map((pOrd) => (
               <div
                 key={pOrd.id}
-                className="bg-[rgb(var(--background))] border border-white/10 rounded-xl p-3 flex justify-between items-center"
+                className="bg-[rgb(var(--background))] border border-white/10 rounded-xl p-3 flex justify-between items-start gap-3"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="font-mono font-bold text-sm text-[rgb(var(--text))]">{pOrd.orderNumber}</div>
                   <div className="text-xs text-[rgb(var(--muted))]">
                     {pOrd.type === 'dine_in' ? `Mesa ${pOrd.tableNumber || '?'}` : pOrd.type === 'delivery' ? 'Entrega' : 'Para recoger'} · {pOrd.guestInfo.name}
@@ -162,6 +163,17 @@ export const Kds: React.FC = () => {
                   <div className="text-[11px] text-[rgb(var(--primary))] font-semibold">
                     <Price amountMinor={pOrd.totalMinor} />
                   </div>
+                  <ul className="mt-2 space-y-1.5 text-xs">
+                    {pOrd.items.map((item, idx) => (
+                      <li key={idx}>
+                        <span className="font-bold">
+                          {item.qty}x {item.name}
+                        </span>
+                        <OpcionesPlato mods={item.selectedModifiers} />
+                      </li>
+                    ))}
+                  </ul>
+                  <NotaCliente nota={pOrd.customerNote} className="mt-2 text-xs" />
                 </div>
 
                 <div className="flex gap-2">
@@ -205,7 +217,7 @@ export const Kds: React.FC = () => {
                       {ord.orderNumber}
                     </span>
                     <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-white/5 text-[rgb(var(--muted))]">
-                      {ord.type === 'dine_in' ? `MESA ${ord.tableNumber || '4'}` : ord.type}
+                      {ord.type === 'dine_in' ? `MESA ${ord.tableNumber || '?'}` : ord.type}
                     </span>
                   </div>
                   <div className="text-[10px] text-[rgb(var(--muted))] mt-0.5">{ord.guestInfo.name}</div>
@@ -220,12 +232,14 @@ export const Kds: React.FC = () => {
 
               {/* Items List with red allergens flag (§8.2) */}
               <div className="p-4 space-y-2.5 flex-1 overflow-y-auto">
+                <NotaCliente nota={ord.customerNote} />
                 {ord.items.map((item, idx) => (
                   <div key={idx} className="flex justify-between items-start text-xs border-b border-white/5 pb-2 last:border-0">
-                    <div>
-                      <span className="font-bold text-[rgb(var(--text))]">
+                    <div className="min-w-0">
+                      <span className="font-bold text-sm text-[rgb(var(--text))]">
                         {item.qty}x {item.name}
                       </span>
+                      <OpcionesPlato mods={item.selectedModifiers} className="text-sm" />
                       {item.specialInstructions && (
                         <div className="text-[11px] font-bold text-red-400 uppercase tracking-wider flex items-center gap-1 mt-0.5">
                           <AlertTriangle size={12} /> {item.specialInstructions}

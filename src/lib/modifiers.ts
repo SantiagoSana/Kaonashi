@@ -1,7 +1,7 @@
 // Dish choices (broth heat, protein, tempura or classic, mochi fillings...).
-import type { MenuItem, MenuModifier } from './types';
+import type { ChosenOption, Locale, MenuItem, MenuModifier } from './types';
 
-export type SelectedModifier = { id: string; name: string; priceMinor: number };
+export type SelectedModifier = ChosenOption;
 
 /**
  * Turns the modifier ids a client sent into the dish's own modifiers (name and price from the menu),
@@ -15,7 +15,8 @@ export function resolveModifiers(item: MenuItem, ids: string[]): SelectedModifie
     const mod = all.find((x) => x.id === id);
     if (mod) picked.push(mod);
   }
-  const out: MenuModifier[] = [];
+  const out: SelectedModifier[] = [];
+  const plain = ({ id, name, priceMinor }: MenuModifier): SelectedModifier => ({ id, name, priceMinor });
   const groups = item.modifierGroups || [];
   for (const g of groups) {
     const inGroup = picked.filter((x) => x.group === g.id).slice(0, Math.max(1, g.max));
@@ -23,12 +24,32 @@ export function resolveModifiers(item: MenuItem, ids: string[]): SelectedModifie
       const fill = all.filter((x) => x.group === g.id && !inGroup.includes(x)).slice(0, g.min - inGroup.length);
       inGroup.push(...fill);
     }
-    out.push(...inGroup);
+    // The group's label travels with the choice: «Bajo» alone tells the kitchen nothing.
+    out.push(...inGroup.map((x) => ({ ...plain(x), group: g.id, groupLabel: g.label })));
   }
   // Ungrouped modifiers (legacy flat list) pass through as before.
-  out.push(...picked.filter((x) => !x.group || !groups.some((g) => g.id === x.group)));
-  return out.map(({ id, name, priceMinor }) => ({ id, name, priceMinor }));
+  out.push(...picked.filter((x) => !x.group || !groups.some((g) => g.id === x.group)).map(plain));
+  return out;
 }
+
+/**
+ * The choices of a dish ready to read, one entry per group: { label: 'Rellenos', value: 'Cheesecake de mora, …' }.
+ * Orders placed before the group travelled with the choice have no label: only the value is shown.
+ */
+export function describeOptions(mods: SelectedModifier[] | undefined, locale: Locale = 'es'): { label?: string; value: string }[] {
+  const out: { group?: string; label?: string; value: string }[] = [];
+  for (const m of mods || []) {
+    const same = m.group ? out.find((x) => x.group === m.group) : undefined;
+    if (same) same.value += `, ${m.name}`;
+    // «Rellenos (hasta 2)» is an instruction for choosing; once chosen it is just «Rellenos».
+    else out.push({ group: m.group, label: (m.groupLabel?.[locale] || m.groupLabel?.es)?.replace(/\s*[（(].*[)）]\s*$/, ''), value: m.name });
+  }
+  return out.map(({ label, value }) => ({ label, value }));
+}
+
+/** The same in one line, for summaries and invoices: «Picante del caldo: Bajo · Proteína: Cerdo». */
+export const optionsText = (mods: SelectedModifier[] | undefined, locale: Locale = 'es') =>
+  describeOptions(mods, locale).map((o) => (o.label ? `${o.label}: ${o.value}` : o.value)).join(' · ');
 
 /** Stable key so the same dish with different choices becomes a separate cart line. */
 export function cartLineKey(itemId: string, mods?: { id: string }[]): string {
