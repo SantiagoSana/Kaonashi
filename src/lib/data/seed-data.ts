@@ -226,7 +226,7 @@ export function getMenuItems(): MenuItem[] {
         ja: 'トトロバオ2個（鶏または豚）、手羽先8本とポテト、手作り餅2個、レモネード2杯。',
       },
       ingredients: ['2 Totoro Bao', 'Alitas Howl (8 u)', 'Papas rústicas', '2 mochis', '2 limonadas naturales'],
-      allergens: ['gluten', 'dairy', 'egg', 'soy'],
+      allergens: ['gluten', 'dairy', 'egg', 'soy', 'tree nuts'],
       price: 85700, groups: [G.protein], modifiers: PORK_CHICKEN,
     }),
     dish({
@@ -250,7 +250,7 @@ export function getMenuItems(): MenuItem[] {
         ja: '紅の豚ライス、手羽先16本、イカフライ、手作り餅4個、レモネード4杯。',
       },
       ingredients: ['Arroz Porco Rosso', 'Alitas Howl (16 u)', 'Rabas Fujimoto', 'Mochis (4 u)', '4 limonadas naturales'],
-      allergens: ['crustaceans', 'molluscs', 'egg', 'soy', 'gluten', 'dairy'],
+      allergens: ['crustaceans', 'molluscs', 'egg', 'soy', 'gluten', 'dairy', 'tree nuts'],
       price: 138600,
     }),
     dish({
@@ -262,7 +262,7 @@ export function getMenuItems(): MenuItem[] {
         ja: 'イカフライ、ナウシカ餃子、木霊ラーメン4杯（鶏または豚）、手作り餅4個、レモネード4杯。',
       },
       ingredients: ['Rabas Fujimoto', 'Gyozas Nausicaä', '4 ramen Kodama', 'Mochis (4 u)', '4 limonadas naturales'],
-      allergens: [...RAMEN_ALLERGENS, 'crustaceans', 'molluscs', 'dairy'],
+      allergens: [...RAMEN_ALLERGENS, 'crustaceans', 'molluscs', 'dairy', 'tree nuts'],
       price: 202300, groups: [G.protein, G.spice], modifiers: [...PORK_CHICKEN, ...SPICE],
     }),
 
