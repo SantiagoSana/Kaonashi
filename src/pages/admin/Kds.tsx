@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { Price } from '../../components/Price';
 import { NotaCliente, OpcionesPlato } from '../../components/OpcionesPlato';
 import { Order, OrderStatus } from '../../lib/types';
+import { STATION_TABS, StationTab, isShared, itemsFor } from '../../lib/stations';
 import {
   Clock,
   CheckCircle2,
@@ -17,7 +18,7 @@ import {
 export const Kds: React.FC = () => {
   const { t } = useApp();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [selectedStation, setSelectedStation] = useState<string>('all');
+  const [selectedStation, setSelectedStation] = useState<StationTab>('all');
   const [lastBumped, setLastBumped] = useState<Order | null>(null);
   const [currentTime, setCurrentTime] = useState(Date.now());
 
@@ -88,6 +89,14 @@ export const Kds: React.FC = () => {
 
   const pendingConfirmOrders = activeOrders.filter((o) => o.status === 'pending_confirmation');
   const kitchenOrders = activeOrders.filter((o) => o.status !== 'pending_confirmation');
+  const stationOrders = kitchenOrders.filter((o) => itemsFor(o, selectedStation).length > 0);
+  const stationName: Record<StationTab, string> = {
+    all: t('kds.stationAll'),
+    sushi: t('kds.stationSushi'),
+    kitchen: t('kds.stationRobata'),
+    drinks: t('kds.stationDrinks'),
+    expo: t('kds.stationExpo'),
+  };
 
   // SLA Color calculation (§8.2)
   const getSlaClass = (createdAt: string) => {
@@ -107,20 +116,22 @@ export const Kds: React.FC = () => {
           <p className="text-xs text-[rgb(var(--muted))]">Gestión operativa en tiempo real con SLA de comanda</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Station Filter Tabs */}
-          <div className="flex bg-[rgb(var(--surface))] border border-white/10 rounded-xl p-1 text-xs">
-            {['all', 'sushi', 'kitchen', 'drinks', 'expo'].map((stn) => (
+          <div role="group" aria-label={t('kds.stations')} className="flex flex-wrap bg-[rgb(var(--surface))] border border-white/10 rounded-xl p-1 text-sm">
+            {STATION_TABS.map((stn) => (
               <button
                 key={stn}
+                type="button"
+                aria-pressed={selectedStation === stn}
                 onClick={() => setSelectedStation(stn)}
-                className={`px-3 py-1.5 rounded-lg capitalize font-medium transition-colors ${
+                className={`min-h-[48px] px-3 rounded-lg font-medium transition-colors ${
                   selectedStation === stn
                     ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] font-bold'
                     : 'text-[rgb(var(--muted))] hover:text-white'
                 }`}
               >
-                {({ all: 'Todas', sushi: t('kds.stationSushi'), kitchen: t('kds.stationRobata'), drinks: t('kds.stationDrinks'), expo: t('kds.stationExpo') } as Record<string, string>)[stn]}
+                {stationName[stn]} <span className="tabular-nums">({kitchenOrders.filter((o) => itemsFor(o, stn).length > 0).length})</span>
               </button>
             ))}
           </div>
@@ -198,9 +209,17 @@ export const Kds: React.FC = () => {
         </div>
       )}
 
+      {stationOrders.length === 0 && (
+        <p role="status" className="py-10 text-center text-sm text-[rgb(var(--muted))]">
+          {selectedStation === 'all' ? t('kds.empty') : t('kds.emptyStation', { station: stationName[selectedStation] })}
+        </p>
+      )}
+
       {/* Active Kitchen Tickets Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-        {kitchenOrders.map((ord) => {
+        {stationOrders.map((ord) => {
+          const items = itemsFor(ord, selectedStation);
+          const shared = isShared(ord, selectedStation);
           const sla = getSlaClass(ord.createdAt);
           const ageMins = Math.floor((currentTime - new Date(ord.createdAt).getTime()) / (60 * 1000));
 
@@ -233,7 +252,7 @@ export const Kds: React.FC = () => {
               {/* Items List with red allergens flag (§8.2) */}
               <div className="p-4 space-y-2.5 flex-1 overflow-y-auto">
                 <NotaCliente nota={ord.customerNote} />
-                {ord.items.map((item, idx) => (
+                {items.map((item, idx) => (
                   <div key={idx} className="flex justify-between items-start text-xs border-b border-white/5 pb-2 last:border-0">
                     <div className="min-w-0">
                       <span className="font-bold text-sm text-[rgb(var(--text))]">
@@ -255,6 +274,9 @@ export const Kds: React.FC = () => {
                     </button>
                   </div>
                 ))}
+                {ord.items.length > items.length && (
+                  <p className="text-sm text-[rgb(var(--muted))]">{t('kds.elsewhere', { count: ord.items.length - items.length })}</p>
+                )}
               </div>
 
               {/* Ticket Action Bottom Buttons (Touch targets at least 56px §8.2) */}
@@ -268,7 +290,9 @@ export const Kds: React.FC = () => {
                   </button>
                 )}
 
-                {ord.status === 'preparing' && (
+                {/* "Ready" is for the whole order: one station cannot call it while another is still cooking. */}
+                {ord.status === 'preparing' && shared && <p className="min-h-[48px] flex items-center text-sm">{t('kds.sharedOrder')}</p>}
+                {ord.status === 'preparing' && !shared && (
                   <button
                     onClick={() => handleStatusChange(ord.id, 'quality_check')}
                     className="flex-1 min-h-[48px] bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5"

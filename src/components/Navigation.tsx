@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { Price } from './Price';
 import { useSitio } from './SitioCliente';
-import { ShoppingBag, User, Home as HomeIcon, BookOpen, CalendarDays, ShieldAlert, ExternalLink, LogOut, Ticket } from 'lucide-react';
+import { ShoppingBag, User, Home as HomeIcon, BookOpen, CalendarDays, ShieldAlert, ExternalLink, LogOut, Ticket, Sparkles } from 'lucide-react';
 import { esEnso } from '../lib/rutasEnso';
 import { Locale } from '../lib/types';
 
@@ -18,7 +18,7 @@ const campo =
 
 export const Navigation: React.FC = () => {
   const [location] = useLocation();
-  const { abrirPedido } = useSitio();
+  const { abrirPedido, setAsistente } = useSitio();
   const { locale, setLocale, cartTotalCount, pricing, activeCoupon, session, logout, t } = useApp();
 
   const [cookieBlocked, setCookieBlocked] = useState(false);
@@ -45,6 +45,10 @@ export const Navigation: React.FC = () => {
     { href: '/reservations', label: t('nav.reserve'), icon: CalendarDays },
     { href: '/account', label: t('nav.yourAccount'), icon: User },
   ];
+
+  const casilla = enso
+    ? 'flex flex-col items-center justify-center gap-1 min-h-16 text-[0.8125rem] touch-manipulation'
+    : 'flex flex-col items-center justify-center gap-0.5 min-h-16 text-nota foco-linterna touch-manipulation';
 
   return (
     <>
@@ -170,20 +174,18 @@ export const Navigation: React.FC = () => {
           enso ? 'enso bg-hueso! text-sumi border-t border-sumi/10' : 'bg-superficie border-t border-divisor'
         }`}
       >
-        <ul className="grid grid-cols-4">
+        <ul className="flex">
           {enlacesMovil.map(({ href, label, icon: Icon }) => {
             const destino = href === '/account' ? cuentaHref : href;
             const actual = href === '/account' ? location.startsWith('/account') : activo(href);
             return (
-              <li key={href}>
+              <li key={href} className="flex-auto min-w-12 whitespace-nowrap">
                 <Link
                   href={destino}
                   aria-current={actual ? 'page' : undefined}
-                  className={
-                    enso
-                      ? `flex flex-col items-center justify-center gap-1 min-h-16 text-[0.8125rem] ${actual ? 'font-normal underline underline-offset-4 decoration-oro' : ''}`
-                      : `flex flex-col items-center justify-center gap-0.5 min-h-16 text-nota foco-linterna ${actual ? 'text-acento-texto font-bold' : 'text-texto'}`
-                  }
+                  className={`${casilla} ${
+                    actual ? (enso ? 'font-normal underline underline-offset-4 decoration-oro' : 'text-acento-texto font-bold') : enso ? '' : 'text-texto'
+                  }`}
                 >
                   <Icon size={22} aria-hidden="true" />
                   <span>{label}</span>
@@ -191,6 +193,12 @@ export const Navigation: React.FC = () => {
               </li>
             );
           })}
+          <li className="flex-auto min-w-12 whitespace-nowrap">
+            <button type="button" onClick={() => setAsistente(true)} aria-haspopup="dialog" className={`${casilla} w-full cursor-pointer ${enso ? '' : 'text-texto'}`}>
+              <Sparkles size={22} aria-hidden="true" />
+              <span>{t('nav.ask')}</span>
+            </button>
+          </li>
         </ul>
       </nav>
     </>

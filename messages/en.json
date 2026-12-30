@@ -1,5 +1,6 @@
 {
   "nav": {
+    "ask": "Ask",
     "home": "Home",
     "menu": "Menu",
     "reserve": "Reservations",
@@ -299,6 +300,12 @@
     "codeLabel": "Your code"
   },
   "kds": {
+    "stations": "Stations",
+    "stationAll": "All",
+    "empty": "No orders in the kitchen.",
+    "emptyStation": "Nothing pending in {station}.",
+    "elsewhere": "And {count} more at other stations",
+    "sharedOrder": "Another station is also cooking this order. Mark it ready from “All”.",
     "customerNote": "Customer note",
     "title": "Kitchen (KDS)",
     "stationSushi": "Sushi",
