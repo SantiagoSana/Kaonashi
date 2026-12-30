@@ -20,6 +20,8 @@ export type Permission =
   | 'inventory:adjust'
   | 'orders:read'
   | 'orders:read_all'
+  // The customer's note may carry allergies (health data): kitchen, till, deliveries and administration only.
+  | 'orders:notes'
   | 'orders:manage'
   | 'orders:accept_reject'
   | 'orders:cancel_refund'
@@ -81,6 +83,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'inventory:adjust',
     'orders:read',
     'orders:read_all',
+    'orders:notes',
     'orders:manage',
     'orders:accept_reject',
     'orders:cancel_refund',
@@ -135,6 +138,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'inventory:read',
     'inventory:adjust',
     'orders:read',
+    'orders:notes',
     'kds:full',
     'kitchen:toggle',
     'reservations:read',
@@ -168,6 +172,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'inventory:adjust',
     'orders:read',
     'orders:read_all',
+    'orders:notes',
     'orders:manage',
     'orders:accept_reject',
     'orders:cancel_refund',
@@ -194,6 +199,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
   reception: [
     'menu:read',
     'orders:read',
+    'orders:notes',
     'orders:accept_reject',
     'reservations:read',
     'reservations:manage',

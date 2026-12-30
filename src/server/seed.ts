@@ -4,6 +4,7 @@
 // an attributed order, so funnel counts, revenue and ROAS are internally consistent.
 import crypto from 'crypto';
 import { getEnv } from '../lib/env';
+import { audit } from './security';
 import { getSeedData, defaultRestaurantSettings } from '../lib/data/seed-data';
 import { hashPassword } from '../lib/security/password';
 import { computeQrSignature } from '../lib/qr';
@@ -136,6 +137,31 @@ export async function ensureBase(store: Store, restaurantId: string): Promise<vo
      WHERE collection = ANY($2::text[]) AND NOT (data ? 'restaurantId')`,
     [restaurantId, TENANT_COLLECTIONS]
   );
+  await markMochiRitualNuts(store);
+}
+
+/** Rituals that include mochis: «Mochis (4 u)» declares tree nuts, so they must too until the kitchen confirms otherwise. */
+export const MOCHI_RITUALS = ['combo_totoro_alitas', 'combo_banquete_porco', 'combo_ritual_kodama'];
+
+/**
+ * One-time data fix for menus stored before the rituals declared tree nuts (the seed never rewrites a live menu).
+ * Runs once per database: if the kitchen later says otherwise and the mark is removed, it is not put back.
+ */
+export async function markMochiRitualNuts(store: Store): Promise<void> {
+  const key = 'migration_mochi_ritual_nuts';
+  const db = await store.db();
+  if ((await db.query(`SELECT 1 FROM system_meta WHERE key = $1`, [key])).rows[0]) return;
+  const changed: string[] = await store.tx(async (q) => {
+    const first = await q(`INSERT INTO system_meta (key, value) VALUES ($1, to_jsonb(now()::text)) ON CONFLICT (key) DO NOTHING RETURNING key`, [key]);
+    if (!first.rows[0]) return [];
+    const r = await q(
+      `UPDATE docs SET data = jsonb_set(data, '{allergens}', COALESCE(data->'allergens', '[]'::jsonb) || '["tree nuts"]'::jsonb)
+       WHERE collection = 'menuItems' AND id = ANY($1::text[]) AND NOT COALESCE(data->'allergens', '[]'::jsonb) ? 'tree nuts' RETURNING id`,
+      [MOCHI_RITUALS]
+    );
+    return r.rows.map((x: any) => x.id);
+  });
+  if (changed.length) await audit(store, { actor: 'system', role: 'system', action: 'menu.allergens', resource: 'menuItems', outcome: 'success', details: { added: 'tree nuts', dishes: changed } });
 }
 
 export async function resetDemoData(store: Store): Promise<void> {

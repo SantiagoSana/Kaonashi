@@ -20,7 +20,7 @@ import { getPaymentGateway, SimulatedGateway, type GatewayTransaction } from './
 import { demoFeaturesOn } from '../lib/security/demo-features';
 import { exportToCsv, parseCsv } from '../lib/csv';
 import { unsubscribeToken, verifyUnsubscribeToken } from '../lib/unsubscribe';
-import type { Permission } from '../lib/security/authorize';
+import { ROLE_PERMISSIONS, type Permission } from '../lib/security/authorize';
 import type { Order, Coupon, MenuItem, OrderItem, AttributionSnapshot, StaffRole, OrderChannel, DeliveryInfo, RestaurantSettings, CashSession, CashMovement, Payment, InvoiceDocument, TenderMethod, PaymentIntent, GatewayRefund, InventoryItem, InventoryMovement, RecipeLine } from '../lib/types';
 import { TILL_METHODS, WASTE_REASONS, fondoFotoDe } from '../lib/types';
 import type { TenderInput } from '../lib/pos';
@@ -1303,7 +1303,10 @@ export async function createApp() {
     const store = await S();
     const order = await store.orders.get(req.params.id);
     if (!mine(order) || !canSeeOrder(req, order!)) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
-    res.json({ order: req.auth?.kind === 'staff' ? order : guestView(order!) });
+    if (req.auth?.kind !== 'staff') return res.json({ order: guestView(order!) });
+    const [seen] = ordersFor(req.auth, [order!]);
+    if (!seen) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+    res.json({ order: seen });
   }));
 
   api.get('/orders', perm('orders:read', 'kds:full'), h(async (req, res) => {
@@ -1313,11 +1316,8 @@ export async function createApp() {
     where.restaurantId = RID;
     if (req.query.type === 'delivery') where.type = 'delivery';
     if (typeof req.query.status === 'string' && scope !== 'active') where.status = req.query.status;
-    let orders = await store.orders.find(where, { orderBy: 'createdAt', desc: true, limit: Math.min(500, Number(req.query.limit) || 200) });
-    const a = req.auth!;
-    if (a.role === 'marketing_manager') orders = orders.filter((o) => o.attribution?.matchedBy !== 'none');
-    if (a.branchIds.length) orders = orders.filter((o) => a.branchIds.includes(o.branchId));
-    res.json({ orders });
+    const orders = await store.orders.find(where, { orderBy: 'createdAt', desc: true, limit: Math.min(500, Number(req.query.limit) || 200) });
+    res.json({ orders: ordersFor(req.auth!, orders) });
   }));
 
   const TRANSITIONS: Record<string, string[]> = {
@@ -2141,7 +2141,7 @@ export async function createApp() {
     await streamLoop(req, res, async (since) => (await ordersUpdatedSince(since, `AND id = $2`, [id])).map(guestView));
   }));
   api.get('/stream/kds', perm('kds:full', 'orders:read'), h(async (req, res) => {
-    await streamLoop(req, res, (since) => ordersUpdatedSince(since, `AND data->>'restaurantId' = $2`, [RID]));
+    await streamLoop(req, res, async (since) => ordersFor(req.auth!, await ordersUpdatedSince(since, `AND data->>'restaurantId' = $2`, [RID])));
   }));
 
   // ------------------------------------------------------------------ Reservations
@@ -2628,6 +2628,22 @@ function canSeeOrder(req: Request, o: Order): boolean {
   const t = String(req.query.t || '');
   if (!t || t.length !== o.token.length) return false;
   return crypto.timingSafeEqual(Buffer.from(t), Buffer.from(o.token));
+}
+
+/**
+ * Orders as a staff member may read them; the list, the detail and the live stream all go through here.
+ * Marketing only sees attributed orders, and only roles with `orders:notes` get what the customer wrote.
+ */
+export function ordersFor(a: { role: string; branchIds: string[] }, orders: Order[]): Order[] {
+  const notes = (ROLE_PERMISSIONS[a.role as StaffRole] || []).includes('orders:notes');
+  return orders
+    .filter((o) => a.role !== 'marketing_manager' || (!!o.attribution && o.attribution.matchedBy !== 'none'))
+    .filter((o) => !a.branchIds.length || a.branchIds.includes(o.branchId))
+    .map((o) => {
+      if (notes) return o;
+      const { customerNote, ...rest } = o;
+      return { ...rest, items: o.items.map(({ specialInstructions, ...i }) => i) };
+    });
 }
 
 function guestView(o: Order) {
