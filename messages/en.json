@@ -738,6 +738,23 @@
     "channel_telefono": "Phone",
     "call": "Call"
   },
+  "opc": {
+    "button": "Options",
+    "buttonFor": "Options of {name}",
+    "title": "Options of {name}",
+    "none": "This dish asks nothing: it goes straight into the order.",
+    "rule": "minimum {min}, maximum {max}",
+    "copyLabel": "Copy options from another dish",
+    "choose": "Choose a group…",
+    "from": "from {name}",
+    "copy": "Copy",
+    "copied": "Done. The menu now shows these options.",
+    "remove": "Remove",
+    "removeNamed": "Remove {group}",
+    "removed": "The options were removed.",
+    "err_GROUP_ALREADY_THERE": "This dish already has those options.",
+    "err_OPTION_IN_RECIPE": "A recipe uses these options. Remove them first in Inventory, in this dish’s recipe."
+  },
   "man": {
     "title": "Manual order",
     "subtitle": "For orders that arrive by WhatsApp, phone or at the counter. They go to the same kitchen.",

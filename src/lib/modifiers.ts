@@ -35,3 +35,27 @@ export function cartLineKey(itemId: string, mods?: { id: string }[]): string {
   const ids = (mods || []).map((m) => m.id).sort();
   return ids.length ? `${itemId}|${ids.join(',')}` : itemId;
 }
+
+/** The dish with a group of another dish added: same choices, same prices, same limits. */
+export function copyGroup(target: MenuItem, source: MenuItem, groupId: string): Pick<MenuItem, 'modifierGroups' | 'modifiers'> | 'GROUP_NOT_FOUND' | 'GROUP_ALREADY_THERE' {
+  const group = (source.modifierGroups || []).find((g) => g.id === groupId);
+  const choices = (source.modifiers || []).filter((m) => m.group === groupId);
+  if (!group || !choices.length) return 'GROUP_NOT_FOUND';
+  const ids = new Set(choices.map((m) => m.id));
+  if ((target.modifierGroups || []).some((g) => g.id === groupId) || (target.modifiers || []).some((m) => ids.has(m.id))) return 'GROUP_ALREADY_THERE';
+  return {
+    modifierGroups: [...(target.modifierGroups || []), { ...group, copiedFrom: source.id }],
+    modifiers: [...(target.modifiers || []), ...choices.map((m) => ({ ...m }))],
+  };
+}
+
+/** The dish without a group that was copied to it. The groups of the printed menu stay. */
+export function removeCopiedGroup(item: MenuItem, groupId: string): Pick<MenuItem, 'modifierGroups' | 'modifiers'> | 'GROUP_NOT_FOUND' | 'GROUP_NOT_COPIED' {
+  const group = (item.modifierGroups || []).find((g) => g.id === groupId);
+  if (!group) return 'GROUP_NOT_FOUND';
+  if (!group.copiedFrom) return 'GROUP_NOT_COPIED';
+  return {
+    modifierGroups: item.modifierGroups!.filter((g) => g.id !== groupId),
+    modifiers: (item.modifiers || []).filter((m) => m.group !== groupId),
+  };
+}

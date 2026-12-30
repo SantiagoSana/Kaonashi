@@ -129,6 +129,8 @@ export interface ModifierGroup {
   label: { es: string; en: string; ja: string };
   min: number; // 0 = optional
   max: number;
+  /** Dish this group was copied from in the panel. Groups of the printed menu do not have it and cannot be removed there. */
+  copiedFrom?: string;
 }
 
 export type FondoFoto = 'claro' | 'oscuro';
