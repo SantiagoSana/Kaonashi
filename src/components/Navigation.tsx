@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { Price } from './Price';
 import { useSitio } from './SitioCliente';
 import { ShoppingBag, User, Home as HomeIcon, BookOpen, CalendarDays, ShieldAlert, ExternalLink, LogOut, Ticket } from 'lucide-react';
+import { esEnso } from '../lib/rutasEnso';
 import { Locale } from '../lib/types';
 
 export const IDIOMAS: { value: Locale; label: string; lang: string }[] = [
@@ -28,8 +29,8 @@ export const Navigation: React.FC = () => {
   }, []);
 
   const cuentaHref = session?.kind === 'staff' ? '/admin/dashboard' : session ? '/account' : '/account/login';
-  // The «Ensō» screens (home and menu) draw their own header.
-  const enso = location === '/' || location === '/menu';
+  // The «Ensō» screens draw their own header.
+  const enso = esEnso(location);
   const activo = (href: string) => (href === '/' ? location === '/' : location.startsWith(href));
 
   const enlacesEscritorio = [

@@ -399,6 +399,7 @@
     "required": "この項目は必須です",
     "invalidEmail": "正しいメールアドレスまたは電話番号を入力してください",
     "codeExpired": "このコードは有効期限切れまたは無効です",
+    "couponLeadRequired": "この特典は、キャンペーンのQRコードまたはリンクから有効になります。",
     "couponNotFound": "指定のクーポンが見つかりません",
     "minSpendNotMet": "このクーポンを利用するための最低利用金額に達していません",
     "orderTypeNotAllowed": "選択された受取方法ではこのクーポンをご利用いただけません",

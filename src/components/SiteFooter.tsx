@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
+import { esEnso } from '../lib/rutasEnso';
 import { MapPin, MessageCircle, Instagram, Clock } from 'lucide-react';
 
 const enlace = 'inline-flex items-center gap-3 min-h-toque foco-linterna rounded-campo hover:underline underline-offset-4';
@@ -52,8 +53,8 @@ export const SiteFooter: React.FC = () => {
     );
   }
 
-  // Menu («Ensō»): the prototype's closing note on washi, with the legal links kept.
-  if (location === '/menu') {
+  // Menu and payment («Ensō»): the prototype's closing note on washi, with the legal links kept.
+  if (esEnso(location)) {
     return (
       <footer className="enso en-washi en-m-pie">
         <div className="en-m-cont">

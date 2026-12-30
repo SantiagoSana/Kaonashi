@@ -1,0 +1,97 @@
+/*
+ * «Ensō» · «Tu pedido» (the sheet) and the payment screens. Source of truth: DESIGN.md.
+ * Shares the header, fields, option pills, counter and prices of enso-menu.css; here, only what is theirs.
+ * Work screens: ordering comes first, so nothing moves but the sheet when it opens.
+ */
+.en-ped :where(fieldset) { border: 0; margin: 0; padding: 0; min-width: 0; }
+.en-ped .en-disp { text-wrap: balance; }
+.en-ped ul, .en-ped dl, .en-ped dd { list-style: none; margin: 0; padding: 0; }
+.en-ped .en-num-t { font-variant-numeric: lining-nums tabular-nums; }
+.en-p-nota { font-size: 14px; color: var(--color-texto-washi); }
+.en-ped p.en-p-error { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; font-weight: 400; color: var(--m-bermellon); }
+.en-p-error svg { flex: none; margin-top: 3px; }
+.en-p-enlace { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; cursor: pointer; touch-action: manipulation; }
+.en-ped .en-btn:disabled { opacity: 1; border-color: var(--color-texto-washi); background: transparent; color: var(--color-texto-washi); border-style: dashed; cursor: not-allowed; }
+.en-p-ancho { width: 100%; }
+
+/* ---------- The bill: lines and totals (sheet and payment) ---------- */
+.en-p-linea { display: grid; gap: 4px; padding: 18px 0; border-bottom: 1px solid var(--m-linea); }
+.en-p-linea-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.en-ped .en-p-nombre { font-size: 26px; min-width: 0; overflow-wrap: anywhere; }
+.en-p-linea-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.en-p-cuenta { display: grid; gap: 6px; font-size: 14px; }
+.en-p-cuenta > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.en-p-cuenta .en-p-total { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--color-oro); font-size: 16px; font-weight: 400; }
+.en-ped .en-p-total .en-m-precio { font-size: 32px; }
+
+/* ---------- The sheet ---------- */
+.en-p-velo { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end; background: rgb(20 20 20 / 0.6); }
+.en-p-hoja { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; }
+.en-p-hoja-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; border-bottom: 1px solid var(--m-linea); }
+.en-p-hoja-cab h2 { font-size: 40px; }
+.en-p-hoja-cab h2:focus { outline: none; }
+.en-p-hoja-cab h2 span { font-family: var(--font-texto); font-size: 14px; font-weight: 300; letter-spacing: 0; color: var(--color-texto-washi); }
+.en-p-hoja-cuerpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px 28px; }
+.en-p-cupon { padding-top: 22px; display: grid; gap: 8px; font-size: 14px; }
+.en-p-cupon label { font-weight: 400; }
+.en-p-cupon-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.en-p-cupon-fila .en-m-campo { min-width: 0; text-transform: uppercase; letter-spacing: 0.06em; }
+.en-p-hoja-pie { display: grid; gap: 16px; padding: 16px 22px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--m-linea); background: var(--color-hueso); }
+.en-p-vacio { position: relative; display: grid; justify-items: center; gap: 24px; padding: 72px 0 48px; text-align: center; }
+.en-p-vacio img { width: 180px; height: auto; opacity: 0.6; }
+.en-p-vacio .en-disp { font-size: 30px; max-width: 320px; }
+@media (prefers-reduced-motion: no-preference) {
+  .en-p-hoja { animation: en-p-entra 0.28s var(--ease-enso); }
+  @keyframes en-p-entra { from { opacity: 0; transform: translateX(28px); } }
+}
+
+/* Only the total: the edge of the footer already separates it. */
+.en-p-hoja-pie .en-p-total:only-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* ---------- Payment ---------- */
+html:has(.en-pago) { color-scheme: light; scroll-padding-top: 96px; scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.en-p-intro { display: grid; gap: 14px; padding: clamp(40px, 6vw, 80px) 0 clamp(28px, 4vw, 48px); }
+.en-ped .en-p-h1 { font-size: clamp(56px, 8vw, 96px); font-weight: 300; }
+.en-p-intro > p { max-width: 520px; color: var(--color-texto-washi); }
+.en-p-rejilla { display: grid; gap: 40px; padding-bottom: 72px; }
+.en-ped .en-p-paso { padding: 28px 0 36px; border-top: 1px solid var(--m-linea); }
+.en-ped .en-p-paso-t { font-size: 32px; margin-bottom: 20px; }
+.en-p-paso-t span { color: var(--m-bermellon); }
+.en-p-ops { display: grid; gap: 10px; }
+.en-p-op { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 12px 20px; border: 1px solid var(--color-texto-washi); border-radius: 20px; font-size: 15px; font-weight: 400; cursor: pointer; touch-action: manipulation; }
+.en-p-op svg { flex: none; }
+.en-p-op small { display: block; font-size: 14px; font-weight: 300; line-height: 1.5; color: var(--color-texto-washi); }
+.en-p-op:has(input:checked) { background: var(--color-sumi); border-color: var(--color-sumi); color: var(--color-hueso); }
+.en-p-op:has(input:checked) small { color: rgb(250 246 239 / 0.8); }
+.en-p-op:has(input:focus-visible) { outline: 2px solid var(--color-kao); outline-offset: 3px; }
+.en-p-op:has(input:disabled) { border-style: dashed; color: var(--color-texto-washi); cursor: not-allowed; }
+.en-p-extra { display: grid; gap: 20px; margin-top: 24px; }
+.en-p-campo > label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 400; }
+.en-p-campo textarea.en-m-campo { display: block; border-radius: 20px; padding: 12px 20px; resize: vertical; }
+.en-p-campo .en-p-nota { margin-top: 6px; }
+.en-p-mesa { max-width: 140px; }
+.en-p-cita { padding-left: 16px; border-left: 1px solid var(--color-oro); font-size: 14px; }
+.en-p-acepto { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; font-size: 14px; cursor: pointer; }
+.en-p-acepto input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--color-sumi); }
+.en-p-resumen { display: grid; gap: 20px; padding: 28px 24px; border-radius: 20px; background: var(--color-hueso); }
+.en-p-resumen > .en-disp { font-size: 32px; }
+.en-p-resumen .en-p-linea { padding: 14px 0; }
+.en-p-resumen .en-p-linea:first-child { border-top: 1px solid var(--m-linea); }
+.en-ped .en-p-resumen .en-p-nombre { font-size: 22px; }
+.en-ped .en-p-resumen .en-p-linea .en-m-precio { font-size: 20px; }
+.en-p-listo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgb(20 20 20 / 0.6); }
+.en-p-listo > div { display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 400px; padding: 44px 28px; border-radius: 20px; background: var(--color-hueso); text-align: center; }
+.en-p-listo .en-disp { font-size: 36px; }
+.en-p-sim { display: grid; gap: 16px; max-width: 420px; margin: 0 auto; padding: 56px 22px 72px; text-align: center; }
+.en-p-sim .en-disp { font-size: 40px; }
+@media (min-width: 640px) {
+  .en-p-ops-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .en-p-ops-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .en-p-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .en-p-datos .en-p-todo { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  html:has(.en-pago) { scroll-padding-bottom: 24px; }
+  .en-p-rejilla { grid-template-columns: minmax(0, 1fr) 380px; gap: 64px; align-items: start; }
+  .en-p-resumen { position: sticky; top: 97px; max-height: calc(100dvh - 121px); overflow-y: auto; }
+}

@@ -399,6 +399,7 @@
     "required": "Este campo es requerido",
     "invalidEmail": "Ingresa un correo o teléfono válido",
     "codeExpired": "Este código ha expirado o no está activo",
+    "couponLeadRequired": "Este beneficio se activa desde el QR o el enlace de su campaña.",
     "couponNotFound": "Código promocional no encontrado",
     "minSpendNotMet": "No alcanzas el monto mínimo de consumo para este cupón",
     "orderTypeNotAllowed": "Este cupón no es válido para el tipo de pedido seleccionado",

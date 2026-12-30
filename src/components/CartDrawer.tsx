@@ -3,8 +3,17 @@ import { useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
 import { optionsText } from '../lib/modifiers';
 import { Price } from './Price';
-import { X, Plus, Minus, Trash2, Ticket, ArrowRight } from 'lucide-react';
-import { botonPrincipal, botonSecundario, botonIcono, campo, etiqueta, chip, Mensaje, useDialogo } from './linterna';
+import { CircleAlert, X } from 'lucide-react';
+import { ENSO } from '../lib/imagenesCarta';
+import { useDialogo } from '../lib/useDialogo';
+
+/** Server code of a refused coupon → message in `errors`. Anything else gets the generic one, never the code. */
+const ERROR_CUPON: Record<string, string> = {
+  COUPON_UNKNOWN: 'couponNotFound',
+  COUPON_EXPIRED: 'codeExpired',
+  COUPON_EXHAUSTED: 'codeExpired',
+  COUPON_LEAD_REQUIRED: 'couponLeadRequired',
+};
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -17,7 +26,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
     cart,
     updateCartQty,
     removeFromCart,
-    clearCart,
     activeCoupon,
     setActiveCoupon,
     pricing,
@@ -29,6 +37,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const [couponError, setCouponError] = useState('');
   const [isApplying, setIsApplying] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
   useDialogo(isOpen, panel, onClose);
 
   if (!isOpen) return null;
@@ -48,7 +57,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
       });
       const data = await res.json();
       if (!res.ok) {
-        setCouponError(data.error || 'COUPON_NOT_FOUND');
+        setCouponError(ERROR_CUPON[data.error] || 'generic');
       } else {
         setActiveCoupon(data.coupon);
         setCouponInput('');
@@ -67,30 +76,29 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
   const count = cart.reduce((acc, i) => acc + i.qty, 0);
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="fixed inset-0 bg-fondo/80 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+  // The line under the finger disappears: keep the keyboard inside the sheet.
+  const quitar = (accion: () => void) => {
+    accion();
+    titulo.current?.focus();
+  };
 
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pedido-titulo"
-        className="relative z-10 w-full max-w-md h-full bg-superficie shadow-hoja flex flex-col overscroll-contain"
-      >
-        <div className="px-margen py-3 border-b border-divisor flex items-center justify-between gap-3">
-          <h2 id="pedido-titulo" className="font-titulo font-semibold text-seccion">
-            {t('cart.title')} {count > 0 && <span className="font-texto text-precio tabular-nums">({count})</span>}
+  return (
+    <div className="en-p-velo" onClick={onClose}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="pedido-titulo" onClick={(e) => e.stopPropagation()} className="enso en-washi en-ped en-p-hoja">
+        <div className="en-p-hoja-cab">
+          <h2 id="pedido-titulo" ref={titulo} tabIndex={-1} className="en-disp en-minus">
+            {t('cart.title')} {count > 0 && <span className="en-num-t">({count})</span>}
           </h2>
-          <button type="button" onClick={onClose} aria-label={t('menu.close')} className={botonIcono}>
-            <X size={20} aria-hidden="true" />
+          <button type="button" onClick={onClose} aria-label={t('menu.close')} className="en-btn en-btn-icono">
+            <X size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain px-margen py-bloque space-y-bloque">
+        <div className="en-p-hoja-cuerpo">
           {cart.length === 0 ? (
-            <div className="py-seccion text-center space-y-4">
-              <p className="max-w-[30ch] mx-auto">{t('cart.empty')}</p>
+            <div className="en-p-vacio">
+              <img src={ENSO.tinta.srcPeq} width={ENSO.tinta.w} height={ENSO.tinta.h} alt="" />
+              <p className="en-disp">{t('cart.empty')}</p>
               <button
                 type="button"
                 data-autofoco
@@ -98,64 +106,45 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                   onClose();
                   setLocation('/menu');
                 }}
-                className={botonSecundario}
+                className="en-btn en-btn-tinta"
               >
                 {t('cart.emptyCta')}
               </button>
             </div>
           ) : (
-            <ul className="divide-y divide-divisor">
+            <ul>
               {pricing.lines.map((line, idx) => (
-                <li key={`${line.lineKey}_${idx}`} className="py-4 first:pt-0 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="font-titulo font-semibold text-plato break-words">{line.name}</h3>
-                      {line.selectedModifiers && line.selectedModifiers.length > 0 && (
-                        <p className="text-nota mt-1 break-words">{optionsText(line.selectedModifiers, locale)}</p>
-                      )}
-                    </div>
-                    <div className="text-right shrink-0">
-                      <Price linterna amountMinor={line.grossSubtotalMinor} className="text-precio font-bold text-acento-texto" />
-                      {line.totalDiscountMinor > 0 && (
-                        <p className="text-nota font-bold text-exito">
-                          −<Price linterna amountMinor={line.totalDiscountMinor} />
-                        </p>
-                      )}
-                    </div>
+                <li key={`${line.lineKey}_${idx}`} className="en-p-linea">
+                  <div className="en-p-linea-cab">
+                    <h3 className="en-disp en-minus en-p-nombre">{line.name}</h3>
+                    <Price linterna amountMinor={line.grossSubtotalMinor} className="en-m-precio" />
                   </div>
-
+                  {!!line.selectedModifiers?.length && <p className="en-p-nota">{optionsText(line.selectedModifiers, locale)}</p>}
+                  {line.totalDiscountMinor > 0 && (
+                    <p className="en-p-nota en-num-t">
+                      {t('cart.discount')}: −<Price linterna amountMinor={line.totalDiscountMinor} />
+                    </p>
+                  )}
                   {line.isGift ? (
-                    <span className={chip}>{t('cart.giftItem')}</span>
+                    <p className="en-p-nota">{t('cart.giftItem')}</p>
                   ) : (
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-1" role="group" aria-label={`${t('cart.quantity')}: ${line.name}`}>
+                    <div className="en-p-linea-pie">
+                      <div className="en-m-paso" role="group" aria-label={`${t('cart.quantity')}: ${line.name}`}>
                         <button
                           type="button"
-                          onClick={() => updateCartQty(line.lineKey, line.qty - 1)}
+                          onClick={() => (line.qty > 1 ? updateCartQty(line.lineKey, line.qty - 1) : quitar(() => removeFromCart(line.lineKey)))}
                           aria-label={t('cart.less', { name: line.name })}
-                          className={botonIcono}
                         >
-                          <Minus size={18} aria-hidden="true" />
+                          −
                         </button>
-                        <span className="min-w-10 text-center font-bold tabular-nums" aria-live="polite">
-                          {line.qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateCartQty(line.lineKey, line.qty + 1)}
-                          aria-label={t('cart.more', { name: line.name })}
-                          className={botonIcono}
-                        >
-                          <Plus size={18} aria-hidden="true" />
+                        <span aria-live="polite">{line.qty}</span>
+                        <button type="button" onClick={() => updateCartQty(line.lineKey, line.qty + 1)} aria-label={t('cart.more', { name: line.name })}>
+                          +
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeFromCart(line.lineKey)}
-                        aria-label={t('cart.removeNamed', { name: line.name })}
-                        className={`${botonSecundario} text-nota`}
-                      >
-                        <Trash2 size={18} aria-hidden="true" /> {t('cart.remove')}
+                      <button type="button" onClick={() => quitar(() => removeFromCart(line.lineKey))} className="en-p-enlace">
+                        {t('cart.remove')}
+                        <span className="sr-only"> {line.name}</span>
                       </button>
                     </div>
                   )}
@@ -165,22 +154,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
           )}
 
           {cart.length > 0 && (
-            <div className="border-t border-divisor pt-bloque space-y-3">
+            <div className="en-p-cupon">
               {activeCoupon ? (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 font-bold">
-                    <Ticket size={18} aria-hidden="true" /> {activeCoupon.code} · {t('cart.applied')}
-                  </span>
-                  <button type="button" onClick={() => setActiveCoupon(null)} className={`${botonSecundario} text-nota`}>
+                <div className="en-p-cupon-fila">
+                  <p>
+                    {activeCoupon.code} · {t('cart.applied')}
+                  </p>
+                  <button type="button" onClick={() => quitar(() => setActiveCoupon(null))} className="en-p-enlace">
                     {t('cart.remove')}
+                    <span className="sr-only"> {activeCoupon.code}</span>
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleApplyCoupon}>
-                  <label htmlFor="pedido-cupon" className={etiqueta}>
-                    {t('cart.couponLabel')}
-                  </label>
-                  <div className="flex gap-2">
+                <form onSubmit={handleApplyCoupon} className="grid gap-2">
+                  <label htmlFor="pedido-cupon">{t('cart.couponLabel')}</label>
+                  <div className="en-p-cupon-fila">
                     <input
                       id="pedido-cupon"
                       name="cupon"
@@ -193,56 +181,60 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                       placeholder="ABRAZO…"
                       aria-invalid={couponError ? true : undefined}
                       aria-describedby={couponError ? 'pedido-cupon-error' : undefined}
-                      className={`${campo} uppercase tracking-wide`}
+                      className="en-m-campo"
                     />
-                    <button type="submit" disabled={isApplying || !couponInput.trim()} className={`${botonSecundario} shrink-0`}>
+                    <button type="submit" disabled={isApplying || !couponInput.trim()} className="en-btn shrink-0">
                       {isApplying ? '…' : t('cart.apply')}
                     </button>
                   </div>
                 </form>
               )}
               {couponError && (
-                <Mensaje tipo="error" className="text-nota">
-                  <span id="pedido-cupon-error">{t(`errors.${couponError}`) || couponError}</span>
-                </Mensaje>
+                <p role="alert" id="pedido-cupon-error" className="en-p-error">
+                  <CircleAlert size={16} aria-hidden="true" />
+                  {t(`errors.${couponError}`)}
+                </p>
               )}
             </div>
           )}
         </div>
 
         {cart.length > 0 && (
-          <div className="px-margen pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-divisor space-y-4">
-            <dl className="space-y-1.5">
-              <div className="flex justify-between">
-                <dt>{t('cart.subtotal')}</dt>
-                <dd>
-                  <Price linterna amountMinor={pricing.grossSubtotalMinor} />
-                </dd>
-              </div>
+          <div className="en-p-hoja-pie">
+            <dl className="en-p-cuenta">
               {pricing.totalDiscountMinor > 0 && (
-                <div className="flex justify-between font-bold text-exito">
-                  <dt>{t('cart.discount')}</dt>
+                <>
+                  <div>
+                    <dt>{t('cart.subtotal')}</dt>
+                    <dd>
+                      <Price linterna amountMinor={pricing.grossSubtotalMinor} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t('cart.discount')}</dt>
+                    <dd>
+                      −<Price linterna amountMinor={pricing.totalDiscountMinor} />
+                    </dd>
+                  </div>
+                </>
+              )}
+              {pricing.taxMinor > 0 && (
+                <div>
+                  <dt>{t('cart.tax')}</dt>
                   <dd>
-                    −<Price linterna amountMinor={pricing.totalDiscountMinor} />
+                    <Price linterna amountMinor={pricing.taxMinor} />
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between text-nota">
-                <dt>{t('cart.tax')}</dt>
-                <dd>
-                  <Price linterna amountMinor={pricing.taxMinor} />
-                </dd>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-divisor text-precio font-bold">
+              <div className="en-p-total">
                 <dt>{t('cart.total')}</dt>
-                <dd className="text-acento-texto">
-                  <Price linterna amountMinor={pricing.totalMinor} />
+                <dd>
+                  <Price linterna amountMinor={pricing.totalMinor} className="en-m-precio" />
                 </dd>
               </div>
             </dl>
-
-            <button type="button" onClick={handleCheckoutClick} className={`${botonPrincipal} w-full`}>
-              {t('cart.checkout')} <ArrowRight size={20} aria-hidden="true" />
+            <button type="button" onClick={handleCheckoutClick} className="en-btn en-btn-tinta en-p-ancho">
+              {t('cart.checkout')}
             </button>
           </div>
         )}
