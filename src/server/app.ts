@@ -12,7 +12,7 @@ import { isBurnedPassword, isRealDeployment } from '../lib/security/burned-passw
 import { computePricing } from '../lib/pricing';
 import { DISH_PHOTOS, defaultRestaurantSettings } from '../lib/data/seed-data';
 import { quoteDelivery, quoteForDistance, resolutionAmounts, waitSecondsLeft } from '../lib/delivery';
-import { resolveModifiers } from '../lib/modifiers';
+import { copyGroup, removeCopiedGroup, resolveModifiers } from '../lib/modifiers';
 import { cardAdjustmentMinor } from '../lib/business';
 import { baseDueMinor, differenceByMethod, expectedByMethod, invoiceLinesFor, maskDocNumber, planCharge, settlementOf } from '../lib/pos';
 import { dispatchInvoice, getInvoicingProvider, retryPendingInvoices } from './invoicing';
@@ -691,6 +691,47 @@ export async function createApp() {
     const updated = await store.menuItems.update(item.id, { price });
     await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action: 'menu.edit_price', resource: item.slug, outcome: 'success', ipHash: ipHashOf(req), before: { price: item.price }, after: { price } });
     res.json({ item: updated });
+  }));
+
+  // Options of a dish: copy a whole group from another dish, or remove one that was copied. Options can change the
+  // price (tempura, beef), so they need the same permission as the price. Orders already placed keep their snapshot.
+  const optionNames = (m: Pick<MenuItem, 'modifiers' | 'modifierGroups'>) =>
+    Object.fromEntries((m.modifierGroups || []).map((g) => [g.id, (m.modifiers || []).filter((x) => x.group === g.id).map((x) => x.name)]));
+
+  async function changeOptions(req: Request, res: Response, action: string, change: (item: MenuItem, store: Store, q: any) => Promise<Pick<MenuItem, 'modifierGroups' | 'modifiers'> | string>, details: Record<string, unknown>) {
+    const store = await S();
+    const r = await store.tx(async (q) => {
+      const item = await store.menuItems.getForUpdate(req.params.id, q);
+      if (!mine(item)) return { error: 'ITEM_NOT_FOUND' } as const;
+      const patch = await change(item, store, q);
+      if (typeof patch === 'string') return { error: patch } as const;
+      return { before: item, item: (await store.menuItems.update(item.id, patch, q))! } as const;
+    });
+    if ('error' in r) return res.status(r.error!.endsWith('NOT_FOUND') ? 404 : 409).json({ error: r.error });
+    await audit(store, { actor: req.auth!.userId, role: req.auth!.role, action, resource: r.item.slug, outcome: 'success', ipHash: ipHashOf(req), details, before: { options: optionNames(r.before) }, after: { options: optionNames(r.item) } });
+    res.json({ item: r.item });
+  }
+
+  api.post('/menu/:id/options', perm('menu:edit_price'), h(async (req, res) => {
+    const p = z.object({ fromItemId: z.string().min(1).max(60), groupId: z.string().min(1).max(40) }).safeParse(req.body);
+    if (!p.success) return res.status(400).json({ error: 'INVALID_OPTIONS' });
+    const { fromItemId, groupId } = p.data;
+    await changeOptions(req, res, 'menu.copy_options', async (item, store, q) => {
+      const source = await store.menuItems.get(fromItemId, q);
+      return mine(source) ? copyGroup(item, source, groupId) : 'ITEM_NOT_FOUND';
+    }, { groupId, from: fromItemId });
+  }));
+
+  api.delete('/menu/:id/options/:groupId', perm('menu:edit_price'), h(async (req, res) => {
+    const { groupId } = req.params;
+    await changeOptions(req, res, 'menu.remove_options', async (item, store, q) => {
+      const patch = removeCopiedGroup(item, groupId);
+      if (typeof patch === 'string') return patch;
+      // A recipe line tied to one of these choices would stop being deducted without anyone noticing.
+      const ids = new Set((item.modifiers || []).filter((m) => m.group === groupId).map((m) => m.id));
+      const used = (await recipesOf(store, RID, q)).some((l) => l.menuItemId === item.id && l.modifierId && ids.has(l.modifierId));
+      return used ? 'OPTION_IN_RECIPE' : patch;
+    }, { groupId });
   }));
 
   // ------------------------------------------------------------------ Campaigns (public subset / staff full)

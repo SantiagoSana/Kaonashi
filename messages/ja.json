@@ -740,6 +740,23 @@
     "channel_telefono": "電話",
     "call": "電話する"
   },
+  "opc": {
+    "button": "オプション",
+    "buttonFor": "{name}のオプション",
+    "title": "{name}のオプション",
+    "none": "この料理には選択項目がなく、そのまま注文に追加されます。",
+    "rule": "最小{min}、最大{max}",
+    "copyLabel": "別の料理からオプションをコピー",
+    "choose": "グループを選択…",
+    "from": "{name}より",
+    "copy": "コピー",
+    "copied": "完了しました。メニューに反映されています。",
+    "remove": "削除",
+    "removeNamed": "{group}を削除",
+    "removed": "オプションを削除しました。",
+    "err_GROUP_ALREADY_THERE": "この料理にはすでにそのオプションがあります。",
+    "err_OPTION_IN_RECIPE": "レシピで使用中のオプションです。先に在庫のレシピから外してください。"
+  },
   "man": {
     "title": "手動注文",
     "subtitle": "WhatsApp、電話、店頭で受けた注文用です。同じ厨房に届きます。",

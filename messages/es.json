@@ -740,6 +740,23 @@
     "channel_telefono": "Teléfono",
     "call": "Llamar"
   },
+  "opc": {
+    "button": "Opciones",
+    "buttonFor": "Opciones de {name}",
+    "title": "Opciones de {name}",
+    "none": "Este plato no pregunta nada: se agrega directo al pedido.",
+    "rule": "mínimo {min}, máximo {max}",
+    "copyLabel": "Copiar opciones de otro plato",
+    "choose": "Elige un grupo…",
+    "from": "de {name}",
+    "copy": "Copiar",
+    "copied": "Listo. La carta ya muestra estas opciones.",
+    "remove": "Quitar",
+    "removeNamed": "Quitar {group}",
+    "removed": "Se quitaron las opciones.",
+    "err_GROUP_ALREADY_THERE": "Este plato ya tiene esas opciones.",
+    "err_OPTION_IN_RECIPE": "Una receta usa estas opciones. Quítalas primero en Inventario, en la receta de este plato."
+  },
   "man": {
     "title": "Pedido manual",
     "subtitle": "Para los pedidos que llegan por WhatsApp, teléfono o al mostrador. Entran a la misma cocina.",

@@ -129,6 +129,8 @@ export interface ModifierGroup {
   label: { es: string; en: string; ja: string };
   min: number; // 0 = optional
   max: number;
+  /** Dish this group was copied from in the panel. Groups of the printed menu do not have it and cannot be removed there. */
+  copiedFrom?: string;
 }
 
 /** A choice made for a dish, as stored in the cart and in the order (a snapshot: the menu may change later). */
