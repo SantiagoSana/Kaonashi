@@ -10,7 +10,7 @@
     "build:vercel": "node scripts/build-vercel.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test --test-concurrency=4 tests/*.test.ts",
     "verify": "tsx scripts/verify-btl-loop.ts",
     "verify:lectura": "tsx scripts/verify-readonly.ts",
     "reset:admin": "tsx scripts/reset-admin-password.ts",

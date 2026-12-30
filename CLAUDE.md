@@ -73,7 +73,7 @@ docs/                    DEPLOY_VERCEL, AUTH_FLOWS, BTL_PLAYBOOK, PENTEST_CHECKL
 npm install --legacy-peer-deps   # OBLIGATORIO el flag: conflicto de peers Vite 8 / esbuild
 npm run dev                      # http://localhost:3000, sin configurar nada (PGlite + datos demo)
 npm run typecheck                # tsc --noEmit: debe quedar en 0 errores
-npm test                         # 14 pruebas (precios, QR, CSV, i18n, seguridad, Postgres)
+npm test                         # node:test; de a 4 archivos (cada uno abre su propio Postgres en memoria, hasta ~1 GB). No subir el límite: sin él la suite pide ~12 GB
 npm run verify                   # circuito BTL completo en una base temporal en memoria (perfil kaonashi, crea y descarta sus datos)
 npx tsx scripts/security-smoke-test.ts   # fuerza bruta, permisos, QR alterado, exportaciones
 npm run build:vercel             # genera .vercel/output
