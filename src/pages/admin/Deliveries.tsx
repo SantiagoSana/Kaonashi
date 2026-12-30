@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { NotaCliente, OpcionesPlato } from '../../components/OpcionesPlato';
 import type { Order } from '../../lib/types';
 import { deliveryStage, waitSecondsLeft, resolutionAmounts, whatsappLink, fillTemplate, type NoResponseResolution } from '../../lib/delivery';
 import { formatCop } from '../../lib/useRestaurantStatus';
@@ -132,6 +133,17 @@ const DeliveryCard: React.FC<{ order: Order; onChange: (o: Order) => void; onRel
           </p>
         </div>
       </div>
+
+      {/* What goes in the bag, to check before it leaves */}
+      <ul className="text-xs space-y-1.5 border-y border-white/10 py-2">
+        {order.items.map((i, idx) => (
+          <li key={idx}>
+            <span className="font-bold">{i.qty} × {i.name}</span>
+            <OpcionesPlato mods={i.selectedModifiers} />
+          </li>
+        ))}
+      </ul>
+      <NotaCliente nota={order.customerNote} className="text-xs" />
 
       {/* The three notices */}
       <ol className="grid grid-cols-3 gap-2">

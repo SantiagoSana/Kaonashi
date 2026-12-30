@@ -161,6 +161,7 @@
     "name": "Nombre completo",
     "phone": "WhatsApp o teléfono",
     "email": "Correo electrónico",
+    "notesHint": "Alergias, ingredientes que prefieres sin… Lo leemos antes de cocinar.",
     "notes": "Notas para la cocina",
     "deliveryPolicy": "Te avisamos tres veces: cuando tu pedido entra a cocina, cuando sale y cuando el repartidor llega. Desde ese último aviso esperamos hasta 10 minutos, con mensajes y llamadas.",
     "farDelivery": "¿Estás a más de 800 m? Te escribimos por WhatsApp para enviarlo con Uber Envíos (se paga en la app, sin efectivo).",
@@ -298,6 +299,7 @@
     "codeLabel": "Tu código"
   },
   "kds": {
+    "customerNote": "Nota del cliente",
     "title": "Cocina (KDS)",
     "stationSushi": "Sushi",
     "stationRobata": "Cocina caliente",

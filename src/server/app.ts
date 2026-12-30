@@ -412,7 +412,7 @@ export async function createApp() {
     res.json({
       customer: customer && publicCustomer(customer),
       loyalty,
-      orders: orders.map((o) => ({ id: o.id, token: o.token, orderNumber: o.orderNumber, createdAt: o.createdAt, status: o.status, totalMinor: o.totalMinor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, menuItemId: i.menuItemId })) })),
+      orders: orders.map((o) => ({ id: o.id, token: o.token, orderNumber: o.orderNumber, createdAt: o.createdAt, status: o.status, totalMinor: o.totalMinor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, menuItemId: i.menuItemId, selectedModifiers: i.selectedModifiers })) })),
     });
   }));
 
@@ -985,6 +985,7 @@ export async function createApp() {
     tableNumber: z.string().max(10).optional(),
     paymentMethod: z.enum(['cash', 'card', 'qr', 'transfer', 'online', 'pay_at_venue', 'stripe', 'at_till']).default('cash'),
     guestInfo: guestSchema,
+    customerNote: z.string().trim().max(300).optional(),
     appliedCouponCode: z.string().max(20).optional(),
     location: pointSchema.optional(),
     policyVersion: z.string().max(20).optional(),
@@ -1092,7 +1093,7 @@ export async function createApp() {
         id: orderId, restaurantId: RID, channel: ctx.channel, createdBy: ctx.createdBy, orderNumber: `KNS-${await nextOrderNumber(q)}`, token: crypto.randomBytes(18).toString('base64url'), branchId: branch!.id, customerId,
         source: ctx.channel === 'local' ? 'in_person' : 'online', type: b.type,
         tableNumber, tableSource, guestInfo: { name: b.guestInfo.name.trim(), phone: phone || '', email: email || '', address: b.guestInfo.address, deliveryInstructions: b.guestInfo.deliveryInstructions, pickupSlot: b.guestInfo.pickupSlot },
-        items, subtotalMinor: pricing.grossSubtotalMinor, discountMinor: pricing.totalDiscountMinor, appliedCouponCode: coupon?.code, deliveryFeeMinor: pricing.deliveryFeeMinor,
+        items, customerNote: b.customerNote || undefined, subtotalMinor: pricing.grossSubtotalMinor, discountMinor: pricing.totalDiscountMinor, appliedCouponCode: coupon?.code, deliveryFeeMinor: pricing.deliveryFeeMinor,
         serviceChargeMinor: pricing.serviceChargeMinor, taxMinor: pricing.taxMinor, tipMinor: pricing.tipMinor, totalMinor: pricing.totalMinor, currencyCharged: branch!.currency,
         pointsEarned: Math.floor(pricing.netPreTaxSubtotalMinor / 1000) * 10, status, paymentStatus: paid ? 'paid' : 'pending', paymentMethod: b.paymentMethod, delivery, attribution,
         statusHistory: [{ status, timestamp: nowIso, ...(ctx.createdBy ? { note: `manual:${ctx.channel}` } : {}) }],

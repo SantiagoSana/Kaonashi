@@ -24,6 +24,7 @@ export const ManualOrder: React.FC = () => {
   const [instructions, setInstructions] = useState('');
   const [distance, setDistance] = useState('');
   const [table, setTable] = useState('');
+  const [note, setNote] = useState('');
   const [pay, setPay] = useState<Pay>('cash');
   const [informed, setInformed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,6 +91,7 @@ export const ManualOrder: React.FC = () => {
           channel, type, paymentMethod: pay,
           items: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty, selectedModifiers: l.mods.map((id) => ({ id })) })),
           guestInfo: { name, phone, address: type === 'delivery' ? address : undefined, deliveryInstructions: type === 'delivery' ? instructions || undefined : undefined },
+          customerNote: note.trim() || undefined,
           tableNumber: type === 'dine_in' ? table || undefined : undefined,
           distanceM: type === 'delivery' ? Number(distance) : undefined,
         }),
@@ -107,6 +109,7 @@ export const ManualOrder: React.FC = () => {
       setInstructions('');
       setDistance('');
       setTable('');
+      setNote('');
       setInformed(false);
     } finally {
       setBusy(false);
@@ -223,6 +226,10 @@ export const ManualOrder: React.FC = () => {
             </label>
           </>
         )}
+        <label className="space-y-1 sm:col-span-2">
+          <span className="text-xs text-[rgb(var(--muted))]">{t('checkout.notes')}</span>
+          <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={t('checkout.notesHint')} className={field} />
+        </label>
         <div className="sm:col-span-2 flex flex-wrap gap-2">
           {payOptions.map((p) => (
             <button type="button" key={p} disabled={p === 'cash' && far} onClick={() => setPay(p)} className={`${chip(pay === p)} disabled:opacity-30`}>

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
+import { optionsText } from '../lib/modifiers';
 import { Price } from './Price';
 import { X, Plus, Minus, Trash2, Ticket, ArrowRight } from 'lucide-react';
 import { botonPrincipal, botonSecundario, botonIcono, campo, etiqueta, chip, Mensaje, useDialogo } from './linterna';
@@ -21,6 +22,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
     setActiveCoupon,
     pricing,
     t,
+    locale,
   } = useApp();
 
   const [couponInput, setCouponInput] = useState('');
@@ -109,7 +111,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                     <div className="min-w-0">
                       <h3 className="font-titulo font-semibold text-plato break-words">{line.name}</h3>
                       {line.selectedModifiers && line.selectedModifiers.length > 0 && (
-                        <p className="text-nota mt-1 break-words">{line.selectedModifiers.map((m) => m.name).join(' · ')}</p>
+                        <p className="text-nota mt-1 break-words">{optionsText(line.selectedModifiers, locale)}</p>
                       )}
                     </div>
                     <div className="text-right shrink-0">

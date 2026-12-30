@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useApp } from '../context/AppContext';
+import { optionsText } from '../lib/modifiers';
 import { Price } from '../components/Price';
 import { OrderType } from '../lib/types';
 import { computePricing } from '../lib/pricing';
@@ -19,7 +20,7 @@ const KNOWN_ERRORS = [
 
 export const Checkout: React.FC = () => {
   const [, setLocation] = useLocation();
-  const { cart, clearCart, activeCoupon, activeBranch, t } = useApp();
+  const { cart, clearCart, activeCoupon, activeBranch, t, locale } = useApp();
 
   const [orderType, setOrderType] = useState<OrderType>('dine_in');
   const [tableNumber, setTableNumber] = useState('');
@@ -27,6 +28,7 @@ export const Checkout: React.FC = () => {
   const [pickupSlot, setPickupSlot] = useState('');
   const [address, setAddress] = useState('');
   const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [customerNote, setCustomerNote] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -133,6 +135,7 @@ export const Checkout: React.FC = () => {
             qty: ci.qty,
             selectedModifiers: (ci.selectedModifiers || []).map((m) => ({ id: m.id })),
           })),
+          customerNote: customerNote.trim() || undefined,
           appliedCouponCode: activeCoupon?.code,
         }),
       });
@@ -308,6 +311,15 @@ export const Checkout: React.FC = () => {
                 </label>
                 <input id="pago-correo" name="email" type="email" autoComplete="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} className={campo} />
               </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="pago-nota" className={etiqueta}>
+                  {t('checkout.notes')}
+                </label>
+                <textarea id="pago-nota" name="nota" rows={3} maxLength={300} autoComplete="off" aria-describedby="pago-nota-ayuda" value={customerNote} onChange={(e) => setCustomerNote(e.target.value)} className={campo} />
+                <p id="pago-nota-ayuda" className="mt-1 text-nota">
+                  {t('checkout.notesHint')}
+                </p>
+              </div>
             </div>
           </fieldset>
 
@@ -358,7 +370,7 @@ export const Checkout: React.FC = () => {
                     <span className="tabular-nums">{l.qty}</span> × {l.name}
                   </span>
                   {l.selectedModifiers && l.selectedModifiers.length > 0 && (
-                    <span className="block text-nota break-words">{l.selectedModifiers.map((m) => m.name).join(' · ')}</span>
+                    <span className="block text-nota break-words">{optionsText(l.selectedModifiers, locale)}</span>
                   )}
                   {l.totalDiscountMinor > 0 && (
                     <span className="block text-nota font-bold text-exito">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { LogOut, Award } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { optionsText } from '../lib/modifiers';
 import { Price } from '../components/Price';
 import { botonPrincipal, botonSecundario, campo, etiqueta, hoja, EncabezadoPagina, Mensaje, Kanji } from '../components/linterna';
 
@@ -122,7 +123,14 @@ export const Account: React.FC = () => {
                   <p className="font-bold tabular-nums">
                     {o.orderNumber} <span className="text-nota font-medium">· {fmtDate(o.createdAt)}</span>
                   </p>
-                  <p className="text-nota line-clamp-2 break-words">{o.items.map((i: any) => `${i.qty}× ${i.name}`).join(', ')}</p>
+                  <ul className="text-nota break-words">
+                    {o.items.map((i: any, k: number) => (
+                      <li key={k}>
+                        {i.qty}× {i.name}
+                        {!!i.selectedModifiers?.length && ` (${optionsText(i.selectedModifiers, locale)})`}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
                 <div className="text-right shrink-0">
                   <Price linterna amountMinor={o.totalMinor} className="font-bold text-acento-texto" />

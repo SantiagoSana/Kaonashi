@@ -1,12 +1,12 @@
 // KAONASHI PRICING PIPELINE (§5.4)
-import { Coupon, MenuItem, OrderType, DisplayCurrency } from './types';
+import { ChosenOption, Coupon, MenuItem, OrderType, DisplayCurrency } from './types';
 import { CURRENCY_EXPONENTS } from './money';
 import { cartLineKey } from './modifiers';
 
 export interface CartLineInput {
   item: MenuItem;
   qty: number;
-  selectedModifiers?: { id: string; name: string; priceMinor: number }[];
+  selectedModifiers?: ChosenOption[];
   specialInstructions?: string;
 }
 
@@ -38,7 +38,7 @@ export interface PricedLine {
   menuItemId: string;
   /** Item id plus chosen modifiers: the same dish with different choices is a separate line. */
   lineKey: string;
-  selectedModifiers?: { id: string; name: string; priceMinor: number }[];
+  selectedModifiers?: ChosenOption[];
   name: string;
   basePriceMinor: number;
   modifierTotalMinor: number;
