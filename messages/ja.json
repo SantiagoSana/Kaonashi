@@ -1,5 +1,6 @@
 {
   "nav": {
+    "ask": "質問",
     "home": "ホーム",
     "menu": "お品書き",
     "reserve": "ご予約",
@@ -299,6 +300,12 @@
     "codeLabel": "あなたのコード"
   },
   "kds": {
+    "stations": "持ち場",
+    "stationAll": "すべて",
+    "empty": "調理中の注文はありません。",
+    "emptyStation": "{station}に待ちの注文はありません。",
+    "elsewhere": "他の持ち場にあと{count}品",
+    "sharedOrder": "他の持ち場でも調理中です。「すべて」から完了にしてください。",
     "customerNote": "お客様からのご要望",
     "title": "厨房（KDS）",
     "stationSushi": "寿司",

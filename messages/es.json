@@ -1,5 +1,6 @@
 {
   "nav": {
+    "ask": "Pregunta",
     "home": "Inicio",
     "menu": "Carta",
     "reserve": "Reservas",
@@ -299,6 +300,12 @@
     "codeLabel": "Tu código"
   },
   "kds": {
+    "stations": "Estaciones",
+    "stationAll": "Todas",
+    "empty": "No hay pedidos en cocina.",
+    "emptyStation": "Nada pendiente en {station}.",
+    "elsewhere": "Y {count} más en otras estaciones",
+    "sharedOrder": "Otra estación también cocina este pedido. Márcalo listo desde «Todas».",
     "customerNote": "Nota del cliente",
     "title": "Cocina (KDS)",
     "stationSushi": "Sushi",

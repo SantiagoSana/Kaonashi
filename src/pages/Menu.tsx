@@ -66,7 +66,7 @@ function useCapituloActivo(ids: string) {
 export const Menu: React.FC = () => {
   const { t, locale, setLocale, session, cart, addToCart, updateCartQty, activeCoupon, cartTotalCount, pricing, activeBranch } = useApp();
   const status = useCocina();
-  const { abrirPedido, setBarraPedido } = useSitio();
+  const { abrirPedido } = useSitio();
   const cerrada = status?.kitchenOpen === false;
 
   const [dishes, setDishes] = useState<MenuItem[]>([]);
@@ -98,10 +98,6 @@ export const Menu: React.FC = () => {
   }, [activeCoupon]);
 
   const hayBarra = !cerrada && cartTotalCount > 0;
-  useEffect(() => {
-    setBarraPedido(hayBarra);
-    return () => setBarraPedido(false);
-  }, [hayBarra, setBarraPedido]);
 
   useEffect(() => () => clearTimeout(avisoTimer.current), []);
 
